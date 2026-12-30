@@ -1,6 +1,6 @@
 import copy from "copy-to-clipboard"
 import { render, fireEvent, act } from "@testing-library/react"
-import { CopyButton } from "./"
+import { CopyButton } from './index'
 
 const textToCopy = "Hello"
 

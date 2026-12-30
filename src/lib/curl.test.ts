@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { toBrowserEvents } from '@test/browserEvents'
 import { aCompleteRequest } from '@test/requests'
 import { getScenario, type ScenarioName } from '@test/scenarios'
-import type { IHeader } from '@/lib/headers'
+import type { IHeader } from './headers'
 import { toCurl } from './curl'
 
 const createCurl = ({

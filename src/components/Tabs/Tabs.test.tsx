@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { render, fireEvent } from "@testing-library/react"
-import { Tabs, ITab } from "./index"
+import { Tabs, ITab } from './index'
 
 const tabs: ITab[] = [
   {

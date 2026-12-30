@@ -1,7 +1,7 @@
-import { cn } from '@/helpers/cn'
+import { cn } from '@/lib/cn'
 import { PropsWithChildren } from "react"
-import { Button } from "../Button"
-import { CloseIcon } from "../Icons/CloseIcon"
+import { Button } from '@/components/Button'
+import { CloseIcon } from '@/components/Icons/CloseIcon'
 
 interface ICloseButtonProps {
   onClick: () => void

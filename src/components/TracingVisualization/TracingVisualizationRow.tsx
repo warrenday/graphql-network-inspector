@@ -1,7 +1,7 @@
-import { cn } from '@/helpers/cn'
+import { cn } from '@/lib/cn'
 import { useMemo, CSSProperties } from "react"
-import { nsToMs } from "@/helpers/nsToMs"
-import { useBoundingRect } from "@/hooks/useBoundingRect"
+import { nsToMs } from '@/lib/nsToMs'
+import { useBoundingRect } from '@/hooks/useBoundingRect'
 
 interface ITracingVisualizationRowProps {
   name?: string

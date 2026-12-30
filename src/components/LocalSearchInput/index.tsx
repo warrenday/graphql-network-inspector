@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ISearchMatches } from '@/hooks/useMark'
-import { Textfield } from '../Textfield'
-import { SearchIcon } from '../Icons/SearchIcon'
-import { CloseIcon } from '../Icons/CloseIcon'
-import { ChevronIcon } from '../Icons/ChevronIcon'
+import { Textfield } from '@/components/Textfield'
+import { SearchIcon } from '@/components/Icons/SearchIcon'
+import { CloseIcon } from '@/components/Icons/CloseIcon'
+import { ChevronIcon } from '@/components/Icons/ChevronIcon'
 
 interface ILocalSearchInputProps extends ISearchMatches {
   searchQuery: string

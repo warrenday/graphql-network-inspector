@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react"
-import { useDebouncedEffect } from "../../hooks/useDebouncedEffect"
-import { Textfield } from "../Textfield"
+import { useDebouncedEffect } from '@/hooks/useDebouncedEffect'
+import { Textfield } from '@/components/Textfield'
 
 interface ISearchInputProps {
   className?: string
@@ -14,7 +14,7 @@ export const SearchInput = (props: ISearchInputProps) => {
   const runSearch = useCallback(() => {
     onSearch(value)
   }, [onSearch, value])
-  useDebouncedEffect(runSearch, [])
+  useDebouncedEffect(runSearch)
 
   return (
     <Textfield

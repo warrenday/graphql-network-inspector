@@ -4,7 +4,7 @@ import {
   type FieldNode,
   type OperationDefinitionNode,
 } from 'graphql'
-import decodeQueryParam from '@/lib/decodeQueryParam'
+import { decodeQueryParam } from '@/lib/decodeQueryParam'
 import type { IHeader } from '@/lib/headers'
 import { parse } from '@/lib/safeJson'
 import { getMultipartBoundary, parseMultipartForm } from './multipart'

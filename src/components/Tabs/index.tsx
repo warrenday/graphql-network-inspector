@@ -1,6 +1,6 @@
-import { cn } from '@/helpers/cn'
+import { cn } from '@/lib/cn'
 import { ReactNode } from "react"
-import { Header } from "../Header"
+import { Header } from '@/components/Header'
 
 export type ITab = {
   id?: string

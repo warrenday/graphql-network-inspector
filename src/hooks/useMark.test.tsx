@@ -1,5 +1,5 @@
 import { render } from "@testing-library/react"
-import { useMark } from "./useMark"
+import { useMark } from './useMark'
 
 const TestComponent = (props: { search: string; done?: () => void }) => {
   const ref = useMark(props.search, "", props.done)

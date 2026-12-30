@@ -1,4 +1,4 @@
-import { cn } from '@/helpers/cn'
+import { cn } from '@/lib/cn'
 import React from "react"
 
 type ITextfieldProps = React.DetailedHTMLProps<

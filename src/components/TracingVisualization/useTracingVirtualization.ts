@@ -1,20 +1,12 @@
 import { useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import {
-  IApolloServerTracing,
-  IApolloServerTracingResolvers,
-  Maybe,
-} from '@/types'
+import type { IApolloServerTracing } from '@/graphql/tracing'
 
 const ROW_HEIGHT_PX = 20
 
-const EMPTY_ARRAY: IApolloServerTracingResolvers[] = []
-
-export const useTracingVirtualization = (
-  tracing: Maybe<IApolloServerTracing>
-) => {
+export const useTracingVirtualization = (tracing: IApolloServerTracing) => {
   const ref = useRef<HTMLDivElement>(null)
-  const resolvers = tracing?.execution.resolvers || EMPTY_ARRAY
+  const resolvers = tracing.execution.resolvers
 
   const virtualizer = useVirtualizer({
     count: resolvers.length,

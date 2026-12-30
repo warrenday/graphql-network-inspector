@@ -1,5 +1,5 @@
 import { useMemo } from "react"
-import { searchString } from "../../helpers/searchString"
+import { searchString } from '@/lib/searchString'
 
 interface IHighlightedTextProps {
   text: string

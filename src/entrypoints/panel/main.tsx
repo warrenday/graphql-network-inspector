@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { ErrorBoundary } from '@/components/ErrorBoundary'
-import { App } from '@/containers/App'
+import { App } from '@/app/App'
 import '@/index.css'
 
 // Lets the panel run in an ordinary tab. Removed from production builds.

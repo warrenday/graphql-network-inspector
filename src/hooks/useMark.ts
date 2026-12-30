@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Mark from 'mark.js'
-import { useSearch } from './useSearch'
+import { useSearch } from '@/features/search/useSearch'
 
 /** What a search inside a piece of code found, and how to move through it */
 export interface ISearchMatches {

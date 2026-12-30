@@ -1,5 +1,5 @@
-import { Button } from "../Button"
-import { CodeIcon } from "../Icons/CodeIcon"
+import { Button } from '@/components/Button'
+import { CodeIcon } from '@/components/Icons/CodeIcon'
 
 interface IAutoFormatToggleButtonProps {
   active?: boolean

@@ -1,8 +1,8 @@
 import React, { useEffect } from 'react'
 import { useHighlight } from '@/hooks/useHighlight'
-import { byteSize } from '@/helpers/byteSize'
+import { toMegabytes } from '@/lib/toMegabytes'
 import { useMarkSearch, useLocalMark, type ISearchMatches } from '@/hooks/useMark'
-import { config } from '../../config'
+import { config } from '@/lib/config'
 import classes from './CodeView.module.css'
 
 interface ICodeViewProps {
@@ -58,7 +58,7 @@ export const CodeView = (props: ICodeViewProps) => {
     searchQuery,
     onSearchResults,
   } = props
-  const size = byteSize(text.length, { unit: 'mb' })
+  const size = toMegabytes(text.length)
 
   return (
     <div className={className}>

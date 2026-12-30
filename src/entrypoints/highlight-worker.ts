@@ -1,5 +1,5 @@
 import { defineUnlistedScript } from 'wxt/utils/define-unlisted-script'
-import { highlight, type IHighlightRequest } from '@/helpers/highlight'
+import { highlight, type IHighlightRequest } from '@/lib/highlight'
 
 // Built as its own file, because a worker served from the dev server freezes
 // the devtools panel.

@@ -1,12 +1,12 @@
 import React, { PropsWithChildren } from 'react'
-import { Button } from '../Button'
+import { Button } from '@/components/Button'
 
-interface ErrorInfoProps {
+interface IErrorInfoProps {
   error: Error
   onReload: () => void
 }
 
-const GitHubIssueLink = (props: ErrorInfoProps) => {
+const GitHubIssueLink = (props: IErrorInfoProps) => {
   const { error, onReload } = props
 
   const title = encodeURIComponent(`Bug report: ${error.message}`)

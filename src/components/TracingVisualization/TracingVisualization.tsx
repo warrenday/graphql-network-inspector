@@ -1,13 +1,13 @@
-import { IApolloServerTracing, Maybe } from "@/types"
-import { TracingVisualizationRow, useTracingVirtualization } from "."
+import { IApolloServerTracing } from '@/graphql/tracing'
+import { TracingVisualizationRow, useTracingVirtualization } from './index'
 
 interface ITracingVisualizationProps {
-  tracing: Maybe<IApolloServerTracing>;
+  tracing: IApolloServerTracing
 }
 
 export const TracingVisualization = (props: ITracingVisualizationProps) => {
   const { tracing } = props
-  const totalTimeNs = tracing?.duration || 0
+  const totalTimeNs = tracing.duration
   const { ref, resolvers, totalSize, virtualItems } = useTracingVirtualization(tracing)
 
   return (

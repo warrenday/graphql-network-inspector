@@ -1,4 +1,4 @@
-import { cn } from '@/helpers/cn'
+import { cn } from '@/lib/cn'
 import { PropsWithChildren, ReactNode } from "react"
 
 interface IHeaderProps {
