@@ -71,9 +71,10 @@ const openApp = async (
   })
   await page.waitForSelector(testId('network-table'))
 
-  const shoot = async (name) => {
-    // Move the pointer away so no hover style is caught
-    await page.mouse.move(0, 0)
+  const shoot = async (name, { hover } = {}) => {
+    // Otherwise move the pointer away so no hover style is caught
+    if (hover) await page.hover(hover)
+    else await page.mouse.move(0, 0)
     // Take pictures until two in a row match, rather than guessing a delay
     let previous
     for (let attempt = 0; attempt < 30; attempt++) {
@@ -187,6 +188,35 @@ const shootEmpty = async (browser, options) => {
   await close()
 }
 
+/** Hover, focus, checked and disabled styles */
+const shootStates = async (browser, options) => {
+  const { page, shoot, click, selectRow, close } = await openApp(
+    browser,
+    options
+  )
+  await page.waitForSelector(testId('column-operation'))
+  await click(`${testId('inverted-checkbox')} input`)
+  await click(`${testId('inverted-checkbox')} input`)
+  await click(`${testId('preserve-log-checkbox')} input`)
+  await page.focus(testId('filter-input'))
+  await shoot('state-checked-and-focused')
+  await shoot('state-row-hover', { hover: testId('column-operation') })
+
+  await selectRow('GetUser')
+  await page.waitForSelector(testId('network-tabs'))
+  await click(testId('tab-button-response-raw'))
+  await shoot('state-tab-hover', { hover: testId('tab-button-request') })
+  await shoot('state-button-hover', { hover: testId('copy-button') })
+
+  await page.keyboard.down('MetaLeft')
+  await page.keyboard.press('KeyF')
+  await page.keyboard.up('MetaLeft')
+  await page.waitForSelector(testId('local-search-input'))
+  await page.type(testId('local-search-input'), 'nothing matches this')
+  await shoot('state-no-matches', { hover: testId('search-close') })
+  await close()
+}
+
 /** Count the pixels that differ visibly, using the browser to decode the images */
 const countChangedPixels = (page, baseline, current) =>
   page.evaluate(
@@ -273,6 +303,7 @@ try {
       await shootEmpty(browser, variant)
       await shootRequests(browser, variant)
       await shootSubscriptions(browser, variant)
+      await shootStates(browser, variant)
     })
   )
 

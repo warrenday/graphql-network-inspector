@@ -35,7 +35,7 @@ export const SplitPaneLayout = (props: ISplitPaneLayoutProps) => {
           {leftPane && rightPane && (
             <Separator
               key="separator"
-              className="w-px z-20 hover:bg-white/20 outline-blue-500 focus-visible:outline focus-visible:outline-2"
+              className="w-px z-20 hover:bg-white/20 outline-blue-500 focus-visible:outline-2"
             />
           )}
           {rightPane && (

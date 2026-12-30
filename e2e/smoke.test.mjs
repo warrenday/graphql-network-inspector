@@ -164,6 +164,13 @@ test('shows a live query with its status and response body', async () => {
   await waitForText('Hello SmokeQuery')
 })
 
+test('uses our text size, not the one Chrome gives devtools panels', async () => {
+  const fontSize = await panel.evaluate(
+    () => getComputedStyle(document.body).fontSize
+  )
+  assert.equal(fontSize, '12px')
+})
+
 test('highlights a large response', async () => {
   await sendQuery('LongQuery')
   await waitForRows(['QLongQuery 200'])

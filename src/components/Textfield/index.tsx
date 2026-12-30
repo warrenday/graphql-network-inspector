@@ -9,7 +9,7 @@ type ITextfieldProps = React.DetailedHTMLProps<
 }
 
 const baseStyle =
-  "dark:bg-gray-900 border border-gray-300 dark:border-gray-600 px-3 py-1 text-lg rounded-lg"
+  "dark:bg-gray-900 border border-gray-300 dark:border-gray-600 focus:border-blue-600 dark:focus:border-gray-600 px-3 py-1 leading-7 rounded-lg"
 
 export const Textfield = React.forwardRef<HTMLInputElement, ITextfieldProps>(
   (props, ref) => {

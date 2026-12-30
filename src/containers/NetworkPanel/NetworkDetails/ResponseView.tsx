@@ -85,7 +85,7 @@ export const ResponseView = (props: IResponseViewProps) => {
       </div>
 
       {isStreaming && (
-        <div className="mb-3 px-2 py-1 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded text-xs text-blue-800 dark:text-blue-200 w-fit z-10 relative">
+        <div className="mb-3 px-2 py-1 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-sm text-xs text-blue-800 dark:text-blue-200 w-fit z-10 relative">
           Incremental Response (@defer/@stream) - {chunks?.length || 0} chunk(s)
         </div>
       )}
@@ -95,12 +95,12 @@ export const ResponseView = (props: IResponseViewProps) => {
       ) : (
         <div className="space-y-4">
           {timeline.map((item, index) => (
-            <div key={index} className="border border-gray-200 dark:border-gray-700 rounded p-3">
+            <div key={index} className="border border-gray-200 dark:border-gray-700 rounded-sm p-3">
               <div className="flex justify-between items-center mb-2 text-xs text-gray-600 dark:text-gray-400">
                 <span className="font-semibold">
                   Chunk {item.chunkIndex + 1}
                   {item.isIncremental && (
-                    <span className="ml-2 px-2 py-0.5 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded">
+                    <span className="ml-2 px-2 py-0.5 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-sm">
                       Incremental
                     </span>
                   )}
