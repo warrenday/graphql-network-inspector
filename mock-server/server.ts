@@ -1,8 +1,7 @@
 import { createServer, IncomingMessage, ServerResponse } from 'http';
-import { parse } from 'url';
 import next from 'next';
 import { WebSocketServer } from 'ws';
-import { useServer } from 'graphql-ws/lib/use/ws';
+import { useServer } from 'graphql-ws/use/ws';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import crypto from 'crypto';
 import {
@@ -143,13 +142,21 @@ app.prepare().then(() => {
       setUserIdCookie(res, userId);
     }
 
-    const parsedUrl = parse(req.url!, true);
-    handle(req, res, parsedUrl);
+    handle(req, res);
   });
 
-  const wss = new WebSocketServer({
-    server,
-    path: '/graphql',
+  const wss = new WebSocketServer({ noServer: true });
+  const handleNextUpgrade = app.getUpgradeHandler();
+
+  // Everything except our own endpoint belongs to Next, such as hot reload
+  server.on('upgrade', (req, socket, head) => {
+    if (new URL(req.url!, 'http://localhost').pathname !== '/graphql') {
+      handleNextUpgrade(req, socket, head);
+      return;
+    }
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      wss.emit('connection', ws, req);
+    });
   });
 
   useServer(

@@ -22,11 +22,13 @@ export function getUrqlClient(transport?: TransportType): Client {
   if (resolvedTransport === 'sse') {
     client = createClient({
       url: '/api/graphql',
+      preferGetMethod: false,
       exchanges: [fetchExchange, sseExchange],
     });
   } else if (resolvedTransport === 'sse-post') {
     client = createClient({
       url: '/api/graphql',
+      preferGetMethod: false,
       exchanges: [fetchExchange, ssePostExchange],
     });
   } else {
@@ -39,6 +41,7 @@ export function getUrqlClient(transport?: TransportType): Client {
 
     client = createClient({
       url: '/api/graphql',
+      preferGetMethod: false,
       exchanges: [
         fetchExchange,
         subscriptionExchange({

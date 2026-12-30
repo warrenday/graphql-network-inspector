@@ -8,30 +8,32 @@
     "dev:ws": "tsx ws-server.ts",
     "build": "next build",
     "start": "tsx server.ts",
-    "lint": "next lint"
+    "lint": "eslint ."
   },
   "dependencies": {
-    "next": "^14.2.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "graphql": "^16.8.0",
-    "graphql-yoga": "^5.1.0",
-    "urql": "^4.0.0",
-    "@urql/core": "^5.0.0",
-    "@urql/exchange-graphcache": "^7.0.0",
-    "graphql-ws": "^5.14.0",
-    "ws": "^8.16.0",
-    "@graphql-tools/schema": "^10.0.0",
-    "tsx": "^4.7.0",
-    "typescript": "^5.0.0"
+    "@graphql-tools/schema": "11.0.12",
+    "@urql/core": "6.0.4",
+    "graphql": "16.16.0",
+    "graphql-ws": "6.5.0",
+    "graphql-yoga": "6.2.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tsx": "4.23.18",
+    "typescript": "6.0.3",
+    "urql": "5.0.5",
+    "wonka": "6.3.6",
+    "ws": "8.23.4"
   },
   "devDependencies": {
-    "concurrently": "^8.2.0",
-    "@types/node": "^20.0.0",
-    "@types/react": "^18.2.0",
-    "@types/react-dom": "^18.2.0",
-    "@types/ws": "^8.5.0",
-    "eslint": "^8.0.0",
-    "eslint-config-next": "^14.2.0"
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@types/ws": "8.18.2",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3"
+  },
+  "engines": {
+    "node": "24.x"
   }
 }
