@@ -18,10 +18,11 @@ pnpm test -t "parses a single SSE event"       # by test name
 pnpm build            # .output/chrome-mv3 (build:firefox for .output/firefox-mv3)
 pnpm test:e2e         # drives the built extension in the devtools of a pinned Chrome
 pnpm test:visual      # compares the build's screenshots with a baseline saved by --save
+pnpm test:server      # page on :3200 with a button for each test scenario
 pnpm zip              # store zips for both browsers, plus the source zip Mozilla asks for
 ```
 
-CI runs all of these except `test:visual` on every PR.
+CI runs the checks, except `test:visual`, on every PR.
 
 `mock-server/` is a separate npm project (Next.js) that serves GraphQL over HTTP, WebSocket and SSE for manual testing: `cd mock-server && npm install && npm run dev`.
 
@@ -29,7 +30,7 @@ CI runs all of these except `test:visual` on every PR.
 
 ### Chrome API access
 
-Always get `chrome` from `chromeProvider()` (`src/services/chromeProvider.ts`), never the global. Outside a devtools panel it returns `src/mocks/mock-chrome.ts`, which is what lets the app run in a normal browser tab and in unit tests. Using a new Chrome API means adding it to the mock too. In the browser tab, pressing `1` replays the mock requests.
+Always get `chrome` from `chromeProvider()` (`src/services/chromeProvider.ts`), never the global. It throws when the page is not a devtools panel. The dev server and the tests install `test/fakeChrome.ts` first, so using a new Chrome API means adding it there too. In a normal browser tab, pressing `1` sends the fake requests again and `2` opens a subscription.
 
 ### Two independent capture pipelines
 
@@ -72,7 +73,17 @@ WXT builds each file in `src/entrypoints/`. The manifest is generated from `wxt.
 
 ## Testing
 
-- Render components with `render` from `src/test-utils.tsx`, which adds the required context providers.
+Everything shared by the tests lives in `test/` and never ships:
+
+- `scenarios.ts` describes each kind of request once, as it appears on the wire. Unit tests, screenshots, the dev tab and the test server all use it. A new case starts here.
+- `browserEvents.ts` turns a scenario into what Chrome's APIs report. `e2e/scenarios.test.mjs` compares that with a real Chrome, so change it only to match what Chrome does.
+- `fakeChrome.ts` is a stand-in for `chrome` with controls such as `start('GetUser').finish()` and `navigate()`. Each test gets a new one. Call `installFakeChrome({ history, storage })` for a certain starting point.
+- `requests.ts` has `aCompleteRequest()`, for components that take a finished request.
+- `render.tsx` renders with the app's context providers.
+
+These files are also run directly by Node, so they need `.ts` in imports of each other and no syntax that has to be compiled.
+
+A test fails on any unexpected `console.error` or `console.warn`, and on listeners left behind. A known bug gets `it.fails` with the phase or issue that will fix it.
 
 ## Conventions
 

@@ -1,4 +1,3 @@
-import { DeepPartial } from 'utility-types'
 import {
   IHeader,
   getRequestBody,
@@ -14,16 +13,40 @@ import {
 } from './networkHelpers'
 import dedent from 'dedent'
 
-// Unable to test actual gzip decompression as the DecompressionStream is not available in JSDOM
-// and the Response object from fetch is missing parts of the steam API
-vi.mock('../helpers/gzip', () => ({
-  __esModule: true,
-  decompress: (val: chrome.webRequest.UploadData[]) => {
-    return new Promise((resolve) => {
-      resolve(val[0].bytes)
-    })
-  },
-}))
+type WebRequest = chrome.webRequest.OnBeforeRequestDetails
+type NetworkRequest = chrome.devtools.network.Request
+
+const createWebRequest = (
+  body: string,
+  details: Partial<WebRequest> = {}
+): WebRequest =>
+  ({
+    url: 'http://example.com',
+    method: 'POST',
+    requestBody: { raw: [{ bytes: new TextEncoder().encode(body).buffer }] },
+    ...details,
+  }) as WebRequest
+
+const createNetworkRequest = (
+  body: string,
+  request: Partial<NetworkRequest['request']> = {}
+): NetworkRequest =>
+  ({
+    request: {
+      url: 'http://example.com',
+      method: 'POST',
+      postData: { mimeType: 'application/json', text: body },
+      headers: [],
+      ...request,
+    },
+  }) as unknown as NetworkRequest
+
+const compress = async (text: string, format: CompressionFormat) => {
+  const stream = new Response(text).body!.pipeThrough(
+    new CompressionStream(format)
+  )
+  return new Response(stream).arrayBuffer()
+}
 
 describe('networkHelpers.getRequestBodyFromUrl', () => {
   it('throws an error when no query is found in the URL', () => {
@@ -168,138 +191,30 @@ describe('networkHelpers.getRequestBodyFromUrl', () => {
 })
 
 describe('networkHelpers.matchWebAndNetworkRequest', () => {
-  it('matches a web request with a network request', async () => {
-    const body = JSON.stringify({
-      query: 'query { user }',
-    })
+  const body = JSON.stringify({ query: 'query { user }' })
+  const getUrl = 'http://example.com?query=query%20%7B%20user%20%7D'
 
-    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
-      url: 'http://example.com',
-      method: 'POST',
-      requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
-      },
-    }
-    const webRequestHeaders: IHeader[] = []
-    const networkRequest: DeepPartial<chrome.devtools.network.Request> = {
-      request: {
-        url: 'http://example.com',
-        method: 'POST',
-        postData: {
-          text: body,
-        },
-        headers: [],
-      },
-    }
-
-    const match = await matchWebAndNetworkRequest(
-      networkRequest as any,
-      webRequest as any,
-      webRequestHeaders
+  it.each([
+    ['the same request', createWebRequest(body), true],
+    [
+      'another URL',
+      createWebRequest(body, { url: 'http://other.example.com' }),
+      false,
+    ],
+    [
+      'another method',
+      createWebRequest(body, { method: 'GET', url: getUrl }),
+      false,
+    ],
+    ['another body', createWebRequest('{"query":"{ account }"}'), false],
+  ])('compares with %s', async (_, webRequest, expected) => {
+    const isMatch = await matchWebAndNetworkRequest(
+      createNetworkRequest(body),
+      webRequest,
+      []
     )
-    expect(match).toBe(true)
-  })
 
-  it('does not match request with different URLs', async () => {
-    const body = JSON.stringify({
-      query: 'query { user }',
-    })
-
-    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
-      url: 'http://example1.com',
-      method: 'POST',
-      requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
-      },
-    }
-    const webRequestHeaders: IHeader[] = []
-    const networkRequest: DeepPartial<chrome.devtools.network.Request> = {
-      request: {
-        url: 'http://example2.com',
-        method: 'POST',
-        postData: {
-          text: body,
-        },
-        headers: [],
-      },
-    }
-
-    const match = await matchWebAndNetworkRequest(
-      networkRequest as any,
-      webRequest as any,
-      webRequestHeaders
-    )
-    expect(match).toBe(false)
-  })
-
-  it('does not match requests with different methods', async () => {
-    const body = JSON.stringify({
-      query: 'query { user }',
-    })
-
-    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
-      url: 'http://example1.com?query=query%20%7B%20user%20%7D',
-      method: 'GET',
-      requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
-      },
-    }
-    const webRequestHeaders: IHeader[] = []
-    const networkRequest: DeepPartial<chrome.devtools.network.Request> = {
-      request: {
-        url: 'http://example1.com?query=query%20%7B%20user%20%7D',
-        method: 'POST',
-        postData: {
-          text: body,
-        },
-        headers: [],
-      },
-    }
-
-    const match = await matchWebAndNetworkRequest(
-      networkRequest as any,
-      webRequest as any,
-      webRequestHeaders
-    )
-    expect(match).toBe(false)
-  })
-
-  it('does not match requests with different bodies', async () => {
-    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
-      url: 'http://example1.com',
-      method: 'POST',
-      requestBody: {
-        raw: [
-          {
-            bytes: new TextEncoder().encode(
-              JSON.stringify({
-                query: 'query { user }',
-              })
-            ).buffer,
-          },
-        ],
-      },
-    }
-    const webRequestHeaders: IHeader[] = []
-    const networkRequest: DeepPartial<chrome.devtools.network.Request> = {
-      request: {
-        url: 'http://example1.com',
-        method: 'POST',
-        postData: {
-          text: JSON.stringify({
-            query: 'query { account }',
-          }),
-        },
-        headers: [],
-      },
-    }
-
-    const match = await matchWebAndNetworkRequest(
-      networkRequest as any,
-      webRequest as any,
-      webRequestHeaders
-    )
-    expect(match).toBe(false)
+    expect(isMatch).toBe(expected)
   })
 })
 
@@ -328,7 +243,7 @@ describe('networkHelpers.getRequestBodyFromMultipartFormData', () => {
 
 describe('networkHelpers.getRequestBody', () => {
   it('returns request body from a multipart form data request', async () => {
-    const details: Partial<chrome.webRequest.OnBeforeRequestDetails> = {
+    const details = createWebRequest('', {
       requestBody: {
         raw: [
           {
@@ -338,7 +253,7 @@ describe('networkHelpers.getRequestBody', () => {
           },
         ],
       },
-    }
+    })
 
     const headers: IHeader[] = [
       {
@@ -348,7 +263,7 @@ describe('networkHelpers.getRequestBody', () => {
       },
     ]
 
-    const result = await getRequestBody(details as any, headers)
+    const result = await getRequestBody(details, headers)
 
     expect(result).toEqual(
       JSON.stringify({
@@ -366,40 +281,22 @@ describe('networkHelpers.getRequestBody', () => {
     )
   })
 
-  it('returns request body from a compressed request', async () => {
-    const details: Partial<chrome.webRequest.OnBeforeRequestDetails> = {
-      requestBody: {
-        raw: [
-          {
-            bytes: new TextEncoder().encode(
-              JSON.stringify({
-                query: 'query { user }',
-              })
-            ).buffer,
-          },
-        ],
-      },
-    }
-
-    const headers: IHeader[] = [
-      {
-        name: 'content-type',
-        value: 'application/json',
-      },
-      {
-        name: 'content-encoding',
-        value: 'deflate',
-      },
-    ]
-
-    const result = await getRequestBody(details as any, headers)
-
-    expect(result).toEqual(
-      JSON.stringify({
-        query: 'query { user }',
+  it.each<CompressionFormat>(['gzip', 'deflate'])(
+    'returns request body from a request compressed with %s',
+    async (format) => {
+      const body = '{"query":"query { user }"}'
+      const details = createWebRequest('', {
+        requestBody: { raw: [{ bytes: await compress(body, format) }] },
       })
-    )
-  })
+
+      const result = await getRequestBody(details, [
+        { name: 'content-type', value: 'application/json' },
+        { name: 'content-encoding', value: format },
+      ])
+
+      expect(result).toBe(body)
+    }
+  )
 })
 
 describe('networkHelpers.urlHasFileExtension', () => {
@@ -624,7 +521,7 @@ describe('networkHelpers.isSSEResponse', () => {
 
 describe('networkHelpers.parseSSEResponse', () => {
   it('parses a single SSE event', () => {
-    const sseBody = `event: next
+    const sseBody = dedent`event: next
       data: {"data":{"user":{"id":"1"}}}`
 
     const chunks = parseSSEResponse(sseBody)
@@ -635,7 +532,7 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('parses multiple SSE events', () => {
-    const sseBody = `event: next
+    const sseBody = dedent`event: next
       data: {"data":{"user":{"id":"1"}}}
 
       event: next
@@ -644,14 +541,18 @@ describe('networkHelpers.parseSSEResponse', () => {
     const chunks = parseSSEResponse(sseBody)
 
     expect(chunks).toHaveLength(2)
-    expect(JSON.parse(chunks[0].body)).toMatchObject({ data: { user: { id: '1' } } })
+    expect(JSON.parse(chunks[0].body)).toMatchObject({
+      data: { user: { id: '1' } },
+    })
     expect(chunks[0].isIncremental).toBe(false)
-    expect(JSON.parse(chunks[1].body)).toMatchObject({ data: { user: { name: 'John' } } })
+    expect(JSON.parse(chunks[1].body)).toMatchObject({
+      data: { user: { name: 'John' } },
+    })
     expect(chunks[1].isIncremental).toBe(true)
   })
 
   it('handles multi-line data payload (SSE continuation)', () => {
-    const sseBody = `event: next
+    const sseBody = dedent`event: next
       data: {"data":{"items":[
       data: {"id":"1"}]}}`
 
@@ -662,13 +563,12 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('returns empty array for empty body', () => {
-
     expect(parseSSEResponse('')).toHaveLength(0)
     expect(parseSSEResponse('   ')).toHaveLength(0)
   })
 
   it('ignores events without data lines', () => {
-    const sseBody = `event: ping
+    const sseBody = dedent`event: ping
       event: next
       data: {"data":{"ok":true}}`
 
@@ -689,7 +589,7 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('skips event: complete per GraphQL over SSE protocol', () => {
-    const sseBody = `event: next
+    const sseBody = dedent`event: next
       data: {"data":{"user":{"id":"1"}}}
 
       event: complete
@@ -701,12 +601,16 @@ describe('networkHelpers.parseSSEResponse', () => {
     const chunks = parseSSEResponse(sseBody)
 
     expect(chunks).toHaveLength(2)
-    expect(JSON.parse(chunks[0].body)).toMatchObject({ data: { user: { id: '1' } } })
-    expect(JSON.parse(chunks[1].body)).toMatchObject({ data: { user: { name: 'John' } } })
+    expect(JSON.parse(chunks[0].body)).toMatchObject({
+      data: { user: { id: '1' } },
+    })
+    expect(JSON.parse(chunks[1].body)).toMatchObject({
+      data: { user: { name: 'John' } },
+    })
   })
 
   it('parses events without event line (default message type)', () => {
-    const sseBody = `data: {"data":{"direct":true}}`
+    const sseBody = dedent`data: {"data":{"direct":true}}`
 
     const chunks = parseSSEResponse(sseBody)
 

@@ -1,7 +1,39 @@
-import { mockChrome } from "../mocks/mock-chrome"
+type Listenable<T> = Pick<T, Extract<keyof T, 'addListener' | 'removeListener'>>
 
-export const chromeProvider = (): typeof chrome => {
-  return typeof chrome === "undefined" || !chrome?.devtools
-    ? mockChrome
-    : chrome
+type Network = typeof chrome.devtools.network
+type WebRequest = typeof chrome.webRequest
+type Debugger = typeof chrome.debugger
+
+/**
+ * The parts of chrome the app uses. The fake in test/fakeChrome.ts has the same
+ * type, so using something new fails to compile until the fake supports it.
+ */
+export interface IChromeApi {
+  devtools: {
+    inspectedWindow: Pick<typeof chrome.devtools.inspectedWindow, 'tabId'>
+    panels: Pick<typeof chrome.devtools.panels, 'themeName'>
+    network: Pick<Network, 'getHAR'> & {
+      onRequestFinished: Listenable<Network['onRequestFinished']>
+      onNavigated: Listenable<Network['onNavigated']>
+    }
+  }
+  webRequest: {
+    onBeforeRequest: Listenable<WebRequest['onBeforeRequest']>
+    onBeforeSendHeaders: Listenable<WebRequest['onBeforeSendHeaders']>
+  }
+  runtime: Pick<typeof chrome.runtime, 'getPlatformInfo' | 'lastError'> & {
+    onMessage: Listenable<typeof chrome.runtime.onMessage>
+  }
+  storage: { local: Pick<typeof chrome.storage.local, 'get' | 'set'> }
+  debugger: Pick<Debugger, 'attach' | 'detach' | 'sendCommand'> & {
+    onEvent: Listenable<Debugger['onEvent']>
+    onDetach: Listenable<Debugger['onDetach']>
+  }
+}
+
+export const chromeProvider = (): IChromeApi => {
+  if (!globalThis.chrome?.devtools) {
+    throw new Error('This page only works as a panel in the browser devtools')
+  }
+  return globalThis.chrome
 }

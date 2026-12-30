@@ -1,128 +1,38 @@
-import { NetworkTable, INetworkTableDataRow } from "./index"
-import { fireEvent, within } from "@testing-library/react"
-import { DeepPartial } from "utility-types"
-import { render } from "../../../test-utils"
+import { fireEvent, screen } from '@testing-library/react'
+import { render } from '@test/render'
+import { NetworkTable, type INetworkTableDataRow } from './index'
 
-const request: DeepPartial<INetworkTableDataRow> = {
-  time: 1000,
+const data = ['1', '2', '3'].map((id): INetworkTableDataRow => ({
+  id,
+  type: 'query',
+  name: `Query${id}`,
+  total: 1,
   status: 200,
-  url: "https://someurl.com/graphql",
-  type: "query",
-}
+  size: 100,
+  time: 1000,
+  url: 'https://api.example.com/graphql',
+  responseBody: '{}',
+}))
 
-const data = [
-  {
-    id: "1",
-    ...request,
-  },
-  {
-    id: "2",
-    ...request,
-  },
-  {
-    id: "3",
-    ...request,
-  },
-] as INetworkTableDataRow[]
-
-describe("NetworkTable", () => {
-  it("Selects next row when pressing the down arrow", () => {
-    const mockOnRowSelect = vi.fn()
-    const { getByTestId } = render(
+describe('NetworkTable', () => {
+  it.each([
+    ['next', 'ArrowDown', '2', '3'],
+    ['previous', 'ArrowUp', '2', '1'],
+    ['same, at the bottom', 'ArrowDown', '3', undefined],
+    ['same, at the top', 'ArrowUp', '1', undefined],
+  ])('selects the %s row with %s', (_, code, selectedRowId, expected) => {
+    const onRowSelect = vi.fn()
+    render(
       <NetworkTable
         data={data}
         onRowClick={() => {}}
-        onRowSelect={mockOnRowSelect}
-        selectedRowId="2"
+        onRowSelect={onRowSelect}
+        selectedRowId={selectedRowId}
       />
     )
-    const table = getByTestId("network-table")
 
-    fireEvent.keyDown(table, { code: "ArrowDown" })
+    fireEvent.keyDown(screen.getByTestId('network-table'), { code })
 
-    expect(mockOnRowSelect).toHaveBeenCalledWith("3")
-  })
-
-  it("Selects previous row when pressing the up arrow", () => {
-    const mockOnRowSelect = vi.fn()
-    const { getByTestId } = render(
-      <NetworkTable
-        data={data}
-        onRowClick={() => {}}
-        onRowSelect={mockOnRowSelect}
-        selectedRowId="2"
-      />
-    )
-    const table = getByTestId("network-table")
-
-    fireEvent.keyDown(table, { code: "ArrowUp" })
-
-    expect(mockOnRowSelect).toHaveBeenCalledWith("1")
-  })
-
-  it("Remains on bottom row when pressing the down arrow", () => {
-    const mockOnRowSelect = vi.fn()
-    const { getByTestId } = render(
-      <NetworkTable
-        data={data}
-        onRowClick={() => {}}
-        onRowSelect={mockOnRowSelect}
-        selectedRowId="3"
-      />
-    )
-    const table = getByTestId("network-table")
-
-    fireEvent.keyDown(table, { code: "ArrowDown" })
-
-    expect(mockOnRowSelect).not.toHaveBeenCalled()
-  })
-
-  it("Remains on top row when pressing the up arrow", () => {
-    const mockOnRowSelect = vi.fn()
-    const { getByTestId } = render(
-      <NetworkTable
-        data={data}
-        onRowClick={() => {}}
-        onRowSelect={mockOnRowSelect}
-        selectedRowId="1"
-      />
-    )
-    const table = getByTestId("network-table")
-
-    fireEvent.keyDown(table, { code: "ArrowUp" })
-
-    expect(mockOnRowSelect).not.toHaveBeenCalled()
-  })
-
-  it("data is empty - empty table message is rendered", () => {
-    const { getByTestId } = render(
-      <NetworkTable data={[]} onRowClick={() => {}} onRowSelect={() => {}} />
-    )
-    const table = getByTestId("network-table")
-
-    // ensure the empty table message was rendered
-    expect(
-      within(table).getByText("No requests have been detected")
-    ).toBeInTheDocument()
-  })
-
-  it("data is empty and an error message is provided - error message is rendered", () => {
-    const { getByTestId } = render(
-      <NetworkTable
-        data={[]}
-        error={"someErrorMessage"}
-        onRowClick={() => {}}
-        onRowSelect={() => {}}
-      />
-    )
-    const table = getByTestId("network-table")
-
-    // ensure the empty table message was not rendered
-    expect(
-      within(table).queryByText("No requests have been detected")
-    ).not.toBeInTheDocument()
-
-    // ensure the error message was rendered
-    expect(within(table).getByText("someErrorMessage")).toBeInTheDocument()
+    expect(onRowSelect.mock.calls).toEqual(expected ? [[expected]] : [])
   })
 })

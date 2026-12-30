@@ -1,4 +1,4 @@
-import { createSchema } from 'graphql-yoga';
+import { makeExecutableSchema } from '@graphql-tools/schema';
 import {
   getAllPokemons,
   getPokemon,
@@ -35,7 +35,7 @@ const typeDefs = /* GraphQL */ `
   }
 `;
 
-interface Context {
+export interface Context {
   userId: string;
 }
 
@@ -78,7 +78,5 @@ const resolvers = {
   }
 };
 
-export const schema = createSchema({
-  typeDefs,
-  resolvers
-});
+/** Shared by every transport: HTTP, WebSocket and SSE */
+export const schema = makeExecutableSchema({ typeDefs, resolvers });

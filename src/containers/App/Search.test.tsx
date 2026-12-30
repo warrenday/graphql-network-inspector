@@ -1,144 +1,61 @@
-import { render, fireEvent, within, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { installFakeChrome } from '@test/fakeChrome'
 import { App } from './index'
 
-vi.mock('@/hooks/useHighlight', () => ({
-  useHighlight: () => ({
-    markup: '<div>hi</div>',
-    loading: false,
-  }),
-}))
+const renderApp = async () => {
+  installFakeChrome({ history: ['UpdateProfile', 'GetUser'] })
+  render(<App />)
+  await screen.findByText('GetUser')
+}
+
+const typeSearch = (value: string) => {
+  const input = screen.getByTestId('search-input')
+  fireEvent.change(input, { target: { value } })
+  return input
+}
 
 describe('App - Search', () => {
-  it('search panel is closed by default', async () => {
-    const { queryByTestId, getByText } = render(<App />)
+  it('opens the search panel with the search button', async () => {
+    await renderApp()
+    expect(screen.queryByTestId('search-panel')).not.toBeInTheDocument()
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByTestId('search-button'))
 
-    expect(queryByTestId('search-panel')).not.toBeInTheDocument()
+    expect(screen.getByTestId('search-panel')).toBeInTheDocument()
   })
 
-  it('opens the search panel when clicking the search button', async () => {
-    const { getByTestId, getByText } = render(<App />)
+  it('searches shortly after typing, without pressing Enter', async () => {
+    await renderApp()
+    fireEvent.click(screen.getByTestId('search-button'))
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    typeSearch('getuser')
 
-    fireEvent.click(getByTestId('search-button'))
-    expect(getByTestId('search-panel')).toBeInTheDocument()
+    expect(await screen.findByTestId('search-results-0')).toBeInTheDocument()
   })
 
-  it('opens the getMovieQuery when clicking the search result', async () => {
-    const { getByTestId, getByText } = render(<App />)
+  it.each([
+    ['Header', 'no-store', 'headers'],
+    ['Request', 'getuser', 'request'],
+    ['Response', 'ann@example', 'response-raw'],
+  ])(
+    'opens the request on the right tab from a %s result',
+    async (label, query, tab) => {
+      await renderApp()
+      fireEvent.click(screen.getByTestId('search-button'))
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+      fireEvent.keyDown(typeSearch(query), { key: 'Enter' })
+      const results = screen.getAllByTestId(/^search-results-/)
+      fireEvent.click(within(results[results.length - 1]).getByText(label))
 
-    fireEvent.click(getByTestId('search-button'))
-    const searchInput = getByTestId('search-input')
-    fireEvent.change(searchInput, {
-      target: { value: 'getmovie' },
-    })
-    fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' })
-
-    fireEvent.click(
-      within(getByTestId('search-results-0')).getByText('Request')
-    )
-
-    const rows = within(getByTestId('network-table')).getAllByRole('row')
-    expect(rows[1]).toHaveAttribute('aria-selected', 'true')
-    expect(rows[1]).toHaveTextContent('getMovieQuery')
-  })
-
-  it('searches after debounce delay', async () => {
-    const { getByTestId, findByTestId, getByText } = render(<App />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByTestId('search-button'))
-    const searchInput = getByTestId('search-input')
-    fireEvent.change(searchInput, {
-      target: { value: 'getmovie' },
-    })
-
-    expect(await findByTestId('search-results-0')).toBeInTheDocument()
-  })
-
-  it('open the headers tab when clicking a search result', async () => {
-    const { getByTestId, getByText } = render(<App />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByTestId('search-button'))
-
-    const searchInput = getByTestId('search-input')
-    fireEvent.change(searchInput, {
-      target: { value: 'auth' },
-    })
-    fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' })
-
-    fireEvent.click(within(getByTestId('search-results-0')).getByText('Header'))
-
-    expect(getByTestId('tab-button-headers')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    )
-  })
-
-  it('open the request tab when clicking a search result', async () => {
-    const { getByTestId, getByText } = render(<App />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByTestId('search-button'))
-
-    const searchInput = getByTestId('search-input')
-    fireEvent.change(searchInput, {
-      target: { value: 'getmovie' },
-    })
-    fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' })
-
-    fireEvent.click(
-      within(getByTestId('search-results-0')).getByText('Request')
-    )
-
-    expect(getByTestId('tab-button-request')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    )
-  })
-
-  it('open the response (raw) tab when clicking a search result', async () => {
-    const { getByTestId, getByText } = render(<App />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByTestId('search-button'))
-
-    const searchInput = getByTestId('search-input')
-    fireEvent.change(searchInput, {
-      target: { value: 'batman' },
-    })
-    fireEvent.keyDown(searchInput, { key: 'Enter', code: 'Enter' })
-
-    fireEvent.click(
-      within(getByTestId('search-results-0')).getByText('Response')
-    )
-
-    expect(getByTestId('tab-button-response-raw')).toHaveAttribute(
-      'aria-selected',
-      'true'
-    )
-  })
+      const rows = within(screen.getByTestId('network-table')).getAllByRole(
+        'row'
+      )
+      expect(rows[2]).toHaveTextContent('GetUser')
+      expect(rows[2]).toHaveAttribute('aria-selected', 'true')
+      expect(screen.getByTestId(`tab-button-${tab}`)).toHaveAttribute(
+        'aria-selected',
+        'true'
+      )
+    }
+  )
 })

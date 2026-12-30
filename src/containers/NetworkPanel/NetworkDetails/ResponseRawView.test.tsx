@@ -2,14 +2,6 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ResponseRawView } from './ResponseRawView'
 import * as safeJson from '@/helpers/safeJson'
 
-vi.mock('@/hooks/useHighlight', () => ({
-  // Pass the code through so tests can check what is displayed
-  useHighlight: (_language: string, code: string) => ({
-    markup: code,
-    loading: false,
-  }),
-}))
-
 const getDisplayedCode = (container: HTMLElement) =>
   container.querySelector('code')?.textContent
 
@@ -54,37 +46,18 @@ describe('ResponseRawView', () => {
     expect(shareButton).not.toBeInTheDocument()
   })
 
-  it('should show search input when Cmd+F is pressed', async () => {
-    render(<ResponseRawView response={mockResponse} />)
+  it.each(['MetaLeft', 'ControlLeft'])(
+    'should show search input when %s and F are pressed',
+    (code) => {
+      render(<ResponseRawView response={mockResponse} />)
+      expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
 
-    // Search input should not be visible initially
-    expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
+      fireEvent.keyDown(document, { code })
+      fireEvent.keyDown(document, { code: 'KeyF' })
 
-    // Press Cmd (MetaLeft) then F (KeyF) - simulating the actual key sequence
-    fireEvent.keyDown(document, { code: 'MetaLeft' })
-    fireEvent.keyDown(document, { code: 'KeyF' })
-
-    // Search input should now be visible
-    await waitFor(() => {
       expect(screen.getByTestId('local-search-input')).toBeInTheDocument()
-    })
-  })
-
-  it('should show search input when Ctrl+F is pressed', async () => {
-    render(<ResponseRawView response={mockResponse} />)
-
-    // Search input should not be visible initially
-    expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
-
-    // Press Ctrl (ControlLeft) then F (KeyF) - simulating the actual key sequence
-    fireEvent.keyDown(document, { code: 'ControlLeft' })
-    fireEvent.keyDown(document, { code: 'KeyF' })
-
-    // Search input should now be visible
-    await waitFor(() => {
-      expect(screen.getByTestId('local-search-input')).toBeInTheDocument()
-    })
-  })
+    }
+  )
 
   it('should hide search input when close button is clicked', async () => {
     render(<ResponseRawView response={mockResponse} />)

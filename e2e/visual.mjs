@@ -9,24 +9,17 @@
  */
 import fs from 'node:fs'
 import http from 'node:http'
+import { stripTypeScriptTypes } from 'node:module'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BUILD_DIR, launchChrome } from './lib/chrome.mjs'
-import { installFakeChrome } from './lib/fakeChrome.mjs'
-import { requests, subscriptionEvents } from './lib/scenario.mjs'
+import { displayScenarios } from '../test/scenarios.ts'
 
 const SCREENSHOT_DIR = fileURLToPath(new URL('./screenshots', import.meta.url))
 const BASELINE_DIR = path.join(SCREENSHOT_DIR, 'baseline')
 const CURRENT_DIR = path.join(SCREENSHOT_DIR, 'current')
 
-const FILTERS = {
-  query: true,
-  mutation: true,
-  persisted: true,
-  subscription: false,
-}
 const MIME_TYPES = {
-  '.html': 'text/html',
   '.js': 'text/javascript',
   '.css': 'text/css',
   '.png': 'image/png',
@@ -34,9 +27,47 @@ const MIME_TYPES = {
 
 const testId = (id) => `[data-testid="${id}"]`
 
+const TEST_DIR = fileURLToPath(new URL('../test', import.meta.url))
+
+/** Modules run in order, so this one goes in front of the app's */
+const INSTALL_FAKE_CHROME = `<script type="module">
+  import { installFakeChrome } from '/test/fakeChrome.ts'
+  window.fakeChrome = installFakeChrome(window.fakeChromeOptions)
+</script>`
+
+/** Runs before anything on the page */
+const prepare = (options) => {
+  window.fakeChromeOptions = options
+  // Freeze the clock, as subscription messages show the time they arrived
+  const NOW = new Date(2026, 0, 1, 12).getTime()
+  window.Date = class extends Date {
+    constructor(...args) {
+      super(...(args.length ? args : [NOW]))
+    }
+    static now() {
+      return NOW
+    }
+  }
+}
+
 const server = http.createServer((request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost')
-  const file = path.join(BUILD_DIR, pathname === '/' ? 'panel.html' : pathname)
+  if (pathname === '/') {
+    const html = fs.readFileSync(path.join(BUILD_DIR, 'panel.html'), 'utf8')
+    response.setHeader('content-type', 'text/html')
+    response.end(html.replace('<head>', `<head>${INSTALL_FAKE_CHROME}`))
+    return
+  }
+  if (/^\/test\/\w+\.ts$/.test(pathname)) {
+    const code = fs.readFileSync(
+      path.join(TEST_DIR, path.basename(pathname)),
+      'utf8'
+    )
+    response.setHeader('content-type', 'text/javascript')
+    response.end(stripTypeScriptTypes(code))
+    return
+  }
+  const file = path.join(BUILD_DIR, pathname)
   if (!file.startsWith(BUILD_DIR) || !fs.existsSync(file)) {
     response.writeHead(404).end()
     return
@@ -50,7 +81,7 @@ const server = http.createServer((request, response) => {
 
 const openApp = async (
   browser,
-  { theme, width, filters = FILTERS, withRequests = true }
+  { theme, width, storage, withRequests = true }
 ) => {
   // A context each, so pages do not throttle one another
   const context = await browser.createBrowserContext()
@@ -59,10 +90,10 @@ const openApp = async (
   await page.emulateMediaFeatures([
     { name: 'prefers-reduced-motion', value: 'reduce' },
   ])
-  await page.evaluateOnNewDocument(installFakeChrome, {
-    theme,
-    filters,
-    requests: withRequests ? requests : [],
+  await page.evaluateOnNewDocument(prepare, {
+    theme: theme === 'light' ? 'default' : 'dark',
+    storage,
+    history: withRequests ? displayScenarios : [],
   })
   await page.goto(`http://127.0.0.1:${server.address().port}`)
   await page.addStyleTag({
@@ -163,14 +194,10 @@ const shootSubscriptions = async (browser, options) => {
   const { page, shoot, selectRow, close } = await openApp(browser, {
     ...options,
     withRequests: false,
-    filters: { ...FILTERS, subscription: true },
+    storage: { operationFilters: { subscription: true } },
   })
   await page.waitForSelector(testId('toolbar-websocket'))
-  await page.evaluate((events) => {
-    events.forEach(([method, params]) =>
-      window.emitDebuggerEvent(method, params)
-    )
-  }, subscriptionEvents)
+  await page.evaluate(() => window.fakeChrome.openSocket('Ticks'))
   await page.waitForSelector(testId('column-operation'))
   await shoot('subscription-table')
   await selectRow('subscription')

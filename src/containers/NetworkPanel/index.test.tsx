@@ -1,68 +1,14 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { NetworkPanel } from './index'
-import { render } from '../../test-utils'
+import { getInstalledFake } from '@test/fakeChrome'
+import { render } from '@test/render'
+import { aCompleteRequest } from '@test/requests'
 import useUserSettings from '@/hooks/useUserSettings'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
 
-vi.mock('@/hooks/useHighlight', () => ({
-  useHighlight: () => ({
-    markup: '<div>hi</div>',
-    loading: false,
-  }),
-}))
-
-vi.mock('@/services/userSettingsService', () => ({
-  getUserSettings: vi.fn(),
-  setUserSettings: vi.fn(),
-}))
-
-let mockTriggerNavigate: () => void = () => {}
-
-vi.mock('@/services/networkMonitor', () => ({
-  onNavigate: (cb: () => void) => {
-    mockTriggerNavigate = cb
-    return () => {}
-  },
-}))
-
-const createMockRequest = (
-  overrides: Partial<ICompleteNetworkRequest> = {}
-): ICompleteNetworkRequest => ({
-  id: '1',
-  url: 'https://api.example.com/graphql',
-  method: 'POST',
-  status: 200,
-  time: 100,
-  request: {
-    primaryOperation: {
-      operationName: 'GetUser',
-      operation: 'query',
-    },
-    headers: [],
-    headersSize: 0,
-    body: [{ query: 'query GetUser { user { id } }', variables: {} }],
-    bodySize: 100,
-  },
-  response: {
-    headers: [],
-    headersSize: 0,
-    body: '{}',
-    bodySize: 2,
-  },
-  native: {
-    networkRequest: {} as chrome.devtools.network.Request,
-    webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
-  },
-  ...overrides,
-})
-
 const createNamedRequest = (operationName: string) =>
-  createMockRequest({
-    id: operationName,
-    request: {
-      ...createMockRequest().request,
-      primaryOperation: { operationName, operation: 'query' },
-    },
+  aCompleteRequest({
+    request: { primaryOperation: { operationName, operation: 'query' } },
   })
 
 const REGEX_ERROR = 'Invalid regular expression: /++/: Nothing to repeat'
@@ -171,14 +117,14 @@ describe('NetworkPanel', () => {
     const clearWebRequests = vi.fn()
     render(<NetworkPanelContainer clearWebRequests={clearWebRequests} />)
 
-    act(() => mockTriggerNavigate())
+    act(() => void getInstalledFake()?.navigate())
     expect(clearWebRequests).toHaveBeenLastCalledWith({
       clearPending: true,
       clearAll: true,
     })
 
     fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
-    act(() => mockTriggerNavigate())
+    act(() => void getInstalledFake()?.navigate())
     expect(clearWebRequests).toHaveBeenLastCalledWith({
       clearPending: true,
       clearAll: false,

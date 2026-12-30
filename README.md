@@ -76,7 +76,7 @@ Changes to the panel appear straight away and keep the captured requests. Changi
 
 For Firefox, run `pnpm dev:firefox`, open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on" and pick `.output/firefox-mv3-dev/manifest.json`.
 
-You can also work on the panel in a normal tab with mock requests. Run `pnpm dev` and open http://localhost:3100/src/entrypoints/panel/index.html. Press `1` to replay the requests.
+You can also work on the panel in a normal tab with mock requests. Run `pnpm dev` and open http://localhost:3100/src/entrypoints/panel/index.html. Press `1` to send the requests again, or `2` for a subscription. Add `?theme=light` for light mode.
 
 ### Checks
 
@@ -100,7 +100,9 @@ Update `version` in `package.json`, then run `pnpm zip`. It creates these files 
 
 ### Testing Locally
 
-A mock GraphQL server is available in the `mock-server` directory for testing the extension features:
+`pnpm test:server` opens a page at http://localhost:3200 with a button for each kind of request the tests cover, such as batches, uploads, `@defer`, redirects and service workers.
+
+There is also a small example app in the `mock-server` directory, with a real GraphQL server:
 
 ```bash
 cd mock-server

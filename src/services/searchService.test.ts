@@ -1,42 +1,18 @@
 import { getSearchResults } from './searchService'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import { aCompleteRequest } from '@test/requests'
 
-const createMockRequest = (overrides: Partial<ICompleteNetworkRequest> = {}): ICompleteNetworkRequest => ({
-  id: '1',
-  url: 'https://api.example.com/graphql',
-  method: 'POST',
-  status: 200,
-  time: 100,
-  request: {
-    primaryOperation: {
-      operationName: 'GetUser',
-      operation: 'query',
+const createMockRequest = ({
+  request,
+  ...overrides
+}: Parameters<typeof aCompleteRequest>[0] = {}) =>
+  aCompleteRequest({
+    request: {
+      headers: [{ name: 'authorization', value: 'Bearer token123' }],
+      ...request,
     },
-    headers: [
-      { name: 'content-type', value: 'application/json' },
-      { name: 'authorization', value: 'Bearer token123' },
-    ],
-    headersSize: 50,
-    body: [
-      {
-        query: 'query GetUser { user { id name email } }',
-        variables: { userId: '123' },
-      },
-    ],
-    bodySize: 100,
-  },
-  response: {
-    headers: [{ name: 'content-type', value: 'application/json' }],
-    headersSize: 30,
-    body: JSON.stringify({ data: { user: { id: '123', name: 'John', email: 'john@example.com' } } }),
-    bodySize: 80,
-  },
-  native: {
-    networkRequest: {} as chrome.devtools.network.Request,
-    webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
-  },
-  ...overrides,
-})
+    response: { body: '{"data":{"user":{"email":"john@example.com"}}}' },
+    ...overrides,
+  })
 
 describe('searchService', () => {
   describe('getSearchResults', () => {
@@ -83,10 +59,7 @@ describe('searchService', () => {
     it('handles special regex characters in search query', () => {
       const request = createMockRequest({
         response: {
-          headers: [],
-          headersSize: 0,
           body: 'test [bracket] and (paren) with $dollar',
-          bodySize: 40,
         },
       })
       const results = getSearchResults('[bracket]', [request])
@@ -97,10 +70,7 @@ describe('searchService', () => {
     it('handles unicode characters', () => {
       const request = createMockRequest({
         response: {
-          headers: [],
-          headersSize: 0,
           body: JSON.stringify({ data: { message: 'Hello \u4e16\u754c' } }),
-          bodySize: 30,
         },
       })
       const results = getSearchResults('\u4e16\u754c', [request])
@@ -113,7 +83,6 @@ describe('searchService', () => {
         createMockRequest({
           id: '2',
           request: {
-            ...createMockRequest().request,
             body: [{ query: 'query GetPosts { posts { id } }', variables: {} }],
           },
         }),
@@ -124,8 +93,7 @@ describe('searchService', () => {
     })
 
     it('handles requests with missing response', () => {
-      const request = createMockRequest()
-      delete (request as any).response
+      const request = createMockRequest({ response: null })
       const results = getSearchResults('GetUser', [request])
       expect(results).toHaveLength(1)
       expect(results[0].matches.request).toBe(true)
@@ -135,7 +103,6 @@ describe('searchService', () => {
     it('handles requests with empty body array', () => {
       const request = createMockRequest({
         request: {
-          ...createMockRequest().request,
           body: [],
         },
       })
@@ -146,15 +113,11 @@ describe('searchService', () => {
     it('returns correct match flags for multiple match types', () => {
       const request = createMockRequest({
         request: {
-          ...createMockRequest().request,
           headers: [{ name: 'x-test', value: 'findme' }],
           body: [{ query: 'query findme { test }', variables: {} }],
         },
         response: {
-          headers: [],
-          headersSize: 0,
           body: 'findme in response',
-          bodySize: 20,
         },
       })
       const results = getSearchResults('findme', [request])

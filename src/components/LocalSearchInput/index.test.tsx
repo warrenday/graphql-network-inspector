@@ -54,62 +54,30 @@ describe('LocalSearchInput', () => {
     expect(mockProps.onSearchChange).toHaveBeenCalledWith('new search')
   })
 
-  it('should call onNext when Enter key is pressed', () => {
+  it.each([
+    ['onNext', { key: 'Enter' }],
+    ['onPrevious', { key: 'Enter', shiftKey: true }],
+    ['onClose', { key: 'Escape' }],
+  ] as const)('should call %s for the key %o', (callback, event) => {
     render(<LocalSearchInput {...mockProps} />)
 
-    const input = screen.getByTestId('local-search-input')
-    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.keyDown(screen.getByTestId('local-search-input'), event)
 
-    expect(mockProps.onNext).toHaveBeenCalledTimes(1)
+    expect(mockProps[callback]).toHaveBeenCalledTimes(1)
   })
 
-  it('should call onPrevious when Shift+Enter is pressed', () => {
-    render(<LocalSearchInput {...mockProps} />)
-
-    const input = screen.getByTestId('local-search-input')
-    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true })
-
-    expect(mockProps.onPrevious).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onClose when Escape key is pressed', () => {
-    render(<LocalSearchInput {...mockProps} />)
-
-    const input = screen.getByTestId('local-search-input')
-    fireEvent.keyDown(input, { key: 'Escape' })
-
-    expect(mockProps.onClose).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onNext when next button is clicked', () => {
+  it.each([
+    ['onNext', 'search-next'],
+    ['onPrevious', 'search-previous'],
+    ['onClose', 'search-close'],
+  ] as const)('should call %s when %s is clicked', (callback, testId) => {
     render(
       <LocalSearchInput {...mockProps} searchQuery="test" matchCount={3} />
     )
 
-    const nextButton = screen.getByTestId('search-next')
-    fireEvent.click(nextButton)
+    fireEvent.click(screen.getByTestId(testId))
 
-    expect(mockProps.onNext).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onPrevious when previous button is clicked', () => {
-    render(
-      <LocalSearchInput {...mockProps} searchQuery="test" matchCount={3} />
-    )
-
-    const prevButton = screen.getByTestId('search-previous')
-    fireEvent.click(prevButton)
-
-    expect(mockProps.onPrevious).toHaveBeenCalledTimes(1)
-  })
-
-  it('should call onClose when close button is clicked', () => {
-    render(<LocalSearchInput {...mockProps} />)
-
-    const closeButton = screen.getByTestId('search-close')
-    fireEvent.click(closeButton)
-
-    expect(mockProps.onClose).toHaveBeenCalledTimes(1)
+    expect(mockProps[callback]).toHaveBeenCalledTimes(1)
   })
 
   it('should disable navigation buttons when there are no matches', () => {
@@ -120,18 +88,6 @@ describe('LocalSearchInput', () => {
 
     expect(nextButton).toBeDisabled()
     expect(prevButton).toBeDisabled()
-  })
-
-  it('should enable navigation buttons when there are matches', () => {
-    render(
-      <LocalSearchInput {...mockProps} searchQuery="test" matchCount={3} />
-    )
-
-    const nextButton = screen.getByTestId('search-next')
-    const prevButton = screen.getByTestId('search-previous')
-
-    expect(nextButton).not.toBeDisabled()
-    expect(prevButton).not.toBeDisabled()
   })
 
   it('should update local value when searchQuery prop changes', () => {
