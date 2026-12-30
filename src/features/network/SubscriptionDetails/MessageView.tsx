@@ -1,4 +1,4 @@
-import React from "react"
+import React from 'react'
 import { CodeView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
 import type { ISubscriptionMessage } from '@/capture/types'

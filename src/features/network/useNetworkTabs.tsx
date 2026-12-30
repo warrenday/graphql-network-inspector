@@ -1,4 +1,4 @@
-import { PropsWithChildren, useState, createContext, useContext } from "react"
+import { PropsWithChildren, useState, createContext, useContext } from 'react'
 
 export enum NetworkTabs {
   HEADER,

@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import { PropsWithChildren } from "react"
+import { PropsWithChildren } from 'react'
 import { Button } from '@/components/Button'
 import { CloseIcon } from '@/components/Icons/CloseIcon'
 

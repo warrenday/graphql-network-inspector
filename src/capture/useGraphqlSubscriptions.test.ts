@@ -12,10 +12,9 @@ const getFake = () => getInstalledFake() as FakeChrome
 
 const renderSubscriptions = (options = {}) => {
   const platform = createCapturePlatform()
-  const hook = renderHook(
-    (props) => useGraphqlSubscriptions(platform, props),
-    { initialProps: { isEnabled: true, urlFilter: '', ...options } }
-  )
+  const hook = renderHook((props) => useGraphqlSubscriptions(platform, props), {
+    initialProps: { isEnabled: true, urlFilter: '', ...options },
+  })
   return { ...hook, getRequests: () => hook.result.current[0] }
 }
 

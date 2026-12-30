@@ -52,7 +52,11 @@ describe('highlight', () => {
   it('does not reformat JSON', async () => {
     const code = '{"foo":{"bar":"<b>"}}'
 
-    const markup = await highlight({ language: 'json', code, isFormatted: true })
+    const markup = await highlight({
+      language: 'json',
+      code,
+      isFormatted: true,
+    })
 
     expect(getText(markup)).toBe(code)
     expect(markup).not.toContain('<b>')

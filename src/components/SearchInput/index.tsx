@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback, useState } from 'react'
 import { useDebouncedEffect } from '@/hooks/useDebouncedEffect'
 import { Textfield } from '@/components/Textfield'
 
@@ -8,7 +8,7 @@ interface ISearchInputProps {
 }
 
 export const SearchInput = (props: ISearchInputProps) => {
-  const [value, setValue] = useState("")
+  const [value, setValue] = useState('')
   const { onSearch, className } = props
 
   const runSearch = useCallback(() => {
@@ -21,7 +21,7 @@ export const SearchInput = (props: ISearchInputProps) => {
       onChange={(event) => setValue(event.target.value)}
       onBlur={runSearch}
       onKeyDown={(event) => {
-        if (event.key === "Enter") {
+        if (event.key === 'Enter') {
           runSearch()
         }
       }}

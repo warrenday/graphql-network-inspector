@@ -1,7 +1,11 @@
 import React, { useEffect } from 'react'
 import { useHighlight } from '@/hooks/useHighlight'
 import { toMegabytes } from '@/lib/toMegabytes'
-import { useMarkSearch, useLocalMark, type ISearchMatches } from '@/hooks/useMark'
+import {
+  useMarkSearch,
+  useLocalMark,
+  type ISearchMatches,
+} from '@/hooks/useMark'
 import { config } from '@/lib/config'
 import classes from './CodeView.module.css'
 

@@ -1,6 +1,6 @@
-'use client';
+'use client'
 
-import { TransportType, useTransport } from '@/lib/useTransport';
+import { TransportType, useTransport } from '@/lib/useTransport'
 
 const styles = {
   container: {
@@ -40,10 +40,10 @@ const styles = {
     color: '#666',
     marginLeft: 'auto',
   },
-};
+}
 
 export function TransportToggle() {
-  const { transport, setTransport, isLoaded } = useTransport();
+  const { transport, setTransport, isLoaded } = useTransport()
 
   if (!isLoaded) {
     return (
@@ -51,14 +51,14 @@ export function TransportToggle() {
         <span style={styles.label}>Transport:</span>
         <span style={styles.indicator}>Loading...</span>
       </div>
-    );
+    )
   }
 
   const handleTransportChange = (newTransport: TransportType) => {
     if (newTransport !== transport) {
-      setTransport(newTransport);
+      setTransport(newTransport)
     }
-  };
+  }
 
   return (
     <div style={styles.container}>
@@ -103,5 +103,5 @@ export function TransportToggle() {
             : 'fetch POST /api/graphql/sse'}
       </span>
     </div>
-  );
+  )
 }

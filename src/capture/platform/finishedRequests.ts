@@ -44,7 +44,8 @@ export const createFinishedRequests = ({
   devtools: { network },
 }: IChromeApi): ICapturePlatform['responses'] => ({
   subscribe: (onFinished) => {
-    const handleFinished = (entry: Entry) => onFinished(toFinishedRequest(entry))
+    const handleFinished = (entry: Entry) =>
+      onFinished(toFinishedRequest(entry))
     network.onRequestFinished.addListener(handleFinished)
     return () => network.onRequestFinished.removeListener(handleFinished)
   },

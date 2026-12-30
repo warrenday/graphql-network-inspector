@@ -33,5 +33,12 @@ export const aCompleteRequest = ({
   response:
     response === null
       ? undefined
-      : { headers: [], headersSize: 0, body: '{}', bodySize: 2, errors: [], ...response },
+      : {
+          headers: [],
+          headersSize: 0,
+          body: '{}',
+          bodySize: 2,
+          errors: [],
+          ...response,
+        },
 })

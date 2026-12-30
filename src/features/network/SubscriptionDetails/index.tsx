@@ -1,4 +1,4 @@
-import { useEffect } from "react"
+import { useEffect } from 'react'
 import { CloseButton } from '@/components/CloseButton'
 import { Tabs } from '@/components/Tabs'
 import { NetworkTabs, useNetworkTabs } from '@/features/network/useNetworkTabs'
@@ -39,8 +39,8 @@ export const SubscriptionDetails = (props: ISubscriptionDetailsProps) => {
       }
       tabs={[
         {
-          id: "headers",
-          title: "Headers",
+          id: 'headers',
+          title: 'Headers',
           component: (
             <HeaderView
               requestHeaders={requestHeaders}
@@ -49,9 +49,15 @@ export const SubscriptionDetails = (props: ISubscriptionDetailsProps) => {
           ),
         },
         {
-          id: "messages",
-          title: "Messages",
-          component: <MessageView showFullMessage={showFullMessage} newestFirst={newestFirst} messages={data.messages} />,
+          id: 'messages',
+          title: 'Messages',
+          component: (
+            <MessageView
+              showFullMessage={showFullMessage}
+              newestFirst={newestFirst}
+              messages={data.messages}
+            />
+          ),
         },
       ]}
     />

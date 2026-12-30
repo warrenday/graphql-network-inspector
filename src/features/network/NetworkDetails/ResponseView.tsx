@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react"
+import { useMemo, useState } from 'react'
 import * as safeJson from '@/lib/safeJson'
 import { Button } from '@/components/Button'
 import { JsonView } from '@/components/CodeView'
@@ -59,7 +59,10 @@ export const ResponseView = (props: IResponseViewProps) => {
       ) : (
         <div className="space-y-4">
           {timeline.map((item, index) => (
-            <div key={index} className="border border-gray-200 dark:border-gray-700 rounded-sm p-3">
+            <div
+              key={index}
+              className="border border-gray-200 dark:border-gray-700 rounded-sm p-3"
+            >
               <div className="flex justify-between items-center mb-2 text-xs text-gray-600 dark:text-gray-400">
                 <span className="font-semibold">
                   Chunk {index + 1}

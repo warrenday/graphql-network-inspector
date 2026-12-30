@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import { PropsWithChildren, ReactNode } from "react"
+import { PropsWithChildren, ReactNode } from 'react'
 
 interface IHeaderProps {
   leftContent?: ReactNode
@@ -12,7 +12,10 @@ export const Header = (props: PropsWithChildren<IHeaderProps>) => {
 
   return (
     <div
-      className={cn('flex dark:bg-gray-800 border-b border-gray-300 dark:border-gray-600', className)}
+      className={cn(
+        'flex dark:bg-gray-800 border-b border-gray-300 dark:border-gray-600',
+        className
+      )}
     >
       {leftContent && leftContent}
       {children}

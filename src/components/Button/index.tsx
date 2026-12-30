@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import { ReactElement } from "react"
+import { ReactElement } from 'react'
 
 const baseStyle = `
   py-1.5 px-2.5 font-semibold rounded-md text-gray-600 dark:text-white z-10
@@ -27,7 +27,7 @@ export const Button = (props: IButtonProps) => {
   const {
     children,
     onClick,
-    variant = "primary",
+    variant = 'primary',
     className,
     icon,
     testId,
@@ -43,7 +43,7 @@ export const Button = (props: IButtonProps) => {
       data-testid={testId}
     >
       <div className="flex items-center">
-        {icon && <span className={children ? "pr-2" : ""}>{icon}</span>}
+        {icon && <span className={children ? 'pr-2' : ''}>{icon}</span>}
         {children}
       </div>
     </button>

@@ -1,10 +1,10 @@
 import { cn } from '@/lib/cn'
-import { SVGAttributes } from "react"
+import { SVGAttributes } from 'react'
 
 interface ICodeIconProps extends SVGAttributes<{}> {}
 
 export const CodeIcon = (props: ICodeIconProps) => {
-  const { width = "1.5rem", height = "1.5rem", className } = props
+  const { width = '1.5rem', height = '1.5rem', className } = props
 
   return (
     <svg

@@ -1,4 +1,4 @@
-import { PropsWithChildren } from "react"
+import { PropsWithChildren } from 'react'
 import { HighlightedText } from '@/components/HighlightedText'
 import { ISearchResult } from './searchRequests'
 import {

@@ -50,7 +50,9 @@ const Operation = (props: IOperationProps) => {
     <div className="flex items-center gap-2" data-testid="column-operation">
       <Badge>
         <span
-          className={errors.length > 0 ? 'text-red-500' : operationColors[type].text}
+          className={
+            errors.length > 0 ? 'text-red-500' : operationColors[type].text
+          }
         >
           {OperationAliases[type]}
         </span>
@@ -159,13 +161,7 @@ const COLUMNS: ITableColumn<INetworkTableDataRow>[] = [
 ]
 
 export const NetworkTable = (props: INetworkTableProps) => {
-  const {
-    data,
-    error,
-    onRowClick,
-    onRowSelect,
-    selectedRowId,
-  } = props
+  const { data, error, onRowClick, onRowSelect, selectedRowId } = props
 
   const ref = useRef<HTMLDivElement>(null)
 

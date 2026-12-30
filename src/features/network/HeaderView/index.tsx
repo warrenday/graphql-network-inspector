@@ -1,4 +1,4 @@
-import { useMemo } from "react"
+import { useMemo } from 'react'
 import { Panels, PanelSection } from '@/features/network/PanelSection'
 import { CopyButton } from '@/components/CopyButton'
 import { HeaderList } from './HeaderList'

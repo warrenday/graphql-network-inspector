@@ -1,0 +1,11 @@
+.output
+.wxt
+.next
+pnpm-lock.yaml
+package-lock.json
+*.md
+/docs
+/public
+/coverage
+/e2e/screenshots
+next-env.d.ts

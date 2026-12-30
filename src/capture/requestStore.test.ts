@@ -4,7 +4,9 @@ import { createRequestStore } from './requestStore'
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
-const startStore = async (options?: Parameters<typeof installFakeChrome>[0]) => {
+const startStore = async (
+  options?: Parameters<typeof installFakeChrome>[0]
+) => {
   const fake = installFakeChrome(options)
   const platform = createCapturePlatform()
   const store = createRequestStore(platform)

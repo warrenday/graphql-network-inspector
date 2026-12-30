@@ -1,11 +1,11 @@
 import { parseAuthHeader } from './parseAuthHeader'
 
-describe("parseAuthHeader", () => {
-  it("parses a bearer token header", () => {
+describe('parseAuthHeader', () => {
+  it('parses a bearer token header', () => {
     const header = {
-      name: "Authorization",
+      name: 'Authorization',
       value:
-        "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+        'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
     }
 
     const result = parseAuthHeader(header)
@@ -14,11 +14,11 @@ describe("parseAuthHeader", () => {
     )
   })
 
-  it("parses a non-bearer token header", () => {
+  it('parses a non-bearer token header', () => {
     const header = {
-      name: "Authorization",
+      name: 'Authorization',
       value:
-        "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c",
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIiwibmFtZSI6IkpvaG4gRG9lIiwiaWF0IjoxNTE2MjM5MDIyfQ.SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c',
     }
 
     const result = parseAuthHeader(header)
@@ -27,19 +27,19 @@ describe("parseAuthHeader", () => {
     )
   })
 
-  it("returns undefined if the header value is empty", () => {
+  it('returns undefined if the header value is empty', () => {
     const header = {
-      name: "Authorization",
+      name: 'Authorization',
     }
 
     const result = parseAuthHeader(header)
     expect(result).toBeUndefined()
   })
 
-  it("returns undefined if the header value is not a valid JWT", () => {
+  it('returns undefined if the header value is not a valid JWT', () => {
     const header = {
-      name: "Authorization",
-      value: "invalid",
+      name: 'Authorization',
+      value: 'invalid',
     }
 
     const result = parseAuthHeader(header)

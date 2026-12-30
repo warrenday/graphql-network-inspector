@@ -4,8 +4,8 @@ import type { IHeader } from '@/lib/headers'
 
 const decodeHeaderValue = (headerValue: string) => {
   try {
-    if (headerValue.startsWith("Bearer ")) {
-      return jwt.decode(headerValue.substring("Bearer ".length))
+    if (headerValue.startsWith('Bearer ')) {
+      return jwt.decode(headerValue.substring('Bearer '.length))
     }
 
     return jwt.decode(headerValue)

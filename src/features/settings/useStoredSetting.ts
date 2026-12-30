@@ -9,7 +9,10 @@ export type SettingChanges<T> = Partial<T> | ((latest: T) => Partial<T>)
  * Like useState for an object that is remembered between visits. A change made
  * before the stored values have loaded wins over them, and is not lost.
  */
-export const useStoredSetting = <T extends object>(key: string, defaults: T) => {
+export const useStoredSetting = <T extends object>(
+  key: string,
+  defaults: T
+) => {
   const [value, setValue] = useState(defaults)
   // Always the latest, even between two changes React has not rendered yet
   const latest = useRef(defaults)
@@ -37,7 +40,10 @@ export const useStoredSetting = <T extends object>(key: string, defaults: T) => 
     void readStorage(key).then((stored) => {
       if (!isCurrent) return
       isLoaded.current = true
-      const changes = { ...(isRecord(stored) && stored), ...earlyChanges.current }
+      const changes = {
+        ...(isRecord(stored) && stored),
+        ...earlyChanges.current,
+      }
       latest.current = { ...latest.current, ...changes }
       setValue(latest.current)
       if (Object.keys(earlyChanges.current).length > 0) {

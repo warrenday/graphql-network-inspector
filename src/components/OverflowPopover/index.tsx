@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import React, { useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/Button'
 import { ChevronIcon } from '@/components/Icons/ChevronIcon'
 import { Popover } from '@/components/Popover'
@@ -21,7 +21,7 @@ export const Item = React.forwardRef<HTMLDivElement, IItemProps>(
     return (
       <div
         ref={ref}
-        className={isVisible ? "" : "invisible pointer-events-none"}
+        className={isVisible ? '' : 'invisible pointer-events-none'}
       >
         {children}
       </div>

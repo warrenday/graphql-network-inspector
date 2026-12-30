@@ -88,15 +88,22 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
   const debouncedFilter = useDebounce(userSettings.filter, FILTER_DEBOUNCE_MS)
 
   // Memoize filter results to avoid recomputation on unrelated state changes
-  const { results: filteredNetworkRequests, errorMessage: filterError } = useMemo(
-    () =>
-      filterNetworkRequests(networkRequests, debouncedFilter, {
-        isInverted: userSettings.isInvertFilterActive,
-        isRegex: userSettings.isRegexActive,
+  const { results: filteredNetworkRequests, errorMessage: filterError } =
+    useMemo(
+      () =>
+        filterNetworkRequests(networkRequests, debouncedFilter, {
+          isInverted: userSettings.isInvertFilterActive,
+          isRegex: userSettings.isRegexActive,
+          operationFilters,
+        }),
+      [
+        networkRequests,
+        debouncedFilter,
+        userSettings.isInvertFilterActive,
+        userSettings.isRegexActive,
         operationFilters,
-      }),
-    [networkRequests, debouncedFilter, userSettings.isInvertFilterActive, userSettings.isRegexActive, operationFilters]
-  )
+      ]
+    )
 
   const visibleSubscriptions = useMemo(() => {
     if (operationFilters.subscription) {
@@ -179,7 +186,9 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
             setUserSettings({ websocketUrlFilter })
           }}
           showFullWebsocketMessage={userSettings.shouldShowFullWebsocketMessage}
-          onShowFullWebsocketMessageChange={(shouldShowFullWebsocketMessage) => {
+          onShowFullWebsocketMessageChange={(
+            shouldShowFullWebsocketMessage
+          ) => {
             setUserSettings({ shouldShowFullWebsocketMessage })
           }}
           newestFirst={userSettings.isNewestFirstActive}

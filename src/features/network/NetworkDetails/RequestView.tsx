@@ -110,7 +110,14 @@ interface ISingleRequestViewProps {
 }
 
 const SingleRequestView = (props: ISingleRequestViewProps) => {
-  const { request, autoFormat, index, numberOfRequests, onShare, networkRequest } = props
+  const {
+    request,
+    autoFormat,
+    index,
+    numberOfRequests,
+    onShare,
+    networkRequest,
+  } = props
 
   const requestIndex = index || 0
   const displayQuery = !!request.query
@@ -204,7 +211,9 @@ interface IRequestViewSectionProps {
   isNested?: boolean
 }
 
-const RequestViewSection = (props: PropsWithChildren<IRequestViewSectionProps>) => {
+const RequestViewSection = (
+  props: PropsWithChildren<IRequestViewSectionProps>
+) => {
   const { type, title, index, children, isNested } = props
   const { collapsedSections, setIsSectionCollapsed } = useRequestViewSections()
   const keyForMap = `${type}-${index}`

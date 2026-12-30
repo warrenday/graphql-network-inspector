@@ -1,7 +1,7 @@
-import { toMegabytes } from "./toMegabytes"
+import { toMegabytes } from './toMegabytes'
 
-describe("toMegabytes", () => {
-  it("converts bytes to megabytes", () => {
+describe('toMegabytes', () => {
+  it('converts bytes to megabytes', () => {
     const tests = [
       [100000, 0.1],
       [1000000, 1],

@@ -132,9 +132,7 @@ describe('incremental responses', () => {
     })
 
     it('returns single chunk data when only one chunk', () => {
-      const parts = [
-        JSON.stringify({ data: { user: { id: '1' } } }),
-      ]
+      const parts = [JSON.stringify({ data: { user: { id: '1' } } })]
 
       const result = mergeResponseParts(parts)
       expect(result).toEqual({ data: { user: { id: '1' } } })
@@ -143,27 +141,27 @@ describe('incremental responses', () => {
     it('merges multiple chunks with incremental array format', () => {
       const parts = [
         JSON.stringify({
-            data: { user: { id: '1', name: 'John' } },
-            hasNext: true,
-          }),
+          data: { user: { id: '1', name: 'John' } },
+          hasNext: true,
+        }),
         JSON.stringify({
-            incremental: [
-              {
-                data: { email: 'john@example.com' },
-                path: ['user'],
-              },
-            ],
-            hasNext: true,
-          }),
+          incremental: [
+            {
+              data: { email: 'john@example.com' },
+              path: ['user'],
+            },
+          ],
+          hasNext: true,
+        }),
         JSON.stringify({
-            incremental: [
-              {
-                data: [{ title: 'Post 1' }],
-                path: ['user', 'posts'],
-              },
-            ],
-            hasNext: false,
-          }),
+          incremental: [
+            {
+              data: [{ title: 'Post 1' }],
+              path: ['user', 'posts'],
+            },
+          ],
+          hasNext: false,
+        }),
       ]
 
       const result = mergeResponseParts(parts)
@@ -183,12 +181,12 @@ describe('incremental responses', () => {
     it('merges multiple chunks with single incremental chunk format', () => {
       const parts = [
         JSON.stringify({
-            data: { user: { id: '1' } },
-          }),
+          data: { user: { id: '1' } },
+        }),
         JSON.stringify({
-            data: { email: 'john@example.com' },
-            path: ['user'],
-          }),
+          data: { email: 'john@example.com' },
+          path: ['user'],
+        }),
       ]
 
       const result = mergeResponseParts(parts)
@@ -298,14 +296,14 @@ describe('incremental responses', () => {
     it('merges extensions from multiple chunks', () => {
       const parts = [
         JSON.stringify({
-            data: { user: { id: '1' } },
-            extensions: { tracing: { startTime: 1000 } },
-          }),
+          data: { user: { id: '1' } },
+          extensions: { tracing: { startTime: 1000 } },
+        }),
         JSON.stringify({
-            data: { email: 'test@example.com' },
-            path: ['user'],
-            extensions: { caching: { ttl: 60 } },
-          }),
+          data: { email: 'test@example.com' },
+          path: ['user'],
+          extensions: { caching: { ttl: 60 } },
+        }),
       ]
 
       const result = mergeResponseParts(parts)

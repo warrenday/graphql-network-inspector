@@ -179,9 +179,7 @@ export const createRequestStore = (platform: ICapturePlatform) => {
     },
 
     clear: ({ keepFinished = false }: IClearOptions = {}) => {
-      entries = keepFinished
-        ? entries.filter(({ row }) => row?.response)
-        : []
+      entries = keepFinished ? entries.filter(({ row }) => row?.response) : []
       rows.update()
     },
   }

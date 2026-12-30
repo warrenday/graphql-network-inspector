@@ -1,5 +1,5 @@
 import { cn } from '@/lib/cn'
-import { ReactNode } from "react"
+import { ReactNode } from 'react'
 import { useMaintainScrollBottom } from '@/hooks/useMaintainScrollBottom'
 
 type RowId = string | number
@@ -25,9 +25,9 @@ export interface ITableProps<T extends IBaseRowData> {
 
 const getRowColor = (isSelected: boolean) => {
   if (isSelected) {
-    return "text-white bg-blue-500 dark:bg-blue-600"
+    return 'text-white bg-blue-500 dark:bg-blue-600'
   }
-  return "even:bg-gray-200 dark:even:bg-gray-900 odd:bg-gray-100 dark:odd:bg-gray-800 hover:bg-blue-300 dark:hover:bg-blue-900"
+  return 'even:bg-gray-200 dark:even:bg-gray-900 odd:bg-gray-100 dark:odd:bg-gray-800 hover:bg-blue-300 dark:hover:bg-blue-900'
 }
 
 const TableHead = <T,>({ columns }: { columns: ITableColumn<T>[] }) => (
@@ -85,7 +85,7 @@ export const Table = <T extends IBaseRowData>(props: ITableProps<T>) => {
                 key={row.id}
                 className={cn('cursor-pointer', getRowColor(isSelected))}
                 aria-selected={isSelected}
-                style={{ scrollMargin: "31px" }}
+                style={{ scrollMargin: '31px' }}
                 onClick={() => onRowClick?.(row.id, row)}
               >
                 {columns.map(({ id, cell }) => (

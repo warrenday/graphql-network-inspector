@@ -1,8 +1,8 @@
-'use client';
+'use client'
 
-import { useQuery, useMutation, useSubscription, gql } from 'urql';
-import { useState } from 'react';
-import { TransportToggle } from './components/TransportToggle';
+import { useQuery, useMutation, useSubscription, gql } from 'urql'
+import { useState } from 'react'
+import { TransportToggle } from './components/TransportToggle'
 
 const POKEMONS_QUERY = gql`
   query GetPokemons {
@@ -13,7 +13,7 @@ const POKEMONS_QUERY = gql`
       level
     }
   }
-`;
+`
 
 const CATCH_POKEMON_MUTATION = gql`
   mutation CatchPokemon($name: String!, $type: String!, $level: Int!) {
@@ -24,7 +24,7 @@ const CATCH_POKEMON_MUTATION = gql`
       level
     }
   }
-`;
+`
 
 const LEVEL_UP_MUTATION = gql`
   mutation LevelUp($id: ID!) {
@@ -35,19 +35,19 @@ const LEVEL_UP_MUTATION = gql`
       level
     }
   }
-`;
+`
 
 const RELEASE_POKEMON_MUTATION = gql`
   mutation ReleasePokemon($id: ID!) {
     releasePokemon(id: $id)
   }
-`;
+`
 
 const RELEASE_ALL_POKEMON_MUTATION = gql`
   mutation ReleaseAllPokemon {
     releaseAllPokemon
   }
-`;
+`
 
 const POKEMON_APPEARED_SUBSCRIPTION = gql`
   subscription PokemonAppeared {
@@ -58,13 +58,13 @@ const POKEMON_APPEARED_SUBSCRIPTION = gql`
       level
     }
   }
-`;
+`
 
 interface Pokemon {
-  id: string;
-  name: string;
-  type: string;
-  level: number;
+  id: string
+  name: string
+  type: string
+  level: number
 }
 
 const wildPokemonData = [
@@ -76,7 +76,7 @@ const wildPokemonData = [
   { name: 'Jigglypuff', type: 'Fairy' },
   { name: 'Meowth', type: 'Normal' },
   { name: 'Psyduck', type: 'Water' },
-];
+]
 
 const styles = {
   container: {
@@ -161,68 +161,68 @@ const styles = {
     marginTop: '8px',
     marginRight: '5px',
   },
-};
+}
 
 export default function Home() {
-  const [wildPokemons, setWildPokemons] = useState<Pokemon[]>([]);
+  const [wildPokemons, setWildPokemons] = useState<Pokemon[]>([])
 
   // Query for user's pokemons
-  const [pokemonsResult, reexecuteQuery] = useQuery({ query: POKEMONS_QUERY });
+  const [pokemonsResult, reexecuteQuery] = useQuery({ query: POKEMONS_QUERY })
 
   // Mutations
-  const [, catchPokemon] = useMutation(CATCH_POKEMON_MUTATION);
-  const [, levelUp] = useMutation(LEVEL_UP_MUTATION);
-  const [, releasePokemon] = useMutation(RELEASE_POKEMON_MUTATION);
-  const [, releaseAllPokemon] = useMutation(RELEASE_ALL_POKEMON_MUTATION);
+  const [, catchPokemon] = useMutation(CATCH_POKEMON_MUTATION)
+  const [, levelUp] = useMutation(LEVEL_UP_MUTATION)
+  const [, releasePokemon] = useMutation(RELEASE_POKEMON_MUTATION)
+  const [, releaseAllPokemon] = useMutation(RELEASE_ALL_POKEMON_MUTATION)
 
   // Subscription for wild pokemon appearances
-  useSubscription(
-    { query: POKEMON_APPEARED_SUBSCRIPTION },
-    (prev, data) => {
-      if (data?.pokemonAppeared) {
-        setWildPokemons((current) => [data.pokemonAppeared, ...current].slice(0, 10));
-      }
-      return data;
+  useSubscription({ query: POKEMON_APPEARED_SUBSCRIPTION }, (prev, data) => {
+    if (data?.pokemonAppeared) {
+      setWildPokemons((current) =>
+        [data.pokemonAppeared, ...current].slice(0, 10)
+      )
     }
-  );
+    return data
+  })
 
   const handleCatchRandom = async () => {
-    const randomPokemon = wildPokemonData[Math.floor(Math.random() * wildPokemonData.length)];
-    const level = Math.floor(Math.random() * 50) + 1;
+    const randomPokemon =
+      wildPokemonData[Math.floor(Math.random() * wildPokemonData.length)]
+    const level = Math.floor(Math.random() * 50) + 1
     await catchPokemon({
       name: randomPokemon.name,
       type: randomPokemon.type,
       level,
-    });
-    reexecuteQuery({ requestPolicy: 'network-only' });
-  };
+    })
+    reexecuteQuery({ requestPolicy: 'network-only' })
+  }
 
   const handleCatchWild = async (pokemon: Pokemon) => {
     await catchPokemon({
       name: pokemon.name,
       type: pokemon.type,
       level: pokemon.level,
-    });
-    setWildPokemons((current) => current.filter((p) => p.id !== pokemon.id));
-    reexecuteQuery({ requestPolicy: 'network-only' });
-  };
+    })
+    setWildPokemons((current) => current.filter((p) => p.id !== pokemon.id))
+    reexecuteQuery({ requestPolicy: 'network-only' })
+  }
 
   const handleLevelUp = async (id: string) => {
-    await levelUp({ id });
-    reexecuteQuery({ requestPolicy: 'network-only' });
-  };
+    await levelUp({ id })
+    reexecuteQuery({ requestPolicy: 'network-only' })
+  }
 
   const handleRelease = async (id: string) => {
-    await releasePokemon({ id });
-    reexecuteQuery({ requestPolicy: 'network-only' });
-  };
+    await releasePokemon({ id })
+    reexecuteQuery({ requestPolicy: 'network-only' })
+  }
 
   const handleReleaseAll = async () => {
-    await releaseAllPokemon({});
-    reexecuteQuery({ requestPolicy: 'network-only' });
-  };
+    await releaseAllPokemon({})
+    reexecuteQuery({ requestPolicy: 'network-only' })
+  }
 
-  const { data, fetching, error } = pokemonsResult;
+  const { data, fetching, error } = pokemonsResult
 
   return (
     <div style={styles.container}>
@@ -240,15 +240,24 @@ export default function Home() {
         </p>
         <div style={styles.wildPokemonList}>
           {wildPokemons.length === 0 ? (
-            <p style={styles.emptyState}>Waiting for wild Pokemon to appear...</p>
+            <p style={styles.emptyState}>
+              Waiting for wild Pokemon to appear...
+            </p>
           ) : (
             wildPokemons.map((pokemon) => (
-              <div key={pokemon.id} style={{ ...styles.pokemonCard, ...styles.wildPokemon }}>
+              <div
+                key={pokemon.id}
+                style={{ ...styles.pokemonCard, ...styles.wildPokemon }}
+              >
                 <div style={styles.pokemonName}>{pokemon.name}</div>
                 <div style={styles.pokemonInfo}>Type: {pokemon.type}</div>
                 <div style={styles.pokemonInfo}>Level: {pokemon.level}</div>
                 <button
-                  style={{ ...styles.button, ...styles.primaryButton, ...styles.smallButton }}
+                  style={{
+                    ...styles.button,
+                    ...styles.primaryButton,
+                    ...styles.smallButton,
+                  }}
                   onClick={() => handleCatchWild(pokemon)}
                 >
                   Catch!
@@ -292,13 +301,21 @@ export default function Home() {
               <div style={styles.pokemonInfo}>Level: {pokemon.level}</div>
               <div>
                 <button
-                  style={{ ...styles.button, ...styles.secondaryButton, ...styles.smallButton }}
+                  style={{
+                    ...styles.button,
+                    ...styles.secondaryButton,
+                    ...styles.smallButton,
+                  }}
                   onClick={() => handleLevelUp(pokemon.id)}
                 >
                   Level Up
                 </button>
                 <button
-                  style={{ ...styles.button, ...styles.dangerButton, ...styles.smallButton }}
+                  style={{
+                    ...styles.button,
+                    ...styles.dangerButton,
+                    ...styles.smallButton,
+                  }}
                   onClick={() => handleRelease(pokemon.id)}
                 >
                   Release
@@ -320,5 +337,5 @@ export default function Home() {
         </p>
       </section>
     </div>
-  );
+  )
 }

@@ -27,7 +27,11 @@ export default defineConfig(
       'no-unused-vars': 'off',
       '@typescript-eslint/no-unused-vars': [
         'error',
-        { argsIgnorePattern: '^_', caughtErrors: 'none', ignoreRestSiblings: true },
+        {
+          argsIgnorePattern: '^_',
+          caughtErrors: 'none',
+          ignoreRestSiblings: true,
+        },
       ],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/naming-convention': [
@@ -59,7 +63,11 @@ export default defineConfig(
   {
     // Only these files know about the browser's extension APIs
     files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/browser/**', 'src/capture/platform/**', 'src/entrypoints/**'],
+    ignores: [
+      'src/browser/**',
+      'src/capture/platform/**',
+      'src/entrypoints/**',
+    ],
     rules: {
       'no-restricted-globals': [
         'error',

@@ -2,9 +2,7 @@ import type { IChromeApi } from '@/browser/chromeProvider'
 import { joinBytes } from '@/lib/decode'
 import type { ICapturePlatform } from './types'
 
-const getBody = ({
-  requestBody,
-}: chrome.webRequest.OnBeforeRequestDetails) => {
+const getBody = ({ requestBody }: chrome.webRequest.OnBeforeRequestDetails) => {
   const pieces = requestBody?.raw?.flatMap(({ bytes }) => bytes ?? [])
   return pieces?.length ? joinBytes(pieces) : undefined
 }

@@ -20,11 +20,13 @@ export const Main = () => {
   const { operationFilters } = useOperationFilters()
   const [userSettings, setUserSettings] = useUserSettings()
   const [networkRequests, clearWebRequests] = useNetworkMonitor(platform)
-  const [subscriptions, clearSubscriptions] =
-    useGraphqlSubscriptions(platform, {
+  const [subscriptions, clearSubscriptions] = useGraphqlSubscriptions(
+    platform,
+    {
       isEnabled: operationFilters.subscription,
       urlFilter: userSettings.websocketUrlFilter,
-    })
+    }
+  )
   const { isSearchOpen } = useSearch()
   const { setActiveTab } = useNetworkTabs()
 
