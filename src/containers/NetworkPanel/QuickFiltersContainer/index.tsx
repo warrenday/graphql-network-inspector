@@ -1,6 +1,6 @@
 import { cn } from '@/helpers/cn'
 import { Button } from '@/components/Button'
-import { OperationType } from '@/helpers/graphqlHelpers'
+import type { OperationType } from '@/graphql/parseRequest'
 import { Bar } from '../../../components/Bar'
 import theme from '../../../theme'
 import { useOperationFilters } from '../../../hooks/useOperationFilters'

@@ -1,4 +1,4 @@
-import { OperationType } from "./helpers/graphqlHelpers"
+import type { OperationType } from '@/graphql/parseRequest'
 
 const operationColors: Record<OperationType, { text: string; bg: string }> = {
   query: {

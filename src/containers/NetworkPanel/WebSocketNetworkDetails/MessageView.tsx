@@ -1,9 +1,8 @@
 import React from "react"
 import { CodeView } from "../../../components/CodeView"
 import { CopyButton } from "../../../components/CopyButton"
-import { ISubscriptionMessage } from "../../../hooks/useGraphqlSubscriptions"
+import type { ISubscriptionMessage } from '@/capture/types'
 import { PanelSection, Panels } from "../PanelSection"
-import * as safeJson from "@/helpers/safeJson"
 
 interface IMessageViewProps {
   messages: ISubscriptionMessage[]
@@ -29,41 +28,23 @@ const MessageView = React.memo((props: IMessageViewProps) => {
   return (
     <Panels>
       {orderedMessages.map((message, i) => {
-        const payload = JSON.stringify(showFullMessage ? message.data : message.data.payload, null, 2)
-        const isGraphQLQuery = message.type === "send" && message.data?.query
+        const text = JSON.stringify(
+          showFullMessage ? message.message : message.payload,
+          null,
+          2
+        )
 
         return (
           <PanelSection key={i} className="relative p-4">
             <CopyButton
-              textToCopy={payload}
+              textToCopy={text}
               className="absolute right-3 top-3 z-10"
             />
             <div className="text-gray-500 dark:text-gray-400">
               {getReadableTime(message.time)} | {message.type}
             </div>
 
-            {isGraphQLQuery ? (
-              <div className="flex flex-col">
-                <CodeView
-                  text={message.data.query!}
-                  language={"graphql"}
-                  className="p-4"
-                />
-                {message.data.variables && (
-                  <CodeView
-                    text={safeJson.stringify(
-                      message.data.variables,
-                      undefined,
-                      2
-                    )}
-                    language={"json"}
-                    className="p-4"
-                  />
-                )}
-              </div>
-            ) : (
-              <CodeView text={payload} language={"json"} className="p-4" />
-            )}
+            <CodeView text={text} language="json" className="p-4" />
           </PanelSection>
         )
       })}

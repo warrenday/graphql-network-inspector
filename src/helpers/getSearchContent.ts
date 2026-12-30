@@ -1,5 +1,6 @@
-import { stringify } from './safeJson'
-import { IHeader, ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import { stringify } from '@/lib/safeJson'
+import type { INetworkRequest } from '@/capture/types'
+import type { IHeader } from '@/lib/headers'
 
 const stringifyHeaders = (headers: IHeader[] = []) => {
   return headers
@@ -10,7 +11,7 @@ const stringifyHeaders = (headers: IHeader[] = []) => {
 }
 
 export const getHeaderSearchContent = (
-  networkRequest: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 ): string => {
   const requestHeaderText = stringifyHeaders(networkRequest.request.headers)
   const responseHeaderText = stringifyHeaders(networkRequest.response?.headers)
@@ -18,7 +19,7 @@ export const getHeaderSearchContent = (
 }
 
 export const getRequestSearchContent = (
-  networkRequest: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 ): string => {
   return networkRequest.request.body
     .map((body) => {
@@ -28,7 +29,7 @@ export const getRequestSearchContent = (
 }
 
 export const getResponseSearchContent = (
-  networkRequest: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 ): string => {
   return networkRequest.response?.body || ''
 }

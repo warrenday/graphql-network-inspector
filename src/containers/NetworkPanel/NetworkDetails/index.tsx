@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Tabs } from '@/components/Tabs'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest } from '@/capture/types'
 import { HeaderView } from '../HeaderView'
 import { RequestView, RequestViewFooter } from './RequestView'
 import { ResponseView } from './ResponseView'
@@ -8,12 +8,13 @@ import { TracingView } from './TracingView'
 import { ResponseRawView } from './ResponseRawView'
 import { useNetworkTabs } from '@/hooks/useNetworkTabs'
 import { CloseButton } from '@/components/CloseButton'
-import { useApolloTracing } from '@/hooks/useApolloTracing'
+import { getResponseData } from '@/graphql/getResponseData'
+import type { IResponseBody, Maybe } from '@/types'
 import { useToggle } from '@/hooks/useToggle'
 import { useShareMessage } from '../../../hooks/useShareMessage'
 
 export interface INetworkDetailsProps {
-  data: ICompleteNetworkRequest
+  data: INetworkRequest
   onClose: () => void
 }
 
@@ -22,12 +23,13 @@ export const NetworkDetails = (props: INetworkDetailsProps) => {
   const { activeTab, setActiveTab } = useNetworkTabs()
   const requestHeaders = data.request.headers
   const responseHeaders = data.response?.headers || []
-  const requestBody = data.request.body
-  const responseBody = data.response?.body
-  const responseChunks = data.response?.chunks
-  const isStreaming = data.response?.isStreaming
-  const responseCollapsedCount = requestBody.length > 1 ? 3 : 2
-  const tracing = useApolloTracing(responseBody)
+  const responseCollapsedCount = data.request.body.length > 1 ? 3 : 2
+  const { response } = data
+  const responseData = useMemo(
+    () => (response ? getResponseData(response) : null),
+    [response]
+  )
+  const tracing = (responseData as Maybe<IResponseBody>)?.extensions?.tracing
   const [autoFormat, toggleAutoFormat] = useToggle()
   const { shareNetworkRequest } = useShareMessage()
   const operation = data.request.primaryOperation.operation
@@ -68,7 +70,6 @@ export const NetworkDetails = (props: INetworkDetailsProps) => {
           component: (
             <RequestView
               onShare={isShareable ? handleShare : undefined}
-              requests={requestBody}
               autoFormat={autoFormat}
               networkRequest={data}
             />
@@ -86,10 +87,9 @@ export const NetworkDetails = (props: INetworkDetailsProps) => {
           component: (
             <ResponseView
               onShare={isShareable ? handleShare : undefined}
-              response={responseBody}
+              data={responseData}
               collapsed={responseCollapsedCount}
-              chunks={responseChunks}
-              isStreaming={isStreaming}
+              stream={response?.stream}
             />
           ),
         },
@@ -99,7 +99,7 @@ export const NetworkDetails = (props: INetworkDetailsProps) => {
           component: (
             <ResponseRawView
               onShare={isShareable ? handleShare : undefined}
-              response={responseBody}
+              response={response?.body}
             />
           ),
         },
@@ -108,7 +108,12 @@ export const NetworkDetails = (props: INetworkDetailsProps) => {
               {
                 id: 'tracing',
                 title: 'Tracing',
-                component: <TracingView response={responseBody} />,
+                component: (
+                  <TracingView
+                    tracing={tracing}
+                    responseLength={response?.body.length ?? 0}
+                  />
+                ),
               },
             ]
           : []),

@@ -1,6 +1,6 @@
 import * as jwt from "@/helpers/jwt"
-import * as safeJson from "@/helpers/safeJson"
-import { IHeader } from "@/helpers/networkHelpers"
+import * as safeJson from "@/lib/safeJson"
+import type { IHeader } from '@/lib/headers'
 
 const decodeHeaderValue = (headerValue: string) => {
   try {

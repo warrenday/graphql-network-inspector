@@ -4,7 +4,7 @@ import copy from "copy-to-clipboard"
 /** Duration in ms to show "Copied!" feedback before resetting */
 const COPY_FEEDBACK_DURATION_MS = 1000
 
-const useCopy = () => {
+export const useCopy = () => {
   const [copied, setCopied] = useState(false)
 
   useEffect(() => {
@@ -25,4 +25,3 @@ const useCopy = () => {
   }
 }
 
-export default useCopy

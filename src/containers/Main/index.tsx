@@ -1,14 +1,13 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { SplitPaneLayout } from '@/components/Layout'
-import {
-  IClearWebRequestsOptions,
-  useNetworkMonitor,
-} from '@/hooks/useNetworkMonitor'
+import { createCapturePlatform } from '@/capture/platform'
+import type { IClearOptions } from '@/capture/types'
+import { useGraphqlSubscriptions } from '@/capture/useGraphqlSubscriptions'
+import { useNetworkMonitor } from '@/capture/useNetworkMonitor'
 import { useSearch } from '@/hooks/useSearch'
 import { useNetworkTabs } from '@/hooks/useNetworkTabs'
 import { NetworkPanel } from '../NetworkPanel'
 import { SearchPanel } from '../SearchPanel'
-import { useGraphqlSubscriptions } from '../../hooks/useGraphqlSubscriptions'
 import { useOperationFilters } from '../../hooks/useOperationFilters'
 import useUserSettings from '../../hooks/useUserSettings'
 import VersionNumber from '../../components/VersionNumber'
@@ -17,11 +16,12 @@ export const Main = () => {
   const [selectedRowId, setSelectedRowId] = useState<string | number | null>(
     null
   )
+  const [platform] = useState(createCapturePlatform)
   const { operationFilters } = useOperationFilters()
   const [userSettings, setUserSettings] = useUserSettings()
-  const [networkRequests, clearWebRequests] = useNetworkMonitor()
+  const [networkRequests, clearWebRequests] = useNetworkMonitor(platform)
   const [webSocketNetworkRequests, clearWebSocketNetworkRequests] =
-    useGraphqlSubscriptions({
+    useGraphqlSubscriptions(platform, {
       isEnabled: operationFilters.subscription,
       urlFilter: userSettings.websocketUrlFilter,
     })
@@ -29,11 +29,21 @@ export const Main = () => {
   const { setActiveTab } = useNetworkTabs()
 
   const clearRequests = useCallback(
-    (opts?: IClearWebRequestsOptions) => {
-      clearWebRequests(opts)
-      clearWebSocketNetworkRequests()
+    (options?: IClearOptions) => {
+      clearWebRequests(options)
+      clearWebSocketNetworkRequests(options)
     },
     [clearWebRequests, clearWebSocketNetworkRequests]
+  )
+
+  const { isPreserveLogsActive } = userSettings
+  useEffect(
+    () =>
+      // Pending requests go either way, as the old page can no longer finish them
+      platform.onNavigated(() =>
+        clearRequests({ keepFinished: isPreserveLogsActive })
+      ),
+    [platform, clearRequests, isPreserveLogsActive]
   )
 
   return (
@@ -44,7 +54,6 @@ export const Main = () => {
           isSearchOpen ? (
             <SearchPanel
               networkRequests={networkRequests}
-              webSocketNetworkRequests={webSocketNetworkRequests}
               onResultClick={(searchResult, networkTab) => {
                 setSelectedRowId(searchResult.networkRequest.id)
                 setActiveTab(networkTab)

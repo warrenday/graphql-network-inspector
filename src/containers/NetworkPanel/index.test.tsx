@@ -1,10 +1,9 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { NetworkPanel } from './index'
-import { getInstalledFake } from '@test/fakeChrome'
 import { render } from '@test/render'
 import { aCompleteRequest } from '@test/requests'
 import useUserSettings from '@/hooks/useUserSettings'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest } from '@/capture/types'
 
 const createNamedRequest = (operationName: string) =>
   aCompleteRequest({
@@ -14,7 +13,7 @@ const createNamedRequest = (operationName: string) =>
 const REGEX_ERROR = 'Invalid regular expression: /++/: Nothing to repeat'
 
 interface NetworkPanelContainerProps {
-  networkRequests?: ICompleteNetworkRequest[]
+  networkRequests?: INetworkRequest[]
   setSelectedRowId?: (id: string | number | null) => void
   clearWebRequests?: () => void
 }
@@ -111,23 +110,5 @@ describe('NetworkPanel', () => {
     // No options means everything is cleared, including pending requests
     expect(clearWebRequests).toHaveBeenCalledWith()
     expect(setSelectedRowId).toHaveBeenCalledWith(null)
-  })
-
-  it('clears only pending requests on navigation when preserve log is on', () => {
-    const clearWebRequests = vi.fn()
-    render(<NetworkPanelContainer clearWebRequests={clearWebRequests} />)
-
-    act(() => void getInstalledFake()?.navigate())
-    expect(clearWebRequests).toHaveBeenLastCalledWith({
-      clearPending: true,
-      clearAll: true,
-    })
-
-    fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
-    act(() => void getInstalledFake()?.navigate())
-    expect(clearWebRequests).toHaveBeenLastCalledWith({
-      clearPending: true,
-      clearAll: false,
-    })
   })
 })

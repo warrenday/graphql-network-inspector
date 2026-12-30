@@ -2,12 +2,12 @@ import { useEffect } from "react"
 import { CloseButton } from "../../../components/CloseButton"
 import { Tabs } from "../../../components/Tabs"
 import { NetworkTabs, useNetworkTabs } from "../../../hooks/useNetworkTabs"
-import { ISubscriptionRequest } from "../../../hooks/useGraphqlSubscriptions"
+import type { ISubscription } from '@/capture/types'
 import { HeaderView } from "../HeaderView"
 import MessageView from "./MessageView"
 
 interface WebSocketNetworkDetailsProps {
-  data: ISubscriptionRequest
+  data: ISubscription
   onClose: () => void
   showFullMessage: boolean
   newestFirst: boolean

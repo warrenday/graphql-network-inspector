@@ -2,7 +2,7 @@ import { useMemo } from "react"
 import { Panels, PanelSection } from "../PanelSection"
 import { CopyButton } from "../../../components/CopyButton"
 import { HeaderList } from "./HeaderList"
-import { IHeader } from "../../../helpers/networkHelpers"
+import type { IHeader } from '@/lib/headers'
 
 interface IHeaderViewProps {
   requestHeaders: IHeader[]

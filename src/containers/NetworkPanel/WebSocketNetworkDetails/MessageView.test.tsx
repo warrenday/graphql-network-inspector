@@ -1,17 +1,14 @@
-import { act, renderHook, screen } from '@testing-library/react'
-import { getInstalledFake } from '@test/fakeChrome'
+import { screen } from '@testing-library/react'
 import { render } from '@test/render'
-import type { SocketName } from '@test/scenarios'
-import { useGraphqlSubscriptions } from '@/hooks/useGraphqlSubscriptions'
+import { sockets, type SocketName } from '@test/scenarios'
+import { parseSubscriptionMessage } from '@/graphql/subscriptionMessage'
 import MessageView from './MessageView'
 
-const getMessages = (name: SocketName) => {
-  const { result } = renderHook(() =>
-    useGraphqlSubscriptions({ isEnabled: true, urlFilter: '' })
-  )
-  act(() => getInstalledFake()?.openSocket(name))
-  return result.current[0][0].messages
-}
+const getMessages = (name: SocketName) =>
+  sockets[name].frames.flatMap(({ type, data }, time) => {
+    const parsed = parseSubscriptionMessage(JSON.stringify(data), type)
+    return parsed ? { type, time, ...parsed } : []
+  })
 
 const renderMessages = (
   name: SocketName,
@@ -48,10 +45,13 @@ describe('MessageView', () => {
     })
   })
 
-  // A Rails message has no payload, which crashes the panel. Fixed in phase 8
-  it.fails('can show only the payload of a Rails message', () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+  it('can show only the payload of a Rails message', () => {
+    const [sent, received] = renderMessages('Rails', { showFullMessage: false })
 
-    renderMessages('Rails', { showFullMessage: false })
+    expect(JSON.parse(sent!)).toMatchObject({ operationName: 'OnReview' })
+    expect(JSON.parse(received!)).toEqual({
+      result: { data: { reviewAdded: { stars: 4 } } },
+      more: true,
+    })
   })
 })

@@ -1,8 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import {
-  getMultipartMixedBoundary,
-  parseMultipartMixedResponse,
-} from '@/helpers/networkHelpers'
+import { createResponse } from '@/capture/createResponse'
+import { getResponseData } from '@/graphql/getResponseData'
+import { toHeaders } from '@/lib/headers'
 import {
   getScenario,
   type IScenarioResponse,
@@ -10,17 +9,20 @@ import {
 } from '@test/scenarios'
 import { ResponseView } from './ResponseView'
 
-const getChunks = (name: ScenarioName) => {
-  const { headers = {}, body } = getScenario(name).response as IScenarioResponse
-  const boundary = getMultipartMixedBoundary(
-    Object.entries(headers).map(([key, value]) => ({ name: key, value }))
+const renderScenario = (name: ScenarioName) => {
+  const { headers, body } = getScenario(name).response as IScenarioResponse
+  const response = createResponse(
+    { headers: toHeaders(headers), headersSize: 0, bodySize: 0 },
+    body
   )
-  return parseMultipartMixedResponse(body, boundary!)
+  render(
+    <ResponseView data={getResponseData(response)} stream={response.stream} />
+  )
 }
 
 describe('ResponseView', () => {
   it('shows the response as a tree, without a choice of views', () => {
-    render(<ResponseView response='{"data":{"greeting":"hello"}}' />)
+    render(<ResponseView data={{ data: { greeting: 'hello' } }} />)
 
     expect(screen.getByText('greeting')).toBeInTheDocument()
     expect(screen.getByText('"hello"')).toBeInTheDocument()
@@ -28,7 +30,7 @@ describe('ResponseView', () => {
   })
 
   it('merges a @defer response, or shows it part by part', () => {
-    render(<ResponseView chunks={getChunks('Incremental')} isStreaming />)
+    renderScenario('Incremental')
 
     expect(screen.getByText(/@defer\/@stream.* - 2 chunk/)).toBeInTheDocument()
     expect(screen.getByText('"Ann"')).toBeInTheDocument()
@@ -43,7 +45,7 @@ describe('ResponseView', () => {
 
   // The format of graphql-js 17 is not merged. Fixed in phase 8
   it.fails('merges a @defer response that refers to parts by id', () => {
-    render(<ResponseView chunks={getChunks('IncrementalById')} />)
+    renderScenario('IncrementalById')
 
     expect(screen.getByText('"Ann"')).toBeInTheDocument()
   })

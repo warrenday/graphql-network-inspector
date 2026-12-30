@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ResponseRawView } from './ResponseRawView'
-import * as safeJson from '@/helpers/safeJson'
+import * as safeJson from '@/lib/safeJson'
 
 const getDisplayedCode = (container: HTMLElement) =>
   container.querySelector('code')?.textContent
@@ -141,6 +141,17 @@ describe('ResponseRawView', () => {
       data: { user: { id: '1', name: 'Test User' } },
     })
   })
+
+  it.each(['<h1>502 Bad Gateway</h1>', '"Unauthorized"', '[1]', 'null'])(
+    'should show a response that is not an object: %s',
+    (response) => {
+      const { container } = render(<ResponseRawView response={response} />)
+
+      expect(getDisplayedCode(container)?.replace(/\s/g, '')).toBe(
+        response.replace(/\s/g, '')
+      )
+    }
+  )
 
   it.each([[''], [undefined]])(
     'should show {} when response is %p',

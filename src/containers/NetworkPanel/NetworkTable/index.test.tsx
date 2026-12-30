@@ -11,7 +11,7 @@ const data = ['1', '2', '3'].map((id): INetworkTableDataRow => ({
   size: 100,
   time: 1000,
   url: 'https://api.example.com/graphql',
-  responseBody: '{}',
+  errors: [],
 }))
 
 describe('NetworkTable', () => {

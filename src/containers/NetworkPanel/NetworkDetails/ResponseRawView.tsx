@@ -1,5 +1,5 @@
 import { useMemo, useState, useEffect, useCallback } from 'react'
-import * as safeJson from '@/helpers/safeJson'
+import * as safeJson from '@/lib/safeJson'
 import { CopyButton } from '@/components/CopyButton'
 import { CodeView } from '@/components/CodeView'
 import { ShareButton } from '../../../components/ShareButton'
@@ -16,18 +16,15 @@ const useFormatResponse = (response?: string): string => {
       return '{}'
     }
 
-    // We remove the "extensions" prop as this is just meta data
-    // for things like "tracing" and can be huge in size.
-    const parsedResponse = safeJson.parse<{ extensions?: string }>(response)
-    if (!parsedResponse) {
-      return ''
+    // Shown as it was sent when it is not JSON, such as an HTML error page
+    const parsedResponse = safeJson.parse<unknown>(response)
+    if (!safeJson.isRecord(parsedResponse)) {
+      return safeJson.stringify(parsedResponse, 2) || response
     }
 
-    if ('extensions' in parsedResponse) {
-      delete parsedResponse['extensions']
-    }
-
-    return safeJson.stringify(parsedResponse, undefined, 2)
+    // Extensions are only meta data, such as tracing, and can be huge
+    const { extensions, ...rest } = parsedResponse
+    return safeJson.stringify(rest, 2)
   }, [response])
 }
 

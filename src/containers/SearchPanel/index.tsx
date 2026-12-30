@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest } from '@/capture/types'
 import { useSearch } from '@/hooks/useSearch'
 import { NetworkTabs } from '@/hooks/useNetworkTabs'
 import { getSearchResults, ISearchResult } from '@/services/searchService'
@@ -7,11 +7,9 @@ import { SearchResults } from './SearchResults'
 import { Header } from '@/components/Header'
 import { CloseButton } from '@/components/CloseButton'
 import { SearchInput } from '@/components/SearchInput'
-import { ISubscriptionRequest } from '@/hooks/useGraphqlSubscriptions'
 
 interface ISearchPanelProps {
-  networkRequests: ICompleteNetworkRequest[]
-  webSocketNetworkRequests: ISubscriptionRequest[]
+  networkRequests: INetworkRequest[]
   onResultClick: (
     searchResult: ISearchResult,
     searchResultType: NetworkTabs

@@ -1,19 +1,15 @@
-import { TracingVisualization } from "@/components/TracingVisualization"
-import { useApolloTracing } from "@/hooks/useApolloTracing"
-import { useByteSize } from "@/hooks/useBytes"
-import { config } from "@/config"
-import { Maybe } from '@/types'
+import { TracingVisualization } from '@/components/TracingVisualization'
+import { config } from '@/config'
+import { byteSize } from '@/helpers/byteSize'
+import type { IApolloServerTracing } from '@/types'
 
 interface ITracingViewProps {
-  response: Maybe<string>
+  tracing?: IApolloServerTracing
+  responseLength: number
 }
 
-export const TracingView = (props: ITracingViewProps) => {
-  const { response } = props
-  const tracing = useApolloTracing(response)
-  const size = useByteSize(response?.length || 0, { unit: "mb" })
-
-  if (size > config.maxUsableResponseSizeMb) {
+export const TracingView = ({ tracing, responseLength }: ITracingViewProps) => {
+  if (byteSize(responseLength) > config.maxUsableResponseSizeMb) {
     return (
       <div className="p-4 dark:text-white">
         The output is too large to display.

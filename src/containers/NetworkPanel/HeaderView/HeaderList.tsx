@@ -1,8 +1,8 @@
 import { useMarkSearch } from "@/hooks/useMark"
-import useCopy from "@/hooks/useCopy"
+import { useCopy } from '@/hooks/useCopy'
 import parseAuthHeader from "./parseAuthHeader"
 import { useState } from "react"
-import { IHeader } from "../../../helpers/networkHelpers"
+import type { IHeader } from '@/lib/headers'
 
 interface IHeadersProps {
   headers: IHeader[]

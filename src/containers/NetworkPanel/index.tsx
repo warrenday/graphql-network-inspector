@@ -1,9 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo } from 'react'
 import RegexParser from 'regex-parser'
 import { SplitPaneLayout } from '@/components/Layout'
-import { onNavigate } from '@/services/networkMonitor'
-import { ISubscriptionRequest } from '@/hooks/useGraphqlSubscriptions'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest, ISubscription } from '@/capture/types'
 import { NetworkTable, INetworkTableDataRow } from './NetworkTable'
 import { NetworkDetails } from './NetworkDetails'
 import { Toolbar } from '../Toolbar'
@@ -12,67 +10,47 @@ import {
   IOperationFilters,
   useOperationFilters,
 } from '../../hooks/useOperationFilters'
-import { IClearWebRequestsOptions } from '../../hooks/useNetworkMonitor'
+import useDebounce from '@/hooks/useDebounce'
 import { IUserSettings } from '@/services/userSettingsService'
 
 /** Debounce delay in ms for filter input */
 const FILTER_DEBOUNCE_MS = 150
 
+const NO_ERRORS: string[] = []
+
 interface NetworkPanelProps {
   selectedRowId: string | number | null
   setSelectedRowId: (selectedRowId: string | number | null) => void
-  networkRequests: ICompleteNetworkRequest[]
-  webSocketNetworkRequests: ISubscriptionRequest[]
-  clearWebRequests: (opts?: IClearWebRequestsOptions) => void
+  networkRequests: INetworkRequest[]
+  webSocketNetworkRequests: ISubscription[]
+  clearWebRequests: () => void
   userSettings: IUserSettings
   setUserSettings: (userSettings: Partial<IUserSettings>) => void
 }
 
-/** Cache for compiled regex patterns to avoid recompilation */
-const regexCache = new Map<string, { regex: RegExp | null; errorMessage: string | null }>()
-
-/**
- * Parse a regex pattern string with memoization.
- * Results are cached to prevent recompilation of the same pattern.
- */
-const getRegex = (str: string) => {
-  const cached = regexCache.get(str)
-  if (cached) {
-    return cached
-  }
-
+const parseRegex = (text: string) => {
   try {
-    const regex = RegexParser(str)
-    const result = { regex, errorMessage: null }
-    regexCache.set(str, result)
-    // Limit cache size to prevent memory issues
-    if (regexCache.size > 100) {
-      const firstKey = regexCache.keys().next().value
-      if (firstKey) regexCache.delete(firstKey)
-    }
-    return result
+    return { regex: RegexParser(text) }
   } catch (error) {
-    let message = 'Invalid Regex'
-    if (error instanceof Error) message = error.message
-    const result = { regex: null, errorMessage: message }
-    regexCache.set(str, result)
-    return result
+    return {
+      errorMessage: error instanceof Error ? error.message : 'Invalid Regex',
+    }
   }
 }
 
 const filterNetworkRequests = (
-  networkRequests: ICompleteNetworkRequest[],
+  networkRequests: INetworkRequest[],
   filterValue: string,
   options: {
     isInverted: boolean
     isRegex: boolean
     operationFilters: IOperationFilters
   }
-): { results: ICompleteNetworkRequest[]; errorMessage?: string } => {
-  const regexResult =
-    options.isRegex && filterValue ? getRegex(filterValue) : null
-  if (regexResult?.errorMessage) {
-    return { results: [], errorMessage: regexResult.errorMessage }
+): { results: INetworkRequest[]; errorMessage?: string } => {
+  const { regex, errorMessage } =
+    options.isRegex && filterValue ? parseRegex(filterValue) : {}
+  if (errorMessage) {
+    return { results: [], errorMessage }
   }
 
   const results = networkRequests.filter((networkRequest) => {
@@ -84,7 +62,7 @@ const filterNetworkRequests = (
     }
 
     const isMatch = options.isRegex
-      ? operationName.match(regexResult?.regex as RegExp)
+      ? operationName.search(regex ?? '') !== -1
       : operationName.toLowerCase().includes(filterValue.toLowerCase())
 
     return options.isInverted ? !isMatch : isMatch
@@ -107,25 +85,7 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
   const { operationFilters } = useOperationFilters()
 
   // Debounced filter value for performance with large datasets
-  const [debouncedFilter, setDebouncedFilter] = useState(userSettings.filter)
-  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
-
-  // Update debounced filter with delay
-  useEffect(() => {
-    if (debounceTimerRef.current) {
-      clearTimeout(debounceTimerRef.current)
-    }
-
-    debounceTimerRef.current = setTimeout(() => {
-      setDebouncedFilter(userSettings.filter)
-    }, FILTER_DEBOUNCE_MS)
-
-    return () => {
-      if (debounceTimerRef.current) {
-        clearTimeout(debounceTimerRef.current)
-      }
-    }
-  }, [userSettings.filter])
+  const debouncedFilter = useDebounce(userSettings.filter, FILTER_DEBOUNCE_MS)
 
   // Memoize filter results to avoid recomputation on unrelated state changes
   const { results: filteredNetworkRequests, errorMessage: filterError } = useMemo(
@@ -156,21 +116,6 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
 
   const isRequestSelected = Boolean(selectedRequest || selectedWebSocketRequest)
 
-  useEffect(() => {
-    return onNavigate(() => {
-      // When navigating to a new page, we always want to clear
-      // pending requests as they could never complete once
-      // the page has changed.
-      //
-      // We only want to clear all requests if the user has
-      // disabled the preserve logs feature.
-      clearWebRequests({
-        clearPending: true,
-        clearAll: !userSettings.isPreserveLogsActive,
-      })
-    })
-  }, [userSettings.isPreserveLogsActive, clearWebRequests])
-
   const networkTableData = useMemo((): INetworkTableDataRow[] => {
     return filteredNetworkRequests.map((networkRequest) => {
       const { operationName = '', operation } =
@@ -184,7 +129,7 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
         size: networkRequest.response?.bodySize || 0,
         time: networkRequest.time,
         url: networkRequest.url,
-        responseBody: networkRequest.response?.body || '',
+        errors: networkRequest.response?.errors ?? NO_ERRORS,
       }
     })
   }, [filteredNetworkRequests])
@@ -200,7 +145,7 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
         size: 0,
         time: 0,
         url: websocketRequest.url,
-        responseBody: '',
+        errors: NO_ERRORS,
       }
     })
   }, [filteredWebsocketNetworkRequests])

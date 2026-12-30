@@ -1,4 +1,4 @@
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest } from '@/capture/types'
 import {
   getHeaderSearchContent,
   getRequestSearchContent,
@@ -11,12 +11,12 @@ export interface ISearchResult {
     response: boolean
     headers: boolean
   }
-  networkRequest: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 }
 
 const getMatchedHeaders = (
   searchQuery: string,
-  networkRequests: ICompleteNetworkRequest
+  networkRequests: INetworkRequest
 ): boolean => {
   return getHeaderSearchContent(networkRequests)
     .toLowerCase()
@@ -25,7 +25,7 @@ const getMatchedHeaders = (
 
 const getMatchedRequest = (
   searchQuery: string,
-  networkRequests: ICompleteNetworkRequest
+  networkRequests: INetworkRequest
 ): boolean => {
   return getRequestSearchContent(networkRequests)
     .toLowerCase()
@@ -34,7 +34,7 @@ const getMatchedRequest = (
 
 const getMatchedResponse = (
   searchQuery: string,
-  networkRequests: ICompleteNetworkRequest
+  networkRequests: INetworkRequest
 ): boolean => {
   return getResponseSearchContent(networkRequests)
     .toLowerCase()
@@ -43,7 +43,7 @@ const getMatchedResponse = (
 
 export const getSearchResults = (
   searchQuery: string,
-  networkRequests: ICompleteNetworkRequest[]
+  networkRequests: INetworkRequest[]
 ): ISearchResult[] => {
   if (!searchQuery) {
     return []

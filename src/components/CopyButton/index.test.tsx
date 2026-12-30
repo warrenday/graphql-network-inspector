@@ -30,4 +30,17 @@ describe("CopyButton", () => {
     })
     expect(getByTestId("copy-button")).not.toHaveTextContent("Copied!")
   })
+
+  it("prepares the text only when clicked", async () => {
+    vi.mocked(copy).mockResolvedValue(true)
+    const prepare = vi.fn(() => "prepared")
+    const { getByTestId } = render(<CopyButton textToCopy={prepare} />)
+    expect(prepare).not.toHaveBeenCalled()
+
+    await act(async () => {
+      fireEvent.click(getByTestId("copy-button"))
+    })
+
+    expect(copy).toHaveBeenCalledWith("prepared")
+  })
 })

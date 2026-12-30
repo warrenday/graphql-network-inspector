@@ -3,8 +3,8 @@ import { PropsWithChildren } from 'react'
 import { AutoFormatToggleButton } from '@/components/AutoFormatToggleButton'
 import { CodeView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
-import { IGraphqlRequestBody } from '@/helpers/graphqlHelpers'
-import * as safeJson from '@/helpers/safeJson'
+import type { IGraphqlRequestBody } from '@/graphql/parseRequest'
+import * as safeJson from '@/lib/safeJson'
 import { Bar } from '@/components/Bar'
 import { Panels, PanelSection } from '../PanelSection'
 import {
@@ -13,8 +13,8 @@ import {
 } from '@/hooks/useRequestViewSections'
 import { CaretIcon } from '../../../components/Icons/CaretIcon'
 import { ShareButton } from '../../../components/ShareButton'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
-import { CopyAsCurlButton } from '@/components/CopyAsCurlButton'
+import type { INetworkRequest } from '@/capture/types'
+import { toCurl } from '@/lib/curl'
 
 const isVariablesPopulated = (variables: Record<string, unknown>) => {
   return Object.keys(variables || {}).length > 0
@@ -46,13 +46,13 @@ const getVariables = ({ variables, extensions }: IGraphqlRequestBody) => {
 
 interface IRequestViewProps {
   autoFormat: boolean
-  requests: IGraphqlRequestBody[]
   onShare?: () => void
-  networkRequest?: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 }
 
 export const RequestView = (props: IRequestViewProps) => {
-  const { requests, autoFormat, networkRequest, onShare } = props
+  const { autoFormat, networkRequest, onShare } = props
+  const requests = networkRequest.request.body
 
   const numberOfRequests = requests.length
   const shouldDisplayRequestIndex = numberOfRequests > 1
@@ -106,7 +106,7 @@ interface ISingleRequestViewProps {
   index: number | false
   numberOfRequests: number
   onShare?: () => void
-  networkRequest?: ICompleteNetworkRequest
+  networkRequest: INetworkRequest
 }
 
 const SingleRequestView = (props: ISingleRequestViewProps) => {
@@ -125,19 +125,22 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
         {displayQuery && (
           <>
             <CopyButton label="Copy Query" textToCopy={request.query || ''} />
-            <CopyAsCurlButton networkRequest={networkRequest} />
+            <CopyButton
+              label="Copy as cURL"
+              textToCopy={() => toCurl(networkRequest)}
+            />
           </>
         )}
         {displayVariables && (
           <CopyButton
             label="Copy Vars"
-            textToCopy={safeJson.stringify(variables, undefined, 2)}
+            textToCopy={safeJson.stringify(variables, 2)}
           />
         )}
         {displayExtensions && (
           <CopyButton
             label="Copy Extensions"
-            textToCopy={safeJson.stringify(request.extensions, undefined, 2)}
+            textToCopy={safeJson.stringify(request.extensions, 2)}
           />
         )}
       </div>
@@ -167,7 +170,7 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
               isNested
             >
               <CodeView
-                text={safeJson.stringify(variables, undefined, 2)}
+                text={safeJson.stringify(variables, 2)}
                 language={'json'}
                 className="px-6"
               />
@@ -181,7 +184,7 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
               isNested
             >
               <CodeView
-                text={safeJson.stringify(request.extensions, undefined, 2)}
+                text={safeJson.stringify(request.extensions, 2)}
                 language={'json'}
                 autoFormat={autoFormat}
                 className="px-6"

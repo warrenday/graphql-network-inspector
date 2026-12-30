@@ -1,11 +1,11 @@
-import type { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import type { INetworkRequest } from '@/capture/types'
 
 interface IOverrides extends Partial<
-  Omit<ICompleteNetworkRequest, 'request' | 'response'>
+  Omit<INetworkRequest, 'request' | 'response'>
 > {
-  request?: Partial<ICompleteNetworkRequest['request']>
+  request?: Partial<INetworkRequest['request']>
   /** null for a request still waiting for its response */
-  response?: Partial<NonNullable<ICompleteNetworkRequest['response']>> | null
+  response?: Partial<NonNullable<INetworkRequest['response']>> | null
 }
 
 let count = 0
@@ -15,13 +15,12 @@ export const aCompleteRequest = ({
   request,
   response,
   ...rest
-}: IOverrides = {}): ICompleteNetworkRequest => ({
+}: IOverrides = {}): INetworkRequest => ({
   id: `request-${++count}`,
   url: 'https://api.example.com/graphql',
   method: 'POST',
   status: response === null ? -1 : 200,
   time: 100,
-  native: {},
   ...rest,
   request: {
     primaryOperation: { operationName: 'GetUser', operation: 'query' },
@@ -34,5 +33,5 @@ export const aCompleteRequest = ({
   response:
     response === null
       ? undefined
-      : { headers: [], headersSize: 0, body: '{}', bodySize: 2, ...response },
+      : { headers: [], headersSize: 0, body: '{}', bodySize: 2, errors: [], ...response },
 })

@@ -1,9 +1,10 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import { chromeProvider } from '../services/chromeProvider'
-import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
+import { getResponseData } from '@/graphql/getResponseData'
+import type { INetworkRequest } from '@/capture/types'
 
 interface IShareMessageContext {
-  shareNetworkRequest: (networkRequest: ICompleteNetworkRequest) => void
+  shareNetworkRequest: (networkRequest: INetworkRequest) => void
 }
 
 const ShareMessageContext = createContext<IShareMessageContext>(null!)
@@ -12,10 +13,11 @@ interface IShareMessageProviderProps {
   children: React.ReactNode
 }
 
-const prepareSharePayload = (networkRequest: ICompleteNetworkRequest) => {
-  const responseBody = networkRequest.response?.body
-    ? JSON.parse(networkRequest.response?.body)
-    : {}
+const prepareSharePayload = (networkRequest: INetworkRequest) => {
+  const { response } = networkRequest
+  // Something other than JSON is sent as text
+  const responseBody =
+    (response && (getResponseData(response) ?? response.body)) || {}
 
   const shareableNetworkRequest = {
     url: networkRequest.url,
@@ -70,7 +72,7 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
     }
   }, [sessionId])
 
-  const shareNetworkRequest = (networkRequest: ICompleteNetworkRequest) => {
+  const shareNetworkRequest = (networkRequest: INetworkRequest) => {
     payloadRef.current = prepareSharePayload(networkRequest)
 
     // We start by creating a new tab. The new tab will send us

@@ -6,10 +6,7 @@ import { Dot } from '../../../components/Dot'
 import { Badge } from '../../../components/Badge'
 import { getStatusColor } from '../../../helpers/getStatusColor'
 import { useKeyDown } from '../../../hooks/useKeyDown'
-import {
-  getErrorMessages,
-  OperationType,
-} from '../../../helpers/graphqlHelpers'
+import type { OperationType } from '@/graphql/parseRequest'
 import { QuickFiltersContainer } from '../QuickFiltersContainer'
 import theme from '../../../theme'
 
@@ -29,7 +26,7 @@ export interface INetworkTableDataRow {
   size: number
   time: number
   url: string
-  responseBody: string
+  errors: string[]
 }
 
 export interface INetworkTableProps {
@@ -44,23 +41,18 @@ interface IOperationProps {
   type: OperationType
   name: string
   total: number
-  responseBody: string
+  errors: string[]
 }
 
 const Operation = (props: IOperationProps) => {
-  const { type, name, total, responseBody } = props
-  const errorMessages = useMemo(
-    () => getErrorMessages(responseBody),
-    [responseBody]
-  )
-
+  const { type, name, total, errors } = props
   const operationColor = theme.operationColors[type].text
 
   return (
     <div className="flex items-center gap-2" data-testid="column-operation">
       <Badge>
         <span
-          className={errorMessages?.length ? 'text-red-500' : operationColor}
+          className={errors.length > 0 ? 'text-red-500' : operationColor}
         >
           {OperationAliases[type]}
         </span>
@@ -74,8 +66,8 @@ const Operation = (props: IOperationProps) => {
         )}
       </div>
       <div className="ml-auto mr-1">
-        {errorMessages && errorMessages.length > 0 && (
-          <Dot title={errorMessages.join('\n')}>{errorMessages.length}</Dot>
+        {errors.length > 0 && (
+          <Dot title={errors.join('\n')}>{errors.length}</Dot>
         )}
       </div>
     </div>
@@ -142,7 +134,7 @@ const COLUMNS: ITableColumn<INetworkTableDataRow>[] = [
         type={row.type}
         name={row.name}
         total={row.total}
-        responseBody={row.responseBody}
+        errors={row.errors}
       />
     ),
   },

@@ -146,9 +146,13 @@ export const createFakeChrome = ({
   const emit = ([name, details]: BrowserEvent) =>
     events[name].emit(details as never)
 
-  const emitDebuggerEvent = (method: string, params: object) => {
+  const emitDebuggerEvent = (
+    method: string,
+    params: object,
+    source = { tabId: TAB_ID }
+  ) => {
     if (!isDebuggerAttached) return
-    events.onDebuggerEvent.emit({ tabId: TAB_ID }, method, params)
+    events.onDebuggerEvent.emit(source, method, params)
   }
 
   const emitDebuggerEvents = (list: DebuggerEvent[]) =>

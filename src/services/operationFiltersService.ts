@@ -1,5 +1,5 @@
 import { chromeProvider } from './chromeProvider'
-import type { OperationType } from '../helpers/graphqlHelpers'
+import type { OperationType } from '@/graphql/parseRequest'
 
 export type IOperationFilters = Record<OperationType, boolean>
 

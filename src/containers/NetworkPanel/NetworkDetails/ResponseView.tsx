@@ -1,18 +1,17 @@
 import { cn } from '@/helpers/cn'
 import { useMemo, useState } from "react"
-import * as safeJson from "../../../helpers/safeJson"
+import * as safeJson from "@/lib/safeJson"
 import { JsonView } from "@/components/CodeView"
 import { CopyButton } from "../../../components/CopyButton"
 import { ShareButton } from "../../../components/ShareButton"
-import { IResponseChunk } from "@/helpers/networkHelpers"
-import { mergeResponseChunks, formatIncrementalResponseTimeline } from "@/helpers/incrementalResponseHelpers"
+import type { IResponseStream } from '@/capture/types'
 
 interface IResponseViewProps {
-  response?: string
+  /** The response as one value, or null when it is not JSON */
+  data: unknown
   collapsed?: number
   onShare?: () => void
-  chunks?: IResponseChunk[]
-  isStreaming?: boolean
+  stream?: IResponseStream
 }
 
 const getToggleStyle = (isActive: boolean) =>
@@ -24,47 +23,20 @@ const getToggleStyle = (isActive: boolean) =>
   )
 
 export const ResponseView = (props: IResponseViewProps) => {
-  const { response, collapsed, onShare, chunks, isStreaming } = props
+  const { data, collapsed, onShare, stream } = props
   const [viewMode, setViewMode] = useState<'merged' | 'timeline'>('merged')
 
-  const { formattedJson, parsedResponse, hasIncrementalData } = useMemo(() => {
-    // If we have chunks, merge them
-    if (chunks && chunks.length > 0) {
-      const { mergedData, hasIncrementalData } = mergeResponseChunks(chunks)
-
-      // Remove hasNext from the display (it's internal to incremental delivery)
-      const displayData = mergedData ? { ...mergedData } : {}
-      if (displayData.hasNext !== undefined) {
-        delete displayData.hasNext
-      }
-
-      return {
-        formattedJson: safeJson.stringify(displayData, undefined, 2),
-        parsedResponse: displayData,
-        hasIncrementalData,
-      }
-    }
-
-    // Otherwise, use the single response
-    const parsedResponse = safeJson.parse(response) || {}
-    return {
-      formattedJson: safeJson.stringify(parsedResponse, undefined, 2),
-      parsedResponse,
-      hasIncrementalData: false,
-    }
-  }, [response, chunks])
-
-  const timeline = useMemo(() => {
-    if (chunks && chunks.length > 0) {
-      return formatIncrementalResponseTimeline(chunks)
-    }
-    return []
-  }, [chunks])
+  const parsedResponse = data || {}
+  const formattedJson = useMemo(() => safeJson.stringify(data || {}, 2), [data])
+  const timeline = useMemo(
+    () => stream?.parts.map((part) => safeJson.parse<object>(part) ?? {}) ?? [],
+    [stream]
+  )
 
   return (
     <div className="relative p-4">
       <div className="absolute right-3 top-3 z-10 flex gap-2">
-        {hasIncrementalData && (
+        {timeline.length > 1 && (
           <>
             <button
               onClick={() => setViewMode('merged')}
@@ -76,7 +48,7 @@ export const ResponseView = (props: IResponseViewProps) => {
               onClick={() => setViewMode('timeline')}
               className={getToggleStyle(viewMode === 'timeline')}
             >
-              Timeline ({chunks?.length || 0} chunks)
+              Timeline ({timeline.length} chunks)
             </button>
           </>
         )}
@@ -84,9 +56,9 @@ export const ResponseView = (props: IResponseViewProps) => {
         <CopyButton textToCopy={formattedJson} />
       </div>
 
-      {isStreaming && (
+      {stream && (
         <div className="mb-3 px-2 py-1 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-sm text-xs text-blue-800 dark:text-blue-200 w-fit z-10 relative">
-          Incremental Response (@defer/@stream) - {chunks?.length || 0} chunk(s)
+          Incremental Response (@defer/@stream) - {timeline.length} chunk(s)
         </div>
       )}
 
@@ -98,20 +70,20 @@ export const ResponseView = (props: IResponseViewProps) => {
             <div key={index} className="border border-gray-200 dark:border-gray-700 rounded-sm p-3">
               <div className="flex justify-between items-center mb-2 text-xs text-gray-600 dark:text-gray-400">
                 <span className="font-semibold">
-                  Chunk {item.chunkIndex + 1}
-                  {item.isIncremental && (
+                  Chunk {index + 1}
+                  {index > 0 && (
                     <span className="ml-2 px-2 py-0.5 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-sm">
                       Incremental
                     </span>
                   )}
                 </span>
                 <CopyButton
-                  textToCopy={safeJson.stringify(item.data || {}, undefined, 2)}
+                  textToCopy={safeJson.stringify(item, 2)}
                   label="Copy"
                   className="shrink-0"
                 />
               </div>
-              <JsonView src={item.data || {}} collapsed={1} />
+              <JsonView src={item} collapsed={1} />
             </div>
           ))}
         </div>
