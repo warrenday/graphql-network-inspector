@@ -231,7 +231,7 @@ importers:
         specifier: 2.3.2
         version: 2.3.2
       tailwind-merge:
-        specifier: ^3.7.3
+        specifier: 3.7.3
         version: 3.7.3
     devDependencies:
       '@eslint/js':
