@@ -1,4 +1,4 @@
-import { useState, createContext, useContext } from "react"
+import { PropsWithChildren, useState, createContext, useContext } from "react"
 
 export type RequestViewSectionType = "query" | "variables" | "extensions" | 'request'
 
@@ -13,7 +13,7 @@ const RequestViewSectionsContext = createContext<{
   setIsSectionCollapsed: () => null,
 })
 
-export const RequestViewSectionsProvider: React.FC = ({ children }) => {
+export const RequestViewSectionsProvider = ({ children }: PropsWithChildren) => {
   const [collapsedSections, setCollapsedSections] = useState(
     {} as Partial<Record<string, boolean>>
   )

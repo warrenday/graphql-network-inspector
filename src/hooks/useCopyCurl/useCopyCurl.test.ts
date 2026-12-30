@@ -1,5 +1,5 @@
 import type { Mock } from 'vitest'
-import { renderHook, act } from '@testing-library/react-hooks'
+import { renderHook, act } from '@testing-library/react'
 import { getNetworkCurl } from '@/helpers/curlHelpers'
 import useCopy from '../useCopy'
 import { useCopyCurl } from './useCopyCurl'

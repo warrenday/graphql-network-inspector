@@ -22,9 +22,9 @@ const DEFAULT_FILTERS = {
   persisted: true,
 }
 
-export const OperationFiltersProvider: React.FC<{
+export const OperationFiltersProvider = ({ children }: {
   children: React.ReactNode
-}> = ({ children }) => {
+}) => {
   const [operationFilters, setOperationFilters] = useState<IOperationFilters>(
     DEFAULT_FILTERS
   )

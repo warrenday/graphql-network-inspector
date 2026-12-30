@@ -1,4 +1,4 @@
-import { FC } from 'react'
+import { PropsWithChildren } from 'react'
 import { AutoFormatToggleButton } from '@/components/AutoFormatToggleButton'
 import { CodeView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
@@ -148,7 +148,7 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
               type="query"
               title={'Query'}
               index={requestIndex}
-              level={1}
+              isNested
             >
               <CodeView
                 text={request.query || ''}
@@ -163,7 +163,7 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
               type="variables"
               title="Variables"
               index={requestIndex}
-              level={1}
+              isNested
             >
               <CodeView
                 text={safeJson.stringify(variables, undefined, 2)}
@@ -177,7 +177,7 @@ const SingleRequestView = (props: ISingleRequestViewProps) => {
               type="extensions"
               title="Extensions"
               index={requestIndex}
-              level={1}
+              isNested
             >
               <CodeView
                 text={safeJson.stringify(request.extensions, undefined, 2)}
@@ -197,11 +197,11 @@ interface IRequestViewSectionProps {
   type: RequestViewSectionType
   title: string
   index: number
-  level?: number
+  isNested?: boolean
 }
 
-const RequestViewSection: FC<IRequestViewSectionProps> = (props) => {
-  const { type, title, index, children, level } = props
+const RequestViewSection = (props: PropsWithChildren<IRequestViewSectionProps>) => {
+  const { type, title, index, children, isNested } = props
   const { collapsedSections, setIsSectionCollapsed } = useRequestViewSections()
   const keyForMap = `${type}-${index}`
 
@@ -210,10 +210,9 @@ const RequestViewSection: FC<IRequestViewSectionProps> = (props) => {
   const handleToggleView = () => {
     setIsSectionCollapsed(keyForMap, !collapsedSections[keyForMap])
   }
-  const classNameForLevel = `ml-${(level ?? 0) * 4}`
 
   return (
-    <div className={classNameForLevel}>
+    <div className={isNested ? 'ml-4' : undefined}>
       <button
         className="select-none w-full px-4 py-3 outline-[#2f80ed]"
         onClick={handleToggleView}

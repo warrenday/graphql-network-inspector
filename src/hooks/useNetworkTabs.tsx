@@ -1,4 +1,4 @@
-import { useState, createContext, useContext } from "react"
+import { PropsWithChildren, useState, createContext, useContext } from "react"
 
 export enum NetworkTabs {
   HEADER,
@@ -15,7 +15,7 @@ const NetworkTabsContext = createContext<{
   setActiveTab: () => null,
 })
 
-export const NetworkTabsProvider: React.FC = ({ children }) => {
+export const NetworkTabsProvider = ({ children }: PropsWithChildren) => {
   const [activeTab, setActiveTab] = useState(NetworkTabs.REQUEST)
 
   return (

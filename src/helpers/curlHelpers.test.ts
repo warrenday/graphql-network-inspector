@@ -369,6 +369,26 @@ describe('getNetworkCurl', () => {
     expect(curl).toContain('\\n')
   })
 
+  it('encodes a binary body without Node, which browsers do not have', async () => {
+    vi.stubGlobal('Buffer', undefined)
+    const req = mockRequest({
+      native: {
+        networkRequest: {
+          request: {
+            url: 'https://api.example.com/graphql',
+            method: 'POST',
+            postData: { text: '\u0001\u0002é' },
+          },
+        } as chrome.devtools.network.Request,
+      },
+    })
+
+    const curl = await getNetworkCurl(req)
+
+    vi.unstubAllGlobals()
+    expect(curl).toContain("--data-raw 'AQLDqQ=='")
+  })
+
   it('should exclude content-length header', async () => {
     const req = mockRequest({
       native: {

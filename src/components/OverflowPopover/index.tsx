@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import React, { useEffect, useRef, useState } from "react"
 import { Button } from "../Button"
 import { ChevronIcon } from "../Icons/ChevronIcon"
 import { Popover } from "../Popover"
@@ -29,56 +29,54 @@ export const Item = React.forwardRef<HTMLDivElement, IItemProps>(
 )
 
 const useVisibilityObserver = (
-  refs: React.MutableRefObject<(HTMLDivElement | null)[]>
+  refs: React.RefObject<(HTMLDivElement | null)[]>
 ) => {
+  const containerRef = useRef<HTMLDivElement>(null)
   const [itemsOnScreen, setItemOnScreen] = useState<boolean[]>([])
 
-  const handleResize = useCallback(() => {
-    const windowWidth = window.innerWidth - 30
-    const elementVisibility = refs.current.map((element) => {
-      const dims = element?.getBoundingClientRect()
-      const elementRightEdge = dims?.right || 0
+  useEffect(() => {
+    // Our own element is as wide as its items, so watch the toolbar around it
+    const toolbar = containerRef.current?.parentElement
+    if (!toolbar) {
+      return
+    }
 
-      return elementRightEdge < windowWidth
-    })
-    setItemOnScreen(elementVisibility)
+    const measure = () => {
+      const windowWidth = window.innerWidth - 30
+      const elementVisibility = refs.current.map((element) => {
+        const elementRightEdge = element?.getBoundingClientRect().right || 0
+
+        return elementRightEdge < windowWidth
+      })
+      setItemOnScreen(elementVisibility)
+    }
+
+    // Also runs once at the start
+    const observer = new ResizeObserver(measure)
+    observer.observe(toolbar)
+    return () => observer.disconnect()
   }, [refs])
 
-  // Noticed when loaded as an extension the delay was
-  // required otherwise items would not align correctly
-  useEffect(() => {
-    handleResize()
-    const timer = setTimeout(() => {
-      handleResize()
-    }, 300)
-    return () => clearTimeout(timer)
-  }, [handleResize])
-
-  useEffect(() => {
-    window.addEventListener("resize", handleResize, false)
-    return () => {
-      window.removeEventListener("resize", handleResize, false)
-    }
-  }, [handleResize])
-
-  return itemsOnScreen
+  return { containerRef, itemsOnScreen }
 }
 
 export const OverflowPopover = (props: IOverflowPopoverProps) => {
   const { items, className } = props
   const itemRefs = useRef<(HTMLDivElement | null)[]>([])
-  const itemsOnScreen = useVisibilityObserver(itemRefs)
+  const { containerRef, itemsOnScreen } = useVisibilityObserver(itemRefs)
   const isAnyItemOffScreen = itemsOnScreen.some((isOnScreen) => !isOnScreen)
 
   return (
-    <div className={`flex items-center ${className}`}>
+    <div ref={containerRef} className={`flex items-center ${className}`}>
       {items.map((item, index) => {
         const isOnScreen = itemsOnScreen[index] ?? true
 
         return (
           <Item
             key={index}
-            ref={(el) => (itemRefs.current[index] = el)}
+            ref={(el) => {
+              itemRefs.current[index] = el
+            }}
             isVisible={isOnScreen}
           >
             {item}

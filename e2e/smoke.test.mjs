@@ -174,6 +174,53 @@ test('highlights a large response', async () => {
   await panel.waitForSelector('code .hljs-string', { timeout: 5_000 })
 })
 
+test('copies to the clipboard from inside devtools', async () => {
+  await sendQuery('CopyMe')
+  await waitForRows(['QCopyMe 200'])
+  await click(testId('column-operation'))
+  await click(testId('tab-button-response-raw'))
+  await waitForText('Hello CopyMe')
+
+  // The clipboard belongs to the whole machine, so catch the text on its way.
+  // Chrome decides which of the two ways is allowed.
+  await panel.evaluate(() => {
+    const { clipboard } = navigator
+    const writeText = clipboard.writeText.bind(clipboard)
+    clipboard.writeText = (text) => {
+      window.copied = text
+      return writeText(text)
+    }
+    const onCopy = () => {
+      window.copied = document.getSelection().toString()
+    }
+    document.addEventListener('copy', onCopy, { capture: true })
+  })
+  await click(testId('copy-button'))
+  await waitForText('Copied!')
+  assert.match(await panel.evaluate(() => window.copied), /Hello CopyMe/)
+})
+
+test('follows new requests, and stays put when one is opened', async () => {
+  const names = Array.from({ length: 60 }, (_, index) => `Query${index}`)
+  for (const name of names) await sendQuery(name)
+  await waitForRows(names.map((name) => `Q${name} 200`))
+
+  const getScrollTop = () =>
+    panel.$eval(testId('table-scroll'), (element) => element.scrollTop)
+  assert.ok((await getScrollTop()) > 1000, 'should be at the newest request')
+
+  await panel.$eval(testId('table-scroll'), (element) => {
+    element.scrollTop = 200
+  })
+  // Puppeteer's own click would scroll the row to the middle first
+  await panel.$$eval(testId('column-operation'), (columns) =>
+    columns[12].click()
+  )
+  await panel.waitForSelector(testId('tab-button-response-raw'))
+
+  assert.equal(await getScrollTop(), 200)
+})
+
 test('clears on reload unless preserve log is on', async () => {
   await sendQuery('BeforeReload')
   await waitForRows(['QBeforeReload 200'])

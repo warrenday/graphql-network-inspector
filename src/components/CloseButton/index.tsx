@@ -1,4 +1,4 @@
-import { FC } from "react"
+import { PropsWithChildren } from "react"
 import { Button } from "../Button"
 import { CloseIcon } from "../Icons/CloseIcon"
 
@@ -8,7 +8,7 @@ interface ICloseButtonProps {
   className?: string
 }
 
-export const CloseButton: FC<ICloseButtonProps> = (props) => {
+export const CloseButton = (props: PropsWithChildren<ICloseButtonProps>) => {
   const { children, onClick, className, testId } = props
   return (
     <Button

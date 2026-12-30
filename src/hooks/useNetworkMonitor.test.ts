@@ -1,5 +1,5 @@
 import type { Mock } from 'vitest'
-import { act, renderHook } from '@testing-library/react-hooks'
+import { act, renderHook } from '@testing-library/react'
 import { chromeProvider } from '@/services/chromeProvider'
 import { mockChrome } from '@/mocks/mock-chrome'
 import { useNetworkMonitor } from './useNetworkMonitor'

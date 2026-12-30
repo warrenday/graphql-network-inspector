@@ -1,4 +1,9 @@
-import { Popover as HeadlessPopover } from "@headlessui/react"
+import {
+  Popover as HeadlessPopover,
+  PopoverBackdrop,
+  PopoverButton,
+  PopoverPanel,
+} from "@headlessui/react"
 
 interface IPopoverProps {
   position?: { top?: number; bottom?: number; left?: number; right?: number }
@@ -12,16 +17,16 @@ export const Popover = (props: IPopoverProps) => {
 
   return (
     <HeadlessPopover className="relative">
-      <HeadlessPopover.Button as="div">{button}</HeadlessPopover.Button>
-      <HeadlessPopover.Overlay className="fixed z-50 inset-0 bg-black opacity-30" />
-      <HeadlessPopover.Panel
+      <PopoverButton as="div">{button}</PopoverButton>
+      <PopoverBackdrop className="fixed z-50 inset-0 bg-black opacity-30" />
+      <PopoverPanel
         className={`absolute z-50 ${className}`}
         style={position || { right: 0 }}
       >
         <div className="border border-gray-300 dark:border-gray-600 rounded-md bg-gray-300 dark:bg-gray-900 shadow-lg">
           {children}
         </div>
-      </HeadlessPopover.Panel>
+      </PopoverPanel>
     </HeadlessPopover>
   )
 }

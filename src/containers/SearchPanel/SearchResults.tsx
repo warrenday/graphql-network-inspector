@@ -1,4 +1,4 @@
-import { FC } from "react"
+import { PropsWithChildren } from "react"
 import { HighlightedText } from "../../components/HighlightedText"
 import { ISearchResult } from "../../services/searchService"
 import {
@@ -29,11 +29,11 @@ interface ISearchResultEntryRowProps {
   onClick: () => void
 }
 
-const SearchResultEntryRow: FC<ISearchResultEntryRowProps> = ({
+const SearchResultEntryRow = ({
   title,
   children,
   onClick,
-}) => {
+}: PropsWithChildren<ISearchResultEntryRowProps>) => {
   return (
     <div
       className="flex dark:hover:bg-gray-700 hover:bg-gray-300 cursor-pointer -ml-2 -mr-2 px-2"

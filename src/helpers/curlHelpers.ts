@@ -1,3 +1,8 @@
+const toBase64 = (text: string) => {
+  const bytes = Array.from(new TextEncoder().encode(text))
+  return btoa(bytes.map((byte) => String.fromCharCode(byte)).join(''))
+}
+
 /**
  * Formats request body with proper escaping and unicode handling
  * @param text - Raw request body text
@@ -19,7 +24,7 @@ const formatBody = (text: string): string => {
   })
 
   if (hasBinaryData) {
-    return Buffer.from(text).toString('base64')
+    return toBase64(text)
   }
 
   // Normal JSON handling

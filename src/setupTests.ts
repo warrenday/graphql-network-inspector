@@ -12,4 +12,11 @@ Object.defineProperty(window, 'matchMedia', {
   }),
 })
 
+// jsdom has no layout, so nothing ever resizes
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+}
+
 window.HTMLElement.prototype.scrollIntoView = function () {}
