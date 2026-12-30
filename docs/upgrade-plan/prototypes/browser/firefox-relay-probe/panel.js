@@ -1,0 +1,5 @@
+const rep=o=>fetch('http://127.0.0.1:4992/report',{method:'POST',body:JSON.stringify(o)}).catch(()=>{})
+rep({panelApis:Object.keys(chrome).filter(k=>{try{return chrome[k]}catch(e){}}),webRequest:typeof chrome.webRequest,debugger:typeof chrome.debugger,devtools:Object.keys(chrome.devtools)})
+chrome.devtools.network.onRequestFinished.addListener(r=>{if(!/gql/.test(r.request.url))return;const f=c=>rep({finished:r.request.url,status:r.response.status,post:(r.request.postData&&r.request.postData.text||'').slice(0,60),contentLength:c&&c.length});const x=r.getContent((c)=>f(c));if(x&&x.then)x.then(([c])=>f(c))})
+chrome.devtools.network.onNavigated.addListener(u=>rep({navigated:u}))
+const port=chrome.runtime.connect({name:String(chrome.devtools.inspectedWindow.tabId)});port.onMessage.addListener(m=>rep({relay:m}))

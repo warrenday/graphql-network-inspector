@@ -1,0 +1,3 @@
+require('http').createServer((q,r)=>{let b='';q.on('data',c=>b+=c);q.on('end',()=>{r.setHeader('access-control-allow-origin','*');if(q.url==='/report'){console.log('PROBE',b);return r.end()}
+if(q.url.startsWith('/gql')){r.setHeader('content-type','application/json');return r.end(JSON.stringify({data:{a:'x'.repeat(/big/.test(q.url)?5e6:5)}}))}
+r.setHeader('content-type','text/html');r.end('<title>t</title><script>const g=(u,n)=>fetch(u,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({query:"query "+n+"{a}"})}).then(r=>r.text());setInterval(()=>{if(location.hash==="#go"&&!window.d){window.d=1;g("/gql","Small").then(()=>g("/gql-big","Big")).then(()=>history.pushState({},"","?spa=1"))}},200)</script>')})}).listen(4992,'127.0.0.1')
