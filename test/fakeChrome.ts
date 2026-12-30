@@ -1,4 +1,4 @@
-import type { IChromeApi } from '../src/services/chromeProvider.ts'
+import type { IChromeApi } from '../src/browser/chromeProvider.ts'
 import {
   TAB_ID,
   toBrowserEvents,

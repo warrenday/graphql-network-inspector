@@ -1,5 +1,5 @@
 import { PropsWithChildren, useState, createContext, useContext, useCallback } from "react"
-import { useSearchStart } from "./useSearchStart"
+import { useFindShortcut } from './useFindShortcut'
 
 const SearchContext = createContext<{
   searchQuery: string
@@ -20,7 +20,7 @@ export const SearchProvider = ({ children }: PropsWithChildren) => {
   const handleSearchStart = useCallback(() => {
     setIsSearchOpen(true)
   }, [setIsSearchOpen])
-  useSearchStart(handleSearchStart)
+  useFindShortcut(handleSearchStart)
 
   return (
     <SearchContext.Provider

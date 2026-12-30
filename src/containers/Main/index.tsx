@@ -9,7 +9,7 @@ import { useNetworkTabs } from '@/hooks/useNetworkTabs'
 import { NetworkPanel } from '../NetworkPanel'
 import { SearchPanel } from '../SearchPanel'
 import { useOperationFilters } from '../../hooks/useOperationFilters'
-import useUserSettings from '../../hooks/useUserSettings'
+import { useUserSettings } from '../../hooks/useUserSettings'
 import VersionNumber from '../../components/VersionNumber'
 
 export const Main = () => {

@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { chromeProvider } from '../services/chromeProvider'
+import { answerMessages } from '@/browser/messages'
 import { getResponseData } from '@/graphql/getResponseData'
 import type { INetworkRequest } from '@/capture/types'
 
@@ -49,28 +49,14 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
   // re-rendered.
   const payloadRef = useRef<string | null>(null)
 
-  useEffect(() => {
-    const chrome = chromeProvider()
-
-    const listener = (
-      request: any,
-      sender: chrome.runtime.MessageSender,
-      sendResponse: (response: any) => void
-    ) => {
-      if (request.message === 'ready' && request.sessionId === sessionId) {
-        // Once the receiver is ready we can send the draft payload.
-        //
-        // Note: sendResponse will become invalid after first use.
-        // Unless we return "true"
-        sendResponse({ message: 'draft', payload: payloadRef.current })
-      }
-    }
-
-    chrome.runtime.onMessage.addListener(listener)
-    return () => {
-      chrome.runtime.onMessage.removeListener(listener)
-    }
-  }, [sessionId])
+  useEffect(
+    () =>
+      answerMessages(({ message, sessionId: requestedId }) => {
+        if (message !== 'ready' || requestedId !== sessionId) return undefined
+        return { message: 'draft', payload: payloadRef.current }
+      }),
+    [sessionId]
+  )
 
   const shareNetworkRequest = (networkRequest: INetworkRequest) => {
     payloadRef.current = prepareSharePayload(networkRequest)

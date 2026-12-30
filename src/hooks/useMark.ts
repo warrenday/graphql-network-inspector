@@ -1,6 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Mark from 'mark.js'
 import { useSearch } from './useSearch'
+
+/** What a search inside a piece of code found, and how to move through it */
+export interface ISearchMatches {
+  matchCount: number
+  currentIndex: number
+  goToNext: () => void
+  goToPrevious: () => void
+}
 
 /**
  * Mark given text.
@@ -62,7 +70,7 @@ export const useMarkSearch = (content?: string) => {
  * @param searchQuery The search query to mark
  * @param content Optional content to listen for changes to causing mark to re-run.
  *
- * @returns ref to the element to mark, match count, current index, and navigation functions
+ * @returns ref to the element to mark, and the matches
  */
 export const useLocalMark = (searchQuery: string, content?: string) => {
   const ref = useRef<HTMLElement>(null)
@@ -127,11 +135,15 @@ export const useLocalMark = (searchQuery: string, content?: string) => {
     scrollToCurrentMark(prevIndex)
   }, [currentIndex, matchCount, scrollToCurrentMark])
 
-  return {
-    ref,
-    matchCount,
-    currentIndex,
-    goToNext,
-    goToPrevious,
-  }
+  const matches = useMemo(
+    (): ISearchMatches => ({
+      matchCount,
+      currentIndex,
+      goToNext,
+      goToPrevious,
+    }),
+    [matchCount, currentIndex, goToNext, goToPrevious]
+  )
+
+  return { ref, matches }
 }

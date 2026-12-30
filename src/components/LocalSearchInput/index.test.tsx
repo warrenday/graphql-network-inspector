@@ -7,8 +7,8 @@ describe('LocalSearchInput', () => {
     onSearchChange: vi.fn(),
     matchCount: 0,
     currentIndex: 0,
-    onNext: vi.fn(),
-    onPrevious: vi.fn(),
+    goToNext: vi.fn(),
+    goToPrevious: vi.fn(),
     onClose: vi.fn(),
   }
 
@@ -55,8 +55,8 @@ describe('LocalSearchInput', () => {
   })
 
   it.each([
-    ['onNext', { key: 'Enter' }],
-    ['onPrevious', { key: 'Enter', shiftKey: true }],
+    ['goToNext', { key: 'Enter' }],
+    ['goToPrevious', { key: 'Enter', shiftKey: true }],
     ['onClose', { key: 'Escape' }],
   ] as const)('should call %s for the key %o', (callback, event) => {
     render(<LocalSearchInput {...mockProps} />)
@@ -67,8 +67,8 @@ describe('LocalSearchInput', () => {
   })
 
   it.each([
-    ['onNext', 'search-next'],
-    ['onPrevious', 'search-previous'],
+    ['goToNext', 'search-next'],
+    ['goToPrevious', 'search-previous'],
     ['onClose', 'search-close'],
   ] as const)('should call %s when %s is clicked', (callback, testId) => {
     render(

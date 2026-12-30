@@ -1,71 +1,46 @@
-import { createContext, useContext, useEffect, useState } from "react"
-import {
-  getOperationFilters,
-  type IOperationFilters,
-  setOperationFilters as persistOperationFilters,
-} from "../services/operationFiltersService"
+import { createContext, useContext, type PropsWithChildren } from 'react'
+import type { OperationType } from '@/graphql/parseRequest'
+import { useStoredSetting, type SettingChanges } from './useStoredSetting'
 
-export type { IOperationFilters } from "../services/operationFiltersService"
+export type IOperationFilters = Record<OperationType, boolean>
 
-interface IOperationFilterContext {
+interface IOperationFiltersContext {
   operationFilters: IOperationFilters
-  setOperationFilters: React.Dispatch<React.SetStateAction<IOperationFilters>>
+  setOperationFilters: (changes: SettingChanges<IOperationFilters>) => void
 }
 
-const OperationFilersContext =
-  createContext<IOperationFilterContext | null>(null)
+const OperationFiltersContext = createContext<IOperationFiltersContext | null>(
+  null
+)
 
-const DEFAULT_FILTERS = {
+const DEFAULT_FILTERS: IOperationFilters = {
   query: true,
   mutation: true,
+  // Off, because seeing them shows a debugging banner in the browser
   subscription: false,
   persisted: true,
 }
 
-export const OperationFiltersProvider = ({ children }: {
-  children: React.ReactNode
-}) => {
-  const [operationFilters, setOperationFilters] = useState<IOperationFilters>(
+export const OperationFiltersProvider = ({ children }: PropsWithChildren) => {
+  const [operationFilters, setOperationFilters] = useStoredSetting(
+    'operationFilters',
     DEFAULT_FILTERS
   )
-  const [isLoaded, setIsLoaded] = useState(false)
-
-  useEffect(() => {
-    getOperationFilters((filters) => {
-      setOperationFilters(filters)
-      setIsLoaded(true)
-    })
-  }, [])
-
-  const setOperationFiltersWithPersistence = (
-    value: React.SetStateAction<IOperationFilters>
-  ) => {
-    setOperationFilters((prev) => {
-      const next = typeof value === "function" ? value(prev) : value
-      if (isLoaded) {
-        persistOperationFilters(next)
-      }
-      return next
-    })
-  }
 
   return (
-    <OperationFilersContext.Provider
-      value={{
-        operationFilters,
-        setOperationFilters: setOperationFiltersWithPersistence,
-      }}
+    <OperationFiltersContext.Provider
+      value={{ operationFilters, setOperationFilters }}
     >
       {children}
-    </OperationFilersContext.Provider>
+    </OperationFiltersContext.Provider>
   )
 }
 
 export const useOperationFilters = () => {
-  const context = useContext(OperationFilersContext)
+  const context = useContext(OperationFiltersContext)
   if (!context) {
     throw new Error(
-      "useOperationFilters must be used within a OperationFiltersProvider"
+      'useOperationFilters must be used within a OperationFiltersProvider'
     )
   }
   return context

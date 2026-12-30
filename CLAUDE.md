@@ -30,7 +30,7 @@ CI runs the checks, except `test:visual`, on every PR.
 
 ### Chrome API access
 
-Always get `chrome` from `chromeProvider()` (`src/services/chromeProvider.ts`), never the global. It throws when the page is not a devtools panel. The dev server and the tests install `test/fakeChrome.ts` first, so using a new Chrome API means adding it there too. In a normal browser tab, pressing `1` sends the fake requests again and `2` opens a subscription.
+Always get `chrome` from `chromeProvider()` (`src/browser/chromeProvider.ts`), never the global. It throws when the page is not a devtools panel. The dev server and the tests install `test/fakeChrome.ts` first, so using a new Chrome API means adding it there too. In a normal browser tab, pressing `1` sends the fake requests again and `2` opens a subscription.
 
 ### Two independent capture pipelines
 

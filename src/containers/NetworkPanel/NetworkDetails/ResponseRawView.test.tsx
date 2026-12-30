@@ -46,14 +46,16 @@ describe('ResponseRawView', () => {
     expect(shareButton).not.toBeInTheDocument()
   })
 
-  it.each(['MetaLeft', 'ControlLeft'])(
-    'should show search input when %s and F are pressed',
-    (code) => {
+  it.each([{ metaKey: true }, { ctrlKey: true }])(
+    'should show search input when F is pressed with %o',
+    (modifier) => {
       render(<ResponseRawView response={mockResponse} />)
       expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
 
-      fireEvent.keyDown(document, { code })
-      fireEvent.keyDown(document, { code: 'KeyF' })
+      fireEvent.keyDown(document.body, { code: 'KeyF' })
+      expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
+
+      fireEvent.keyDown(document.body, { code: 'KeyF', ...modifier })
 
       expect(screen.getByTestId('local-search-input')).toBeInTheDocument()
     }
@@ -63,8 +65,7 @@ describe('ResponseRawView', () => {
     render(<ResponseRawView response={mockResponse} />)
 
     // Open search
-    fireEvent.keyDown(document, { code: 'MetaLeft' })
-    fireEvent.keyDown(document, { code: 'KeyF' })
+    fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: true })
 
     await waitFor(() => {
       expect(screen.getByTestId('local-search-input')).toBeInTheDocument()
@@ -84,8 +85,7 @@ describe('ResponseRawView', () => {
     render(<ResponseRawView response={mockResponse} />)
 
     // Open search
-    fireEvent.keyDown(document, { code: 'MetaLeft' })
-    fireEvent.keyDown(document, { code: 'KeyF' })
+    fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: true })
 
     await waitFor(() => {
       expect(screen.getByTestId('local-search-input')).toBeInTheDocument()
@@ -103,12 +103,8 @@ describe('ResponseRawView', () => {
     const closeButton = screen.getByTestId('search-close')
     fireEvent.click(closeButton)
 
-    // Reset key state
-    fireEvent.keyUp(document, { code: 'MetaLeft' })
-
     // Reopen search
-    fireEvent.keyDown(document, { code: 'MetaLeft' })
-    fireEvent.keyDown(document, { code: 'KeyF' })
+    fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: true })
 
     await waitFor(() => {
       const newSearchInput = screen.getByTestId(

@@ -10,14 +10,14 @@ const styles = {
     bg-gray-200 dark:bg-gray-700
     hover:bg-gray-300 dark:hover:bg-gray-600
   `,
+  active: 'bg-blue-500 text-white',
   ghost: `hover:bg-gray-300 dark:hover:bg-gray-600 hover:text-gray-600 dark:hover:text-white z-10`,
 }
 
 interface IButtonProps {
   onClick?: () => void
   className?: string
-  variant?: "primary" | "ghost"
-  size?: "sm" | "md" | "lg"
+  variant?: keyof typeof styles
   children?: React.ReactNode
   icon?: ReactElement
   testId?: string

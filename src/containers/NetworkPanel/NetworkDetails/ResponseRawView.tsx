@@ -1,8 +1,10 @@
-import { useMemo, useState, useEffect, useCallback } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import * as safeJson from '@/lib/safeJson'
 import { CopyButton } from '@/components/CopyButton'
 import { CodeView } from '@/components/CodeView'
 import { ShareButton } from '../../../components/ShareButton'
+import { useFindShortcut } from '@/hooks/useFindShortcut'
+import type { ISearchMatches } from '@/hooks/useMark'
 import { LocalSearchInput } from '@/components/LocalSearchInput'
 
 interface IResponseRawViewProps {
@@ -33,67 +35,21 @@ export const ResponseRawView = (props: IResponseRawViewProps) => {
   const formattedJson = useFormatResponse(response)
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<{
-    matchCount: number
-    currentIndex: number
-    goToNext: () => void
-    goToPrevious: () => void
-  }>({
+  const [searchResults, setSearchResults] = useState<ISearchMatches>({
     matchCount: 0,
     currentIndex: 0,
     goToNext: () => {},
     goToPrevious: () => {},
   })
 
-  // Handle Cmd/Ctrl+F to open search - using same pattern as useSearchStart
-  useEffect(() => {
-    const getIsCommandKeyPressed = (event: KeyboardEvent) => {
-      return event.code === 'MetaLeft' || event.code === 'ControlLeft'
-    }
-
-    let isCommandKeyPressed = false
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (getIsCommandKeyPressed(event)) {
-        isCommandKeyPressed = true
-      } else if (event.code === 'KeyF' && isCommandKeyPressed) {
-        event.preventDefault()
-        event.stopPropagation()
-        setIsSearchOpen(true)
-      }
-    }
-
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (getIsCommandKeyPressed(event)) {
-        isCommandKeyPressed = false
-      }
-    }
-
-    document.addEventListener('keydown', handleKeyDown, true) // Use capture phase
-    document.addEventListener('keyup', handleKeyUp, true)
-
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown, true)
-      document.removeEventListener('keyup', handleKeyUp, true)
-    }
-  }, [])
+  // First, because this searches the response and not every request
+  const handleSearchOpen = useCallback(() => setIsSearchOpen(true), [])
+  useFindShortcut(handleSearchOpen, { isFirst: true })
 
   const handleSearchClose = useCallback(() => {
     setIsSearchOpen(false)
     setSearchQuery('')
   }, [])
-
-  const handleSearchResults = useCallback(
-    (results: {
-      matchCount: number
-      currentIndex: number
-      goToNext: () => void
-      goToPrevious: () => void
-    }) => {
-      setSearchResults(results)
-    },
-    []
-  )
 
   return (
     <>
@@ -107,7 +63,7 @@ export const ResponseRawView = (props: IResponseRawViewProps) => {
           language={'json'}
           className="p-4"
           searchQuery={isSearchOpen ? searchQuery : undefined}
-          onSearchResults={handleSearchResults}
+          onSearchResults={setSearchResults}
         />
       </div>
       {isSearchOpen && (
@@ -115,10 +71,7 @@ export const ResponseRawView = (props: IResponseRawViewProps) => {
           <LocalSearchInput
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            matchCount={searchResults.matchCount}
-            currentIndex={searchResults.currentIndex}
-            onNext={searchResults.goToNext}
-            onPrevious={searchResults.goToPrevious}
+            {...searchResults}
             onClose={handleSearchClose}
           />
         </div>

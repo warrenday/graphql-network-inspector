@@ -1,6 +1,6 @@
-import { cn } from '@/helpers/cn'
 import { useMemo, useState } from "react"
 import * as safeJson from "@/lib/safeJson"
+import { Button } from "@/components/Button"
 import { JsonView } from "@/components/CodeView"
 import { CopyButton } from "../../../components/CopyButton"
 import { ShareButton } from "../../../components/ShareButton"
@@ -13,14 +13,6 @@ interface IResponseViewProps {
   onShare?: () => void
   stream?: IResponseStream
 }
-
-const getToggleStyle = (isActive: boolean) =>
-  cn(
-    'py-1.5 px-2.5 font-semibold rounded-md',
-    isActive
-      ? 'bg-blue-500 text-white'
-      : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-white'
-  )
 
 export const ResponseView = (props: IResponseViewProps) => {
   const { data, collapsed, onShare, stream } = props
@@ -38,18 +30,18 @@ export const ResponseView = (props: IResponseViewProps) => {
       <div className="absolute right-3 top-3 z-10 flex gap-2">
         {timeline.length > 1 && (
           <>
-            <button
+            <Button
               onClick={() => setViewMode('merged')}
-              className={getToggleStyle(viewMode === 'merged')}
+              variant={viewMode === 'merged' ? 'active' : 'primary'}
             >
               Merged
-            </button>
-            <button
+            </Button>
+            <Button
               onClick={() => setViewMode('timeline')}
-              className={getToggleStyle(viewMode === 'timeline')}
+              variant={viewMode === 'timeline' ? 'active' : 'primary'}
             >
               Timeline ({timeline.length} chunks)
-            </button>
+            </Button>
           </>
         )}
         {onShare && <ShareButton onClick={onShare} />}

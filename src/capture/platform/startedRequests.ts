@@ -1,4 +1,4 @@
-import type { IChromeApi } from '@/services/chromeProvider'
+import type { IChromeApi } from '@/browser/chromeProvider'
 import { joinBytes } from '@/lib/decode'
 import type { ICapturePlatform } from './types'
 

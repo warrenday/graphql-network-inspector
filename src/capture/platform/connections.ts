@@ -1,4 +1,4 @@
-import type { IChromeApi } from '@/services/chromeProvider'
+import type { IChromeApi } from '@/browser/chromeProvider'
 import { getHeader, toHeaders } from '@/lib/headers'
 import type { ConnectionEvent, ICapturePlatform } from './types'
 

@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { NetworkPanel } from './index'
 import { render } from '@test/render'
 import { aCompleteRequest } from '@test/requests'
-import useUserSettings from '@/hooks/useUserSettings'
+import { useUserSettings } from '@/hooks/useUserSettings'
 import type { INetworkRequest } from '@/capture/types'
 
 const createNamedRequest = (operationName: string) =>

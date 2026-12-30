@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { installFakeChrome } from '@test/fakeChrome'
-import useUserSettings from './useUserSettings'
+import { useUserSettings } from './useUserSettings'
 
 const defaults = {
   isPreserveLogsActive: false,
@@ -29,11 +29,11 @@ describe('useUserSettings', () => {
     )
   })
 
-  it('stores every setting when one changes', () => {
+  it('stores every setting when one changes', async () => {
     const fake = installFakeChrome()
     const { result } = renderHook(useUserSettings)
 
-    act(() => result.current[1]({ isInvertFilterActive: true }))
+    await act(async () => result.current[1]({ isInvertFilterActive: true }))
 
     const expected = { ...defaults, isInvertFilterActive: true }
     expect(result.current[0]).toEqual(expected)

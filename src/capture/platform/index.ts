@@ -1,4 +1,4 @@
-import { chromeProvider } from '@/services/chromeProvider'
+import { chromeProvider } from '@/browser/chromeProvider'
 import { createConnections } from './connections'
 import { createFinishedRequests } from './finishedRequests'
 import { createStartedRequests } from './startedRequests'

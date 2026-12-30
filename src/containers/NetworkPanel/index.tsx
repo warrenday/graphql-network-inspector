@@ -10,8 +10,8 @@ import {
   IOperationFilters,
   useOperationFilters,
 } from '../../hooks/useOperationFilters'
-import useDebounce from '@/hooks/useDebounce'
-import { IUserSettings } from '@/services/userSettingsService'
+import { useDebounce } from '@/hooks/useDebounce'
+import type { IUserSettings } from '@/hooks/useUserSettings'
 
 /** Debounce delay in ms for filter input */
 const FILTER_DEBOUNCE_MS = 150
