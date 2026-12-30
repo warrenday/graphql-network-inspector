@@ -27,7 +27,10 @@ export const useBoundingRect = () => {
     const debouncedUpdate = debounce(instantUpdate, 600)
     window.addEventListener("resize", debouncedUpdate)
 
-    return () => window.removeEventListener("resize", debouncedUpdate)
+    return () => {
+      window.removeEventListener("resize", debouncedUpdate)
+      debouncedUpdate.cancel()
+    }
   }, [])
 
   return {

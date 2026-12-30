@@ -1,5 +1,4 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import uniqid from 'uniqid'
 import { chromeProvider } from '../services/chromeProvider'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
 
@@ -43,7 +42,7 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
   // The sessionId ensures that given multiple instances of
   // graphql inspector, only the correct one will receive the
   // "ready" message.
-  const [sessionId] = useState(uniqid())
+  const [sessionId] = useState(() => crypto.randomUUID())
   // A ref, because the new tab can ask for the payload before React has
   // re-rendered.
   const payloadRef = useRef<string | null>(null)

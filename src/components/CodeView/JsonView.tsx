@@ -1,4 +1,4 @@
-import ReactJson from '@notdutzi/react-json-view'
+import ReactJson from '@microlink/react-json-view'
 import { useDarkTheme } from '../../hooks/useTheme'
 import { useState } from 'react'
 
@@ -30,6 +30,7 @@ export const JsonView = (props: IJsonViewProps) => {
         enableClipboard={false}
         displayDataTypes={false}
         displayObjectSize={true}
+        showComma={false}
         collapsed={expandAll ? 99 : props.collapsed}
       />
     </div>

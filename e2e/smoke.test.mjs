@@ -9,6 +9,7 @@ const testId = (id) => `[data-testid="${id}"]`
 
 // Over 500 characters, so highlighting it goes through the web worker
 const longValue = 'lorem ipsum '.repeat(100)
+const HUNDRED_KB = 100_000
 
 const server = http.createServer((request, response) => {
   if (request.url !== '/graphql') {
@@ -20,13 +21,16 @@ const server = http.createServer((request, response) => {
   request.on('data', (chunk) => (body += chunk))
   request.on('end', () => {
     const { operationName } = JSON.parse(body)
-    const isLong = operationName === 'LongQuery'
+    const extras = {
+      LongQuery: longValue,
+      BigQuery: 'x'.repeat(HUNDRED_KB),
+    }
     response.setHeader('content-type', 'application/json')
     response.end(
       JSON.stringify({
         data: {
           reply: `Hello ${operationName}`,
-          extra: isLong ? longValue : '',
+          extra: extras[operationName] ?? '',
         },
       })
     )
@@ -182,6 +186,27 @@ test('clears on reload unless preserve log is on', async () => {
   await reload()
   await sendQuery('AfterReload')
   await waitForRows(['QKeepMe 200', 'QAfterReload 200'])
+})
+
+test('keeps every request in a burst without holding extra copies', async () => {
+  const count = 200
+  const getHeapMb = async () => {
+    await panel.client.send('HeapProfiler.collectGarbage')
+    const { usedSize } = await panel.client.send('Runtime.getHeapUsage')
+    return usedSize / 1e6
+  }
+
+  const before = await getHeapMb()
+  await Promise.all(Array.from({ length: count }, () => sendQuery('BigQuery')))
+  await waitForRows(Array(count).fill('QBigQuery 200'))
+  const usedMb = (await getHeapMb()) - before
+
+  // Each response is 0.1 MB, and may be held a few times but not per render
+  const responsesMb = (count * HUNDRED_KB) / 1e6
+  assert.ok(
+    usedMb < responsesMb * 3,
+    `${usedMb.toFixed(0)} MB used for ${responsesMb} MB of responses`
+  )
 })
 
 test('shares a request with graphdev.app', async () => {

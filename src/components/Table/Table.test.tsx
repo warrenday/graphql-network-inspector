@@ -23,18 +23,21 @@ const data = [
   },
 ]
 
-const columns: ITableProps<typeof data[0]>["columns"] = [
+const columns: ITableProps<(typeof data)[0]>["columns"] = [
   {
-    accessor: "title",
-    Header: "Title",
+    id: "title",
+    header: "Title",
+    cell: (row) => row.title,
   },
   {
-    accessor: "year",
-    Header: "Year",
+    id: "year",
+    header: "Year",
+    cell: (row) => row.year,
   },
   {
-    accessor: "rating",
-    Header: "Rating",
+    id: "rating",
+    header: "Rating",
+    cell: (row) => row.rating,
   },
 ]
 

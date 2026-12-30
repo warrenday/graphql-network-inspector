@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { v4 as uuid } from 'uuid'
 import {
   parseGraphqlBody,
   getFirstGraphqlOperation,
@@ -248,7 +247,7 @@ export const useNetworkMonitor = (): [
         primaryOperation,
         body: graphqlRequestBody.map((requestBody) => ({
           ...requestBody,
-          id: uuid(),
+          id: crypto.randomUUID(),
         })),
         bodySize: body ? body.length : 0,
         headers: details.requestHeaders,
@@ -365,13 +364,13 @@ export const useNetworkMonitor = (): [
                     }
 
                     resolve({
-                      id: uuid(),
+                      id: crypto.randomUUID(),
                       ...processNetworkRequest(details, responseBody),
                       request: {
                         primaryOperation,
                         body: graphqlRequestBody.map((requestBody) => ({
                           ...requestBody,
-                          id: uuid(),
+                          id: crypto.randomUUID(),
                         })),
                         bodySize: body ? body.length : 0,
                         headers: details.request.headers,

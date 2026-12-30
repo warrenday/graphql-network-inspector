@@ -108,7 +108,7 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
 
   // Debounced filter value for performance with large datasets
   const [debouncedFilter, setDebouncedFilter] = useState(userSettings.filter)
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Update debounced filter with delay
   useEffect(() => {
