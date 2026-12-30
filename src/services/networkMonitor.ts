@@ -1,6 +1,6 @@
 import { chromeProvider } from './chromeProvider'
 
-export const getHAR = async (): Promise<chrome.devtools.network.HARLog> => {
+export const getHAR = async (): Promise<HARFormatLog> => {
   const chrome = chromeProvider()
   return new Promise((resolve) => {
     chrome.devtools.network.getHAR((harLog) => {
@@ -10,34 +10,42 @@ export const getHAR = async (): Promise<chrome.devtools.network.HARLog> => {
 }
 
 export const onBeforeRequest = (
-  cb: (e: chrome.webRequest.WebRequestBodyDetails) => void
+  cb: (e: chrome.webRequest.OnBeforeRequestDetails) => void
 ) => {
   const chrome = chromeProvider()
   const currentTabId = chrome.devtools.inspectedWindow.tabId
+  const listener = (details: chrome.webRequest.OnBeforeRequestDetails) => {
+    cb(details)
+    return undefined
+  }
 
   chrome.webRequest.onBeforeRequest.addListener(
-    cb,
+    listener,
     { urls: ['<all_urls>'], tabId: currentTabId },
     ['requestBody']
   )
   return () => {
-    chrome.webRequest.onBeforeRequest.removeListener(cb)
+    chrome.webRequest.onBeforeRequest.removeListener(listener)
   }
 }
 
 export const onBeforeSendHeaders = (
-  cb: (e: chrome.webRequest.WebRequestHeadersDetails) => void
+  cb: (e: chrome.webRequest.OnBeforeSendHeadersDetails) => void
 ) => {
   const chrome = chromeProvider()
   const currentTabId = chrome.devtools.inspectedWindow.tabId
+  const listener = (details: chrome.webRequest.OnBeforeSendHeadersDetails) => {
+    cb(details)
+    return undefined
+  }
 
   chrome.webRequest.onBeforeSendHeaders.addListener(
-    cb,
+    listener,
     { urls: ['<all_urls>'], tabId: currentTabId },
     ['requestHeaders']
   )
   return () => {
-    chrome.webRequest.onBeforeSendHeaders.removeListener(cb)
+    chrome.webRequest.onBeforeSendHeaders.removeListener(listener)
   }
 }
 

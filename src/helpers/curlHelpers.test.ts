@@ -1,18 +1,6 @@
 import { getNetworkCurl } from './curlHelpers'
 import { ICompleteNetworkRequest } from './networkHelpers'
 
-const mockWebRequest: chrome.webRequest.WebRequestBodyDetails = {
-  requestId: '123',
-  url: 'https://api.example.com/graphql',
-  method: 'GET',
-  frameId: 0,
-  parentFrameId: -1,
-  tabId: -1,
-  type: 'xmlhttprequest',
-  timeStamp: new Date().getTime(),
-  requestBody: null,
-}
-
 describe('getNetworkCurl', () => {
   const mockRequest = (overrides = {}): ICompleteNetworkRequest => ({
     id: '123',

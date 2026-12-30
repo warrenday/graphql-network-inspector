@@ -14,7 +14,7 @@ export interface IGraphqlRequestBody {
   extensions?: Record<string, unknown>
   id?: string
   native?: {
-    webRequest: chrome.webRequest.WebRequestBodyDetails
+    webRequest: chrome.webRequest.OnBeforeRequestDetails
   }
 }
 

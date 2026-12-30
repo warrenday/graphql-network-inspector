@@ -21,25 +21,6 @@ import { parse } from './safeJson'
 import { IIncrementalResponse, IIncrementalDataChunk } from '../types'
 
 /**
- * Get a value at a specific path in an object.
- *
- * @param obj - The object to traverse
- * @param path - Array of keys/indices representing the path (e.g., ['user', 'posts', 0])
- * @returns The value at the path, or undefined if not found
- *
- * @example
- * getValueAtPath({ user: { posts: [{ id: 1 }] } }, ['user', 'posts', 0, 'id']) // returns 1
- */
-function getValueAtPath(obj: any, path: (string | number)[]): any {
-  let current = obj
-  for (const key of path) {
-    if (current == null) return undefined
-    current = current[key]
-  }
-  return current
-}
-
-/**
  * Set a value at a specific path in an object, creating intermediate
  * objects/arrays as needed. Merges with existing value if present.
  *

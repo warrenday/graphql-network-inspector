@@ -37,7 +37,7 @@ export interface ICompleteNetworkRequest {
   }
   native: {
     networkRequest?: chrome.devtools.network.Request
-    webRequest?: chrome.webRequest.WebRequestBodyDetails
+    webRequest?: chrome.webRequest.OnBeforeRequestDetails
   }
 }
 
@@ -90,7 +90,7 @@ export const urlHasFileExtension = (url: string): boolean => {
 const isNetworkRequest = (
   details:
     | chrome.devtools.network.Request
-    | chrome.webRequest.WebRequestBodyDetails
+    | chrome.webRequest.OnBeforeRequestDetails
 ): details is chrome.devtools.network.Request => {
   return 'response' in details
 }
@@ -314,7 +314,7 @@ export const getRequestBodyFromUrl = (url: string): IGraphqlRequestBody => {
 }
 
 const getRequestBodyFromWebRequestBodyDetails = async (
-  details: chrome.webRequest.WebRequestBodyDetails | null,
+  details: chrome.webRequest.OnBeforeRequestDetails | null,
   headers: IHeader[]
 ): Promise<string | undefined> => {
   if (!details) return undefined
@@ -365,11 +365,11 @@ const getRequestBodyFromNetworkRequest = async (
 export const getRequestBody = async <
   T extends
     | chrome.devtools.network.Request
-    | chrome.webRequest.WebRequestBodyDetails
+    | chrome.webRequest.OnBeforeRequestDetails
     | undefined
 >(
   details: T,
-  ...headers: T extends chrome.webRequest.WebRequestBodyDetails
+  ...headers: T extends chrome.webRequest.OnBeforeRequestDetails
     ? [IHeader[]]
     : []
 ): Promise<string | undefined> => {
@@ -398,7 +398,7 @@ export const getRequestBody = async <
  */
 export const matchWebAndNetworkRequest = async (
   details: chrome.devtools.network.Request,
-  webRequest: chrome.webRequest.WebRequestBodyDetails | null,
+  webRequest: chrome.webRequest.OnBeforeRequestDetails | null,
   headers: IHeader[]
 ): Promise<boolean> => {
   try {

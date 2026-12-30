@@ -19,9 +19,6 @@ type DebuggerEventCallback = (
   method: string,
   params?: object
 ) => void
-const debuggerEventEmitter = new EventEmitter<{
-  debuggerEvent: [chrome.debugger.Debuggee, string, object | undefined]
-}>()
 const debuggerEventListeners: DebuggerEventCallback[] = []
 
 export const emitDebuggerEvent = (
@@ -61,13 +58,13 @@ const mockedChrome: DeepPartial<typeof chrome> = {
       themeName: 'dark',
     },
     network: {
-      getHAR: (cb) => {
+      getHAR: ((cb) => {
         cb({
           entries: mockRequests.map(
             (mockRequest) => mockRequest.networkRequest
           ),
         } as any)
-      },
+      }) as typeof chrome.devtools.network.getHAR,
       onRequestFinished: {
         addListener: (cb) => {
           eventEmitter.on('onRequestFinished', (event) => {
@@ -122,8 +119,8 @@ const mockedChrome: DeepPartial<typeof chrome> = {
   },
   storage: {
     local: {
-      get: ((keys, cb) => {
-        return cb({ ...mockStorage })
+      get: ((_keys: unknown, cb: (items: object) => void) => {
+        cb({ ...mockStorage })
       }) as typeof chrome.storage.local.get,
       set: async (items: Record<string, any>) => {
         mockStorage = { ...mockStorage, ...items }

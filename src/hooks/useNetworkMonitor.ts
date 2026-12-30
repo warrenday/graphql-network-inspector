@@ -174,7 +174,7 @@ export const useNetworkMonitor = (): [
   }, [])
 
   const handleBeforeRequest = useCallback(
-    (details: chrome.webRequest.WebRequestBodyDetails) => {
+    (details: chrome.webRequest.OnBeforeRequestDetails) => {
       if (details.method === 'GET' && urlHasFileExtension(details.url)) {
         return
       }
@@ -198,7 +198,7 @@ export const useNetworkMonitor = (): [
   )
 
   const handleBeforeSendHeaders = useCallback(
-    async (details: chrome.webRequest.WebRequestHeadersDetails) => {
+    async (details: chrome.webRequest.OnBeforeSendHeadersDetails) => {
       if (details.method === 'GET' && urlHasFileExtension(details.url)) {
         return
       }
@@ -378,7 +378,7 @@ export const useNetworkMonitor = (): [
                       },
                       native: {
                         networkRequest: details,
-                        webRequest: {} as chrome.webRequest.WebRequestBodyDetails,
+                        webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
                       },
                     })
                   } catch (error) {

@@ -1,6 +1,4 @@
-interface ISpinnerProps {}
-
-export const Spinner = (props: ISpinnerProps) => {
+export const Spinner = () => {
   return (
     <div className="flex justify-center items-center">
       <div

@@ -51,7 +51,7 @@ const createMockRequest = (
   },
   native: {
     networkRequest: {} as chrome.devtools.network.Request,
-    webRequest: {} as chrome.webRequest.WebRequestBodyDetails,
+    webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
   },
   ...overrides,
 })

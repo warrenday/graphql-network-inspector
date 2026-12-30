@@ -1,4 +1,4 @@
-import { getSearchResults, ISearchResult } from './searchService'
+import { getSearchResults } from './searchService'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
 
 const createMockRequest = (overrides: Partial<ICompleteNetworkRequest> = {}): ICompleteNetworkRequest => ({
@@ -33,7 +33,7 @@ const createMockRequest = (overrides: Partial<ICompleteNetworkRequest> = {}): IC
   },
   native: {
     networkRequest: {} as chrome.devtools.network.Request,
-    webRequest: {} as chrome.webRequest.WebRequestBodyDetails,
+    webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
   },
   ...overrides,
 })
