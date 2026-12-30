@@ -12,6 +12,7 @@ Uses Node 24 and pnpm. If `pnpm` is not on the PATH, use `corepack pnpm`.
 pnpm dev              # dev server with hot reload; load .output/chrome-mv3-dev as an unpacked extension
 pnpm check-types
 pnpm lint
+pnpm format           # CI fails on unformatted files
 pnpm test             # all unit tests, once
 pnpm test src/helpers/networkHelpers.test.ts   # single file
 pnpm test -t "parses a single SSE event"       # by test name
@@ -28,38 +29,43 @@ CI runs the checks, except `test:visual`, on every PR.
 
 ## Architecture
 
+### Folders
+
+- `app/` puts the panel together. `Main.tsx` connects capture to the screens.
+- `capture/` turns browser events into requests and subscriptions. No React outside its two `use…` hooks.
+- `graphql/` understands bodies, multipart, SSE, errors and incremental delivery.
+- `browser/` wraps the other extension APIs: storage, messages, theme.
+- `features/` has the screens: `network`, `search`, `toolbar`, `share`, `settings`.
+- `components/`, `hooks/` and `lib/` are for anything reusable.
+
 ### Chrome API access
 
-Always get `chrome` from `chromeProvider()` (`src/browser/chromeProvider.ts`), never the global. It throws when the page is not a devtools panel. The dev server and the tests install `test/fakeChrome.ts` first, so using a new Chrome API means adding it there too. In a normal browser tab, pressing `1` sends the fake requests again and `2` opens a subscription.
+Only `browser/`, `capture/platform/` and `entrypoints/` may use the extension APIs. Lint stops the global `chrome` anywhere else. Get it from `chromeProvider()` (`src/browser/chromeProvider.ts`), which throws when the page is not a devtools panel. The dev server and the tests install `test/fakeChrome.ts` first, so using a new Chrome API means adding it there too. In a normal browser tab, pressing `1` sends the fake requests again and `2` opens a subscription.
 
-### Two independent capture pipelines
+### Capture
 
-`src/containers/Main` runs both and passes their results to `NetworkPanel` and `SearchPanel`.
+`createCapturePlatform()` describes what the browser offers as plain data (`ICapturePlatform`). `requests` or `connections` is `null` where the browser has no such API, so check for that and never for a browser name. The two stores are built on it and know nothing about Chrome or React.
 
-**HTTP requests: `useNetworkMonitor`.** No single Chrome API gives everything, so each request is assembled from several events:
+**HTTP requests: `requestStore.ts`.** No single API gives everything, so each row is assembled from three events:
 
-1. `webRequest.onBeforeRequest` creates an incomplete entry (URL, method, raw body).
-2. `webRequest.onBeforeSendHeaders` supplies the headers, which are needed to decode compressed or multipart bodies. The body is parsed as GraphQL here.
-3. `devtools.network.onRequestFinished` supplies the status, timing and response body. Until it arrives the request shows as pending.
+1. `requests.onStarted` (`webRequest`) gives the URL, method and raw body.
+2. `requests.onHeaders` gives the headers, which are needed to decode compressed or multipart bodies. The body is parsed as GraphQL here, and the row appears as pending.
+3. `responses` (`devtools.network`) gives the status, timing and response body.
 
-There is no shared ID between the `webRequest` and `devtools.network` events, so `matchWebAndNetworkRequest` pairs them by method, URL and body. `native.networkRequest` being set means the devtools data has arrived.
+The first two share an ID, but the third has none, so it is paired by method, URL and operations text. A request that is not GraphQL is forgotten as soon as that is known, along with its body. Requests made before the panel opened come from `getHistory`.
 
-Non-GraphQL requests are not removed from state. They never get a complete `request`, and `isRequestComplete` filters them out of the hook's return value. Requests made before the panel opened are loaded through `getHAR`.
+**Subscriptions: `subscriptionStore.ts`.** Uses `chrome.debugger` for WebSocket and `EventSource` messages. It only attaches when the subscription operation filter is on, because the browser then shows a debugging banner. That filter is off by default.
 
-The event handlers are async, so they read current state through the getter from `useLatestState` rather than from the closure.
-
-**Subscriptions: `useGraphqlSubscriptions`.** Attaches `chrome.debugger` to the tab and listens to DevTools Protocol `Network.*` events, with separate WebSocket and SSE listeners writing to one shared connection map. It only attaches when the subscription operation filter is on. That filter is off by default.
-
-SSE therefore appears in both pipelines: `useSSEListener` handles live `EventSource` messages, while `parseSSEResponse` in `networkHelpers.ts` handles finished `text/event-stream` responses to ordinary HTTP requests.
+SSE therefore appears in both: `connections` for live `EventSource` messages, and `graphql/sse.ts` for finished `text/event-stream` responses to ordinary requests.
 
 ### Batching and incremental responses
 
 - `request.body` is always an array, to support query batching. `request.primaryOperation` is the first operation.
-- For `@defer`/`@stream` (multipart/mixed) and SSE responses, `response.chunks` holds every part and `response.body` holds only the first. Merging lives in `incrementalResponseHelpers.ts`.
+- `response.body` is always the full text as received. For `@defer`/`@stream` and SSE, `response.stream` holds the separate parts, and `getResponseData()` returns the merged result.
 
 ### Settings
 
-User settings and operation filters persist to `chrome.storage.local` through `userSettingsService` and `operationFiltersService`.
+`useStoredSetting` keeps an object in `chrome.storage.local`. User settings and operation filters both use it.
 
 ### Share / export
 
@@ -88,6 +94,7 @@ A test fails on any unexpected `console.error` or `console.warn`, and on listene
 ## Conventions
 
 - `@/` is an alias for `src/`. WXT sets it for builds; `tsconfig.json` and `vitest.config.mts` repeat it.
-- Prettier: no semicolons, single quotes, ES5 trailing commas. Many older files still use double quotes.
+- Import with `./` inside a folder and `@/` across folders. Lint rejects `../`.
+- Named exports, and interfaces start with `I`.
 - UI changes must work in both dark and light mode (Tailwind `dark:` classes, see `useTheme.ts`). The PR template asks for a screenshot of each.
 - Join class names with `cn()` (`src/helpers/cn.ts`), with classes from props last. Tailwind is configured in `src/index.css`, where `gray` is Tailwind's neutral and `yellow` its amber.

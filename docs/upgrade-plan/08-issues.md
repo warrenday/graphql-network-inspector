@@ -55,6 +55,7 @@ Rule: no workarounds for temporary Chrome bugs. A bug that started with a Chrome
 
 ### 4. #200: crash "Cannot read properties of undefined (reading 'length')"
 - **Seen:** open a Rails ActionCable subscription message with "full message" turned off. It does not crash with the default setting.
+- **Fixed in phase 6** (6.7). Close once released.
 - **Cause:** `MessageView` stringifies `message.data.payload`. Rails messages have no `payload`, so `CodeView` receives `undefined`.
 - **Fix:** give every message format one normalised shape, and show the whole message when there is no payload.
 
@@ -110,30 +111,31 @@ Nothing is closed until Warren approves it.
 
 ## Extra bugs found
 
-Not reported on GitHub. C numbers refer to section 2 of [research/code.md](research/code.md). Fix these after the reported bugs.
+Not reported on GitHub. Ticked ones were fixed by phase 6, apart from the first `getRequestBody` one, fixed in phase 5. C numbers refer to section 2 of [research/code.md](research/code.md). Fix these after the reported bugs.
 
 ### Requests
 - [ ] Failed requests (blocked, offline, connection refused) stay pending forever. Show them as failed
-- [ ] `getRequestBody` returns a promise without `await`, so its `catch` misses async errors
+- [x] `getRequestBody` returns a promise without `await`, so its `catch` misses async errors
 - [ ] Requests already loaded can wipe out ones captured meanwhile (C4)
 - [ ] A 307 redirect gives two rows with one ID and never shows the final response (C7)
-- [ ] GET requests with a dot in the path, such as `/v1.0/graphql`, are skipped (C13)
-- [ ] Errors in batched responses are not flagged (C12)
-- [ ] With several operations in one document, the wrong type can be shown (C23)
-- [ ] Characters split across upload chunks are corrupted (C31)
-- [ ] Non-English text in base64 responses is garbled (C32). Seen in a unit test only; check whether browsers send these
+- [x] GET requests with a dot in the path, such as `/v1.0/graphql`, are skipped (C13)
+- [x] Errors in batched responses are not flagged (C12)
+- [x] With several operations in one document, the wrong type can be shown (C23)
+- [x] Characters split across upload chunks are corrupted (C31)
+- [x] Non-English text in base64 responses is garbled (C32). Seen in a unit test only; check whether browsers send these
 
 ### Copy and Export
 - [ ] Copied cURL commands break when the query or a header contains `'`, and on binary or multipart bodies (C14)
-- [ ] Export does nothing for responses that are not JSON (C27), and the share page script assumes a response exists (C33)
+- [x] Export does nothing for responses that are not JSON (C27)
+- [ ] The share page script assumes a response exists (C33)
 
 ### Subscriptions
-- [ ] Clear permanently stops messages from an open WebSocket (C8)
-- [ ] Some valid frames throw an error (C15)
-- [ ] Page navigation clears subscriptions even with Preserve Log on (C17)
-- [ ] Changing the URL filter does nothing until the next message (C18)
-- [ ] Two inspected tabs may mix their messages (C19). From reading only; reproduce first
-- [ ] Closed connections vanish at an unrelated later moment (C30)
+- [x] Clear permanently stops messages from an open WebSocket (C8)
+- [x] Some valid frames throw an error (C15)
+- [x] Page navigation clears subscriptions even with Preserve Log on (C17)
+- [x] Changing the URL filter does nothing until the next message (C18)
+- [x] Two inspected tabs may mix their messages (C19). From reading only; reproduce first
+- [x] Closed connections vanish at an unrelated later moment (C30)
 - [ ] SSE events are merged into each other, so lists repeat items (C21)
 
 ### Fixed in earlier phases
@@ -141,13 +143,14 @@ Not reported on GitHub. C numbers refer to section 2 of [research/code.md](resea
 |---|---|
 | C1 memory | 3.9 |
 | C3 lost requests on newer React | 1.1 |
-| C5, C6 Raw tab crash and blank | 7.8 |
+| C5, C6 Raw tab crash and blank | 6.5 |
 | C9 errors logged for ordinary requests | 6.2 |
 | C10 status colours | 7.5 |
 | C11 message times | 7.6 |
 | C22 only the first streamed part is kept | 6.5 |
 | C24 blank panel after Tracing | 7.7 |
 | C25, C26 lost settings | 6.6 |
-| C28, C29 stuck or stolen keys | 7.18 |
+| C28 stolen keys | 7.18 |
+| C29 stuck find shortcut | 6.8 |
 
 C2, C16 and C20 are the reported issues #197, #200 and #168.

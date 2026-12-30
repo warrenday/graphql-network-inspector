@@ -83,6 +83,7 @@ You can also work on the panel in a normal tab with mock requests. Run `pnpm dev
 ```bash
 pnpm check-types
 pnpm lint
+pnpm format
 pnpm test
 
 pnpm build
@@ -114,17 +115,15 @@ The mock server includes a transport toggle button allowing you to test both Web
 
 ## Architecture Overview
 
-The extension is built with React and follows a hooks-based architecture:
+Everything is in `src/`:
 
-- **`src/entrypoints/`** - What the browser loads: the panel, devtools page, background script and share page script
-- **`src/hooks/`** - Custom React hooks for core functionality
-  - `useNetworkMonitor` - Monitors HTTP/HTTPS GraphQL requests
-  - `useGraphqlSubscriptions` - Monitors WebSocket and SSE subscriptions
-  - `useHighlight` - Syntax highlighting with Web Worker support
-- **`src/containers/`** - Main UI components (NetworkPanel, Toolbar, etc.)
-- **`src/components/`** - Reusable UI components
-- **`src/helpers/`** - Utility functions for parsing and formatting
-- **`src/services/`** - Chrome API wrappers and services
+- **`entrypoints/`** - What the browser loads: the panel, devtools page, background script and share page script
+- **`app/`** - Puts the panel together
+- **`capture/`** - Collects requests and subscriptions from the browser. Only `capture/platform/` knows about browser APIs
+- **`graphql/`** - Parses requests, responses, streams and errors
+- **`features/`** - The screens: network, search, toolbar, sharing and settings
+- **`browser/`** - Storage, messages and theme
+- **`components/`**, **`hooks/`**, **`lib/`** - Reusable pieces
 
 ## Contribute
 
