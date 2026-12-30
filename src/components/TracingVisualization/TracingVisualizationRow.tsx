@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { useMemo, CSSProperties } from "react"
 import { nsToMs } from "@/helpers/nsToMs"
 import { useBoundingRect } from "@/hooks/useBoundingRect"
@@ -71,7 +72,7 @@ export const TracingVisualizationRow = (
       )}
 
       <div
-        className={`inline-block ${backgroundColorCss}`}
+        className={cn('inline-block', backgroundColorCss)}
         style={{ width: widthPercentageCss }}
       >
         <div className="flex justify-between">

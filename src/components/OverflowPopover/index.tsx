@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import React, { useEffect, useRef, useState } from "react"
 import { Button } from "../Button"
 import { ChevronIcon } from "../Icons/ChevronIcon"
@@ -67,7 +68,7 @@ export const OverflowPopover = (props: IOverflowPopoverProps) => {
   const isAnyItemOffScreen = itemsOnScreen.some((isOnScreen) => !isOnScreen)
 
   return (
-    <div ref={containerRef} className={`flex items-center ${className}`}>
+    <div ref={containerRef} className={cn('flex items-center', className)}>
       {items.map((item, index) => {
         const isOnScreen = itemsOnScreen[index] ?? true
 

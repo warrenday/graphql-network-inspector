@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { Button } from '@/components/Button'
 import { OperationType } from '@/helpers/graphqlHelpers'
 import { Bar } from '../../../components/Bar'
@@ -10,7 +11,7 @@ interface IPillProps {
 
 const Pill = (props: IPillProps) => {
   const { className } = props
-  return <div className={`h-3 w-3 rounded-full ${className}`} />
+  return <div className={cn('h-3 w-3 rounded-full', className)} />
 }
 
 interface IQuickFilterButtonProps {

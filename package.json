@@ -21,7 +21,6 @@
     "@headlessui/react": "2.2.10",
     "@microlink/react-json-view": "1.31.67",
     "@tanstack/react-virtual": "3.15.5",
-    "classnames": "2.5.1",
     "copy-to-clipboard": "4.0.2",
     "eventemitter3": "5.0.4",
     "graphql": "16.16.0",

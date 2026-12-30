@@ -194,9 +194,6 @@ importers:
       '@tanstack/react-virtual':
         specifier: 3.15.5
         version: 3.15.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
-      classnames:
-        specifier: 2.5.1
-        version: 2.5.1
       copy-to-clipboard:
         specifier: 4.0.2
         version: 4.0.2
@@ -1082,9 +1079,6 @@ packages:
 
   citty@0.2.2:
     resolution: {integrity: sha512-+6vJA3L98yv+IdfKGZHBNiGW5KHn22e/JwID0Strsz8h4S/csAu/OuICwxrg44k5MRiZHWIo8XXuJgQTriRP4w==}
-
-  classnames@2.5.1:
-    resolution: {integrity: sha512-saHYOzhIQs6wy2sVxTM6bUDsQO4F50V9RQ22qBpEdCW+I+/Wmke2HOl6lS6dTpdxVhb88/I6+Hs+438c3lfUow==}
 
   cliui@8.0.1:
     resolution: {integrity: sha512-BSeNnyus75C4//NQ9gQt1/csTXyo/8Sb+afLAkzAptFuMsod9HFokGNudZpi/oQV73hnVK+sR+5PVRMd+Dr7YQ==}
@@ -3256,8 +3250,6 @@ snapshots:
       zod: 4.6.7
 
   citty@0.2.2: {}
-
-  classnames@2.5.1: {}
 
   cliui@8.0.1:
     dependencies:

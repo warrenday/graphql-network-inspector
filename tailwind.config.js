@@ -4,11 +4,6 @@ module.exports = {
   content: ["./src/**/*.{ts,tsx,html}", "!./src/**/*.test.{ts,tsx}"],
   darkMode: "class", // or 'media' or 'class'
   theme: {
-    extend: {
-      fontSize: {
-        xxs: "10px",
-      },
-    },
     colors: {
       transparent: "transparent",
       current: "currentColor",
@@ -21,12 +16,6 @@ module.exports = {
       blue: colors.blue,
       green: colors.green,
       purple: colors.purple,
-    },
-  },
-  variants: {
-    extend: {
-      borderWidth: ["last"],
-      backgroundColor: ["odd", "even"],
     },
   },
   plugins: [require("@tailwindcss/forms")],

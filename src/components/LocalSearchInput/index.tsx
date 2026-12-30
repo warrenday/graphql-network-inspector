@@ -66,7 +66,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         placeholder="Find in response"
-        className="text-sm px-2 py-0.5 w-48 flex-1"
+        className="w-48 flex-1"
         testId="local-search-input"
         type="search"
         autoFocus

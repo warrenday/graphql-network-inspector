@@ -4,60 +4,58 @@
 @tailwind components;
 @tailwind utilities;
 
-[data-color-scheme="dark"] {
-  color-scheme: dark;
+@layer base {
+  [data-color-scheme="dark"] {
+    color-scheme: dark;
+  }
+
+  [data-color-scheme="light"] {
+    color-scheme: light;
+  }
+
+  html {
+    font-size: 10px;
+  }
+
+  body {
+    margin: 0;
+    font-size: 1.2rem;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
+      "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code {
+    font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
+      monospace;
+  }
+
+  h2 {
+    font-size: 1.2rem;
+  }
+
+  input {
+    font-size: 1.2rem !important;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* Scroll */
+
+  .scroll {
+    -ms-overflow-style: none;
+    overflow: -moz-scrollbars-none;
+  }
+  .scroll::-webkit-scrollbar {
+    width: 0 !important;
+  }
 }
 
-[data-color-scheme="light"] {
-  color-scheme: light;
-}
-
-html {
-  font-size: 10px;
-}
-
-body {
-  margin: 0;
-  font-size: 1.2rem;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Roboto", "Oxygen",
-    "Ubuntu", "Cantarell", "Fira Sans", "Droid Sans", "Helvetica Neue",
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-code {
-  font-family: source-code-pro, Menlo, Monaco, Consolas, "Courier New",
-    monospace;
-}
-
-h1 {
-  font-size: 1.6rem;
-}
-
-h2 {
-  font-size: 1.2rem;
-}
-
-input {
-  font-size: 1.2rem !important;
-}
-
-button {
-  cursor: pointer;
-}
-
-/* Scroll */
-
-.scroll {
-  -ms-overflow-style: none;
-  overflow: -moz-scrollbars-none;
-}
-.scroll::-webkit-scrollbar {
-  width: 0 !important;
-}
-
-/* JSON Viewer */
+/* JSON viewer. Outside the layers so nothing overrides it. */
 
 .react-json-view {
   background: none !important;

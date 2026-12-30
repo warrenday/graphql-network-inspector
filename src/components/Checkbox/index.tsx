@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 interface ICheckboxProps {
   id?: string
   label: string
@@ -17,7 +18,7 @@ export const Checkbox = (props: ICheckboxProps) => {
   return (
     <label
       htmlFor={id}
-      className={`flex items-center whitespace-nowrap cursor-pointer ${className}`}
+      className={cn('flex items-center whitespace-nowrap cursor-pointer', className)}
       data-testid={testId}
     >
       <input
@@ -26,7 +27,7 @@ export const Checkbox = (props: ICheckboxProps) => {
         checked={checked}
         onChange={toggleChecked}
         onKeyPress={(e) => e.key === "Enter" && toggleChecked()}
-        className="form-checkbox dark:bg-gray-900 rounded-md w-5 h-5"
+        className="dark:bg-gray-900 rounded-md w-5 h-5"
       />
       <span className="pl-3 text-gray-500 dark:text-gray-400 font-bold">
         {label}

@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { ReactNode } from "react"
 import { useMaintainScrollBottom } from "../../hooks/useMaintainScrollBottom"
 
@@ -95,7 +96,7 @@ export const Table = <T extends IBaseRowData>(props: ITableProps<T>) => {
             return (
               <tr
                 key={row.id}
-                className={`${getRowColor(isSelected)} cursor-pointer`}
+                className={cn('cursor-pointer', getRowColor(isSelected))}
                 aria-selected={isSelected}
                 style={{ scrollMargin: "31px" }}
                 onClick={() => onRowClick?.(row.id, row)}

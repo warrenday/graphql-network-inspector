@@ -4,7 +4,7 @@ export const Panels = (props: PropsWithChildren) => {
   const { children } = props
 
   return (
-    <div className="h-full flex flex-col divide-y divide-solid dark:divide-gray-600">
+    <div className="h-full flex flex-col divide-y divide-solid divide-gray-200 dark:divide-gray-600">
       {children}
     </div>
   )

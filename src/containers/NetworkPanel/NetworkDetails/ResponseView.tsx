@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { useMemo, useState } from "react"
 import * as safeJson from "../../../helpers/safeJson"
 import { JsonView } from "@/components/CodeView"
@@ -13,6 +14,14 @@ interface IResponseViewProps {
   chunks?: IResponseChunk[]
   isStreaming?: boolean
 }
+
+const getToggleStyle = (isActive: boolean) =>
+  cn(
+    'py-1.5 px-2.5 font-semibold rounded-md',
+    isActive
+      ? 'bg-blue-500 text-white'
+      : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-white'
+  )
 
 export const ResponseView = (props: IResponseViewProps) => {
   const { response, collapsed, onShare, chunks, isStreaming } = props
@@ -59,21 +68,13 @@ export const ResponseView = (props: IResponseViewProps) => {
           <>
             <button
               onClick={() => setViewMode('merged')}
-              className={`py-1.5 px-2.5 text-md font-semibold rounded-md ${
-                viewMode === 'merged'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-white'
-              }`}
+              className={getToggleStyle(viewMode === 'merged')}
             >
               Merged
             </button>
             <button
               onClick={() => setViewMode('timeline')}
-              className={`py-1.5 px-2.5 text-md font-semibold rounded-md ${
-                viewMode === 'timeline'
-                  ? 'bg-blue-500 text-white'
-                  : 'bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-white'
-              }`}
+              className={getToggleStyle(viewMode === 'timeline')}
             >
               Timeline ({chunks?.length || 0} chunks)
             </button>
