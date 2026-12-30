@@ -1,7 +1,7 @@
 import { render, fireEvent, within, waitFor } from '@testing-library/react'
 import { App } from './index'
 
-jest.mock('@/hooks/useHighlight', () => ({
+vi.mock('@/hooks/useHighlight', () => ({
   useHighlight: () => ({
     markup: '<div>hi</div>',
     loading: false,

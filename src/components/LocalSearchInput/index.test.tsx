@@ -4,16 +4,16 @@ import { LocalSearchInput } from './index'
 describe('LocalSearchInput', () => {
   const mockProps = {
     searchQuery: '',
-    onSearchChange: jest.fn(),
+    onSearchChange: vi.fn(),
     matchCount: 0,
     currentIndex: 0,
-    onNext: jest.fn(),
-    onPrevious: jest.fn(),
-    onClose: jest.fn(),
+    onNext: vi.fn(),
+    onPrevious: vi.fn(),
+    onClose: vi.fn(),
   }
 
   beforeEach(() => {
-    jest.clearAllMocks()
+    vi.clearAllMocks()
   })
 
   it('should render the search input', () => {

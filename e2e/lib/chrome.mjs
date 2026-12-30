@@ -13,7 +13,9 @@ import puppeteer from 'puppeteer-core'
 // Pinned so a new Chrome release can never fail unrelated work.
 const CHROME_VERSION = '159.0.8154.112'
 
-export const BUILD_DIR = fileURLToPath(new URL('../../build', import.meta.url))
+export const BUILD_DIR = fileURLToPath(
+  new URL('../../.output/chrome-mv3', import.meta.url)
+)
 
 /** Download Chrome for Testing once, into the shared puppeteer cache */
 const getChromePath = async () => {
@@ -31,9 +33,13 @@ const getChromePath = async () => {
   return executablePath
 }
 
-export const launchChrome = async ({ withExtension = false } = {}) => {
+export const launchChrome = async ({
+  withExtension = false,
+  args = [],
+  ...options
+} = {}) => {
   if (!fs.existsSync(path.join(BUILD_DIR, 'manifest.json'))) {
-    throw new Error('No build found. Run "yarn build" first.')
+    throw new Error('No build found. Run "pnpm build" first.')
   }
 
   return puppeteer.launch({
@@ -41,6 +47,9 @@ export const launchChrome = async ({ withExtension = false } = {}) => {
     headless: true,
     enableExtensions: withExtension ? [BUILD_DIR] : false,
     pipe: withExtension,
+    // GitHub's Linux machines do not allow the Chrome sandbox
+    args: process.env.CI ? [...args, '--no-sandbox'] : args,
+    ...options,
   })
 }
 
@@ -74,7 +83,7 @@ export const openPanel = async (page) => {
     })
     if (isShown) {
       const panel = await devtools.waitForFrame((frame) =>
-        /^chrome-extension:.*index\.html/.test(frame.url())
+        /^chrome-extension:.*panel\.html/.test(frame.url())
       )
       await panel.waitForSelector('[data-testid="toolbar"]')
       // The panel replaces its rows when its first history load returns, so

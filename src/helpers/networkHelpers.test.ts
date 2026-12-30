@@ -6,12 +6,17 @@ import {
   getRequestBodyFromUrl,
   matchWebAndNetworkRequest,
   urlHasFileExtension,
+  getMultipartMixedBoundary,
+  isMultipartMixedResponse,
+  isSSEResponse,
+  parseMultipartMixedResponse,
+  parseSSEResponse,
 } from './networkHelpers'
 import dedent from 'dedent'
 
 // Unable to test actual gzip decompression as the DecompressionStream is not available in JSDOM
 // and the Response object from fetch is missing parts of the steam API
-jest.mock('../helpers/gzip', () => ({
+vi.mock('../helpers/gzip', () => ({
   __esModule: true,
   decompress: (val: chrome.webRequest.UploadData[]) => {
     return new Promise((resolve) => {
@@ -172,7 +177,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       url: 'http://example.com',
       method: 'POST',
       requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body) }],
+        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
       },
     }
     const webRequestHeaders: IHeader[] = []
@@ -204,7 +209,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       url: 'http://example1.com',
       method: 'POST',
       requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body) }],
+        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
       },
     }
     const webRequestHeaders: IHeader[] = []
@@ -236,7 +241,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       url: 'http://example1.com?query=query%20%7B%20user%20%7D',
       method: 'GET',
       requestBody: {
-        raw: [{ bytes: new TextEncoder().encode(body) }],
+        raw: [{ bytes: new TextEncoder().encode(body).buffer }],
       },
     }
     const webRequestHeaders: IHeader[] = []
@@ -270,7 +275,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
               JSON.stringify({
                 query: 'query { user }',
               })
-            ),
+            ).buffer,
           },
         ],
       },
@@ -329,7 +334,7 @@ describe('networkHelpers.getRequestBody', () => {
           {
             bytes: new TextEncoder().encode(
               '------WebKitFormBoundaryfEJbArX25kAvAsQX\r\nContent-Disposition: form-data; name="operations"\r\n\r\n{"operationName":"singleUpload","variables":{"file":null},"query":"mutation singleUpload($file: Upload!) {\\n  singleUpload(file: $file) {\\n    id\\n    __typename\\n  }\\n}"}\r\n------WebKitFormBoundaryfEJbArX25kAvAsQX\r\nContent-Disposition: form-data; name="map"\r\n\r\n{"1":["variables.file"]}\r\n------WebKitFormBoundaryfEJbArX25kAvAsQX\r\nContent-Disposition: form-data; name="1"; filename="test.txt"\r\nContent-Type: text/plain\r\n\r\ntest\r\n------WebKitFormBoundaryfEJbArX25kAvAsQX--\r\n'
-            ),
+            ).buffer,
           },
         ],
       },
@@ -370,7 +375,7 @@ describe('networkHelpers.getRequestBody', () => {
               JSON.stringify({
                 query: 'query { user }',
               })
-            ),
+            ).buffer,
           },
         ],
       },
@@ -421,7 +426,6 @@ describe('networkHelpers.urlHasFileExtension', () => {
 
 describe('networkHelpers.parseMultipartMixedResponse', () => {
   it('parses a multipart/mixed response with multiple chunks', () => {
-    const { parseMultipartMixedResponse } = require('./networkHelpers')
     const boundary = '-'
     const multipartBody = dedent`
       ---
@@ -463,7 +467,6 @@ describe('networkHelpers.parseMultipartMixedResponse', () => {
   })
 
   it('handles different line endings (CRLF)', () => {
-    const { parseMultipartMixedResponse } = require('./networkHelpers')
     const boundary = '-'
     const multipartBody =
       '---\r\nContent-Type: application/json\r\n\r\n{"data":{"test":"value"}}\r\n-----\r\n'
@@ -477,7 +480,6 @@ describe('networkHelpers.parseMultipartMixedResponse', () => {
   })
 
   it('skips empty parts', () => {
-    const { parseMultipartMixedResponse } = require('./networkHelpers')
     const boundary = '-'
     const multipartBody = dedent`
       ---
@@ -505,7 +507,6 @@ describe('networkHelpers.parseMultipartMixedResponse', () => {
   })
 
   it('returns empty array for invalid multipart body', () => {
-    const { parseMultipartMixedResponse } = require('./networkHelpers')
     const boundary = '-'
     const multipartBody = 'not a multipart response'
 
@@ -517,7 +518,6 @@ describe('networkHelpers.parseMultipartMixedResponse', () => {
 
 describe('networkHelpers.isMultipartMixedResponse', () => {
   it('returns true for multipart/mixed content-type', () => {
-    const { isMultipartMixedResponse } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -529,7 +529,6 @@ describe('networkHelpers.isMultipartMixedResponse', () => {
   })
 
   it('returns false for non-multipart content-type', () => {
-    const { isMultipartMixedResponse } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -541,7 +540,6 @@ describe('networkHelpers.isMultipartMixedResponse', () => {
   })
 
   it('returns false when no content-type header', () => {
-    const { isMultipartMixedResponse } = require('./networkHelpers')
     const headers: IHeader[] = []
 
     expect(isMultipartMixedResponse(headers)).toBe(false)
@@ -550,7 +548,6 @@ describe('networkHelpers.isMultipartMixedResponse', () => {
 
 describe('networkHelpers.getMultipartMixedBoundary', () => {
   it('extracts boundary from content-type header', () => {
-    const { getMultipartMixedBoundary } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -562,7 +559,6 @@ describe('networkHelpers.getMultipartMixedBoundary', () => {
   })
 
   it('extracts boundary with quotes', () => {
-    const { getMultipartMixedBoundary } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -574,7 +570,6 @@ describe('networkHelpers.getMultipartMixedBoundary', () => {
   })
 
   it('returns undefined for non-multipart content-type', () => {
-    const { getMultipartMixedBoundary } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -588,7 +583,6 @@ describe('networkHelpers.getMultipartMixedBoundary', () => {
 
 describe('networkHelpers.isSSEResponse', () => {
   it('returns true for text/event-stream content-type', () => {
-    const { isSSEResponse } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -600,7 +594,6 @@ describe('networkHelpers.isSSEResponse', () => {
   })
 
   it('returns true for text/event-stream with charset', () => {
-    const { isSSEResponse } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'Content-Type',
@@ -612,7 +605,6 @@ describe('networkHelpers.isSSEResponse', () => {
   })
 
   it('returns false for non-SSE content-type', () => {
-    const { isSSEResponse } = require('./networkHelpers')
     const headers: IHeader[] = [
       {
         name: 'content-type',
@@ -624,7 +616,6 @@ describe('networkHelpers.isSSEResponse', () => {
   })
 
   it('returns false when no content-type header', () => {
-    const { isSSEResponse } = require('./networkHelpers')
     const headers: IHeader[] = []
 
     expect(isSSEResponse(headers)).toBe(false)
@@ -633,7 +624,6 @@ describe('networkHelpers.isSSEResponse', () => {
 
 describe('networkHelpers.parseSSEResponse', () => {
   it('parses a single SSE event', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: next
       data: {"data":{"user":{"id":"1"}}}`
 
@@ -645,7 +635,6 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('parses multiple SSE events', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: next
       data: {"data":{"user":{"id":"1"}}}
 
@@ -662,7 +651,6 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('handles multi-line data payload (SSE continuation)', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: next
       data: {"data":{"items":[
       data: {"id":"1"}]}}`
@@ -674,14 +662,12 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('returns empty array for empty body', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
 
     expect(parseSSEResponse('')).toHaveLength(0)
     expect(parseSSEResponse('   ')).toHaveLength(0)
   })
 
   it('ignores events without data lines', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: ping
       event: next
       data: {"data":{"ok":true}}`
@@ -693,7 +679,6 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('handles CRLF line endings', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: next\r\ndata: {"data":{"test":1}}\r\n\r\nevent: next\r\ndata: {"data":{"test":2}}`
 
     const chunks = parseSSEResponse(sseBody)
@@ -704,7 +689,6 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('skips event: complete per GraphQL over SSE protocol', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `event: next
       data: {"data":{"user":{"id":"1"}}}
 
@@ -722,7 +706,6 @@ describe('networkHelpers.parseSSEResponse', () => {
   })
 
   it('parses events without event line (default message type)', () => {
-    const { parseSSEResponse } = require('./networkHelpers')
     const sseBody = `data: {"data":{"direct":true}}`
 
     const chunks = parseSSEResponse(sseBody)

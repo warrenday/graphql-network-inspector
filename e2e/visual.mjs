@@ -2,8 +2,8 @@
  * Screenshots the built panel in every main state, in dark and light at three
  * widths, and compares them with a saved baseline.
  *
- *   yarn build && yarn test:visual --save   save the baseline
- *   yarn build && yarn test:visual          compare against it
+ *   pnpm build && pnpm test:visual --save   save the baseline
+ *   pnpm build && pnpm test:visual          compare against it
  *
  * Images are git-ignored: text renders differently on each machine.
  */
@@ -36,7 +36,7 @@ const testId = (id) => `[data-testid="${id}"]`
 
 const server = http.createServer((request, response) => {
   const { pathname } = new URL(request.url, 'http://localhost')
-  const file = path.join(BUILD_DIR, pathname === '/' ? 'index.html' : pathname)
+  const file = path.join(BUILD_DIR, pathname === '/' ? 'panel.html' : pathname)
   if (!file.startsWith(BUILD_DIR) || !fs.existsSync(file)) {
     response.writeHead(404).end()
     return
@@ -255,7 +255,7 @@ const compareWithBaseline = async (browser) => {
 const isSaving = process.argv.includes('--save')
 if (!isSaving && !fs.existsSync(BASELINE_DIR)) {
   throw new Error(
-    'No baseline yet. Run "yarn test:visual --save" on the version to compare with.'
+    'No baseline yet. Run "pnpm test:visual --save" on the version to compare with.'
   )
 }
 

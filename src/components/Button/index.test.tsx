@@ -10,7 +10,7 @@ describe("Button", () => {
   })
 
   it("fires an event when clicked", () => {
-    const onClickFn = jest.fn()
+    const onClickFn = vi.fn()
 
     const { getByTestId } = render(
       <Button testId={testId} onClick={onClickFn} />

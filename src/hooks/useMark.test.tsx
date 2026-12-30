@@ -40,7 +40,7 @@ describe("useMark", () => {
 
   it("should call done callback when mark finished", () => {
     const search = "Brown Fox"
-    const done = jest.fn()
+    const done = vi.fn()
 
     render(<TestComponent search={search} done={done} />)
 

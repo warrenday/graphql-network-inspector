@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { ResponseRawView } from './ResponseRawView'
 import * as safeJson from '@/helpers/safeJson'
 
-jest.mock('@/hooks/useHighlight', () => ({
+vi.mock('@/hooks/useHighlight', () => ({
   // Pass the code through so tests can check what is displayed
   useHighlight: (_language: string, code: string) => ({
     markup: code,
@@ -40,7 +40,7 @@ describe('ResponseRawView', () => {
   })
 
   it('should render share button when onShare is provided', () => {
-    const onShare = jest.fn()
+    const onShare = vi.fn()
     render(<ResponseRawView response={mockResponse} onShare={onShare} />)
 
     const shareButton = screen.getByText(/export \/ share/i)

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
 import http from 'node:http'
+import https from 'node:https'
 import { after, before, beforeEach, afterEach, test } from 'node:test'
 import { launchChrome, openPanel } from './lib/chrome.mjs'
 
@@ -31,6 +33,25 @@ const server = http.createServer((request, response) => {
   })
 })
 
+// Stands in for graphdev.app, so the share test never leaves this machine
+const createShareServer = () => {
+  const pem = execFileSync(
+    'openssl',
+    'req -x509 -newkey rsa:2048 -nodes -days 1 -subj /CN=localhost -keyout - -out -'.split(
+      ' '
+    ),
+    { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+  return https.createServer({ key: pem, cert: pem }, (_request, response) => {
+    response.setHeader('content-type', 'text/html')
+    response.end('<title>Fake graphdev</title><body></body>')
+  })
+}
+
+const listen = (instance) =>
+  new Promise((resolve) => instance.listen(0, '127.0.0.1', resolve))
+
+let shareServer
 let browser
 let page
 let panel
@@ -101,13 +122,23 @@ const waitForText = (text) =>
   )
 
 before(async () => {
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-  browser = await launchChrome({ withExtension: true })
+  shareServer = createShareServer()
+  await Promise.all([listen(server), listen(shareServer)])
+  browser = await launchChrome({
+    withExtension: true,
+    acceptInsecureCerts: true,
+    args: [
+      `--host-resolver-rules=MAP www.graphdev.app 127.0.0.1:${
+        shareServer.address().port
+      }`,
+    ],
+  })
 })
 
 after(async () => {
   await browser?.close()
   server.close()
+  shareServer?.close()
 })
 
 beforeEach(async () => {
@@ -151,4 +182,25 @@ test('clears on reload unless preserve log is on', async () => {
   await reload()
   await sendQuery('AfterReload')
   await waitForRows(['QKeepMe 200', 'QAfterReload 200'])
+})
+
+test('shares a request with graphdev.app', async () => {
+  await sendQuery('ShareMe')
+  await waitForRows(['QShareMe 200'])
+  await click(testId('column-operation'))
+  await click(testId('tab-button-response-raw'))
+
+  const [target] = await Promise.all([
+    browser.waitForTarget((candidate) =>
+      candidate.url().startsWith('https://www.graphdev.app/draft?sessionId=')
+    ),
+    click('::-p-text(Export / Share)'),
+  ])
+  const sharePage = await target.page()
+  const payload = await sharePage.waitForSelector('#graphDev__draftPayload')
+  const shared = JSON.parse(await payload.evaluate((e) => e.textContent))
+
+  assert.equal(shared.request.body[0].operationName, 'ShareMe')
+  assert.equal(shared.response.body.data.reply, 'Hello ShareMe')
+  await sharePage.close()
 })

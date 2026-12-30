@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { fireEvent, within, waitFor } from '@testing-library/react'
 import { render } from '../../test-utils'
 import { Main } from './index'
@@ -5,21 +6,21 @@ import { chromeProvider } from '../../services/chromeProvider'
 import { mockChrome } from '../../mocks/mock-chrome'
 import { act } from 'react-dom/test-utils'
 
-jest.mock('../../services/chromeProvider')
+vi.mock('../../services/chromeProvider')
 
-jest.mock('@/hooks/useHighlight', () => ({
+vi.mock('@/hooks/useHighlight', () => ({
   useHighlight: () => ({
     markup: '<div>hi</div>',
     loading: false,
   }),
 }))
 
-jest.mock('@/services/userSettingsService', () => ({
-  getUserSettings: jest.fn(),
-  setUserSettings: jest.fn(),
+vi.mock('@/services/userSettingsService', () => ({
+  getUserSettings: vi.fn(),
+  setUserSettings: vi.fn(),
 }))
 
-jest.mock('@/services/operationFiltersService', () => ({
+vi.mock('@/services/operationFiltersService', () => ({
   getOperationFilters: (cb: (f: object) => void) =>
     cb({
       query: true,
@@ -27,10 +28,10 @@ jest.mock('@/services/operationFiltersService', () => ({
       subscription: false,
       persisted: true,
     }),
-  setOperationFilters: jest.fn(),
+  setOperationFilters: vi.fn(),
 }))
 
-const mockChromeProvider = chromeProvider as jest.Mock
+const mockChromeProvider = chromeProvider as Mock
 
 const mockOnNavigated = () => {
   let triggerOnNavigated: () => void

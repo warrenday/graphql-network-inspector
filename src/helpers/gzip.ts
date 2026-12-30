@@ -1,6 +1,6 @@
 export type CompressionType = 'gzip' | 'deflate'
 
-const rawToUint8Array = (raw: chrome.webRequest.UploadData[]): Uint8Array => {
+const rawToUint8Array = (raw: chrome.webRequest.UploadData[]): Uint8Array<ArrayBuffer> => {
   const arrays = raw
     .filter((data) => data.bytes)
     .map((data) => new Uint8Array(data.bytes!))
@@ -17,7 +17,7 @@ const rawToUint8Array = (raw: chrome.webRequest.UploadData[]): Uint8Array => {
   return result
 }
 
-const stringToUint8Array = (str: string): Uint8Array => {
+const stringToUint8Array = (str: string): Uint8Array<ArrayBuffer> => {
   const array = new Uint8Array(str.length)
   for (let i = 0; i < str.length; i++) {
     array[i] = str.charCodeAt(i)
@@ -39,7 +39,7 @@ export const decompress = async (
 
   // Pipe through the decompression stream
   const decompressedStream = readableStream.pipeThrough(
-    new (window as any).DecompressionStream(compressionType)
+    new DecompressionStream(compressionType)
   )
 
   // Convert the decompressed stream back to a Uint8Array
