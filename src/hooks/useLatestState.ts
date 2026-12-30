@@ -15,19 +15,17 @@ const useLatestState = <T>(initialState: T) => {
   // This getter can be used to always access the latest state
   const getState = useCallback(() => latestStateRef.current, [])
 
-  const setStateWrapper = useCallback(
-    (newState: T | ((state: T) => T)) => {
-      setState((prevState) => {
-        const updatedState =
-          typeof newState === 'function'
-            ? (newState as any)(prevState)
-            : newState
-        latestStateRef.current = updatedState
-        return updatedState
-      })
-    },
-    [setState]
-  )
+  const setStateWrapper = useCallback((newState: T | ((state: T) => T)) => {
+    // Work the next state out from the ref rather than inside setState. React
+    // may run an updater later, when batching, which would leave the getter
+    // returning old state until then.
+    const updatedState =
+      typeof newState === 'function'
+        ? (newState as (state: T) => T)(latestStateRef.current)
+        : newState
+    latestStateRef.current = updatedState
+    setState(() => updatedState)
+  }, [])
 
   return [state, setStateWrapper, getState] as const
 }
