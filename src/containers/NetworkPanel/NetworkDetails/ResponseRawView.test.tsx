@@ -3,11 +3,15 @@ import { ResponseRawView } from './ResponseRawView'
 import * as safeJson from '@/helpers/safeJson'
 
 jest.mock('@/hooks/useHighlight', () => ({
-  useHighlight: () => ({
-    markup: '<div>highlighted code</div>',
+  // Pass the code through so tests can check what is displayed
+  useHighlight: (_language: string, code: string) => ({
+    markup: code,
     loading: false,
   }),
 }))
+
+const getDisplayedCode = (container: HTMLElement) =>
+  container.querySelector('code')?.textContent
 
 describe('ResponseRawView', () => {
   const mockResponse = safeJson.stringify({
@@ -20,10 +24,12 @@ describe('ResponseRawView', () => {
     },
   })
 
-  it('should render the response', () => {
-    render(<ResponseRawView response={mockResponse} />)
+  it('should render the formatted response', () => {
+    const { container } = render(<ResponseRawView response={mockResponse} />)
 
-    expect(screen.getByText(/highlighted code/)).toBeInTheDocument()
+    expect(getDisplayedCode(container)).toBe(
+      JSON.stringify(JSON.parse(mockResponse), null, 2)
+    )
   })
 
   it('should render copy button', () => {
@@ -154,21 +160,21 @@ describe('ResponseRawView', () => {
       },
     })
 
-    render(<ResponseRawView response={responseWithExtensions} />)
+    const { container } = render(
+      <ResponseRawView response={responseWithExtensions} />
+    )
 
-    // The component should render (extensions removed internally)
-    expect(screen.getByText(/highlighted code/)).toBeInTheDocument()
+    expect(JSON.parse(getDisplayedCode(container) || '')).toEqual({
+      data: { user: { id: '1', name: 'Test User' } },
+    })
   })
 
-  it('should handle empty response', () => {
-    render(<ResponseRawView response="" />)
+  it.each([[''], [undefined]])(
+    'should show {} when response is %p',
+    (response) => {
+      const { container } = render(<ResponseRawView response={response} />)
 
-    expect(screen.getByText(/highlighted code/)).toBeInTheDocument()
-  })
-
-  it('should handle undefined response', () => {
-    render(<ResponseRawView />)
-
-    expect(screen.getByText(/highlighted code/)).toBeInTheDocument()
-  })
+      expect(getDisplayedCode(container)).toBe('{}')
+    }
+  )
 })

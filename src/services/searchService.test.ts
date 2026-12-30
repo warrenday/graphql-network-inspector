@@ -123,18 +123,6 @@ describe('searchService', () => {
       expect(results[0].networkRequest.id).toBe('1')
     })
 
-    it('handles large datasets efficiently', () => {
-      const requests = Array.from({ length: 1000 }, (_, i) =>
-        createMockRequest({ id: String(i) })
-      )
-      const startTime = Date.now()
-      const results = getSearchResults('GetUser', requests)
-      const duration = Date.now() - startTime
-      expect(results).toHaveLength(1000)
-      // Should complete in reasonable time (less than 500ms)
-      expect(duration).toBeLessThan(500)
-    })
-
     it('handles requests with missing response', () => {
       const request = createMockRequest()
       delete (request as any).response

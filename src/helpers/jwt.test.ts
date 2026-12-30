@@ -17,10 +17,6 @@ describe("jwt.decodeJWT", () => {
   it("fails to decode an invalid JWT token", () => {
     const token = "not-a-token"
 
-    try {
-      jwt.decode(token)
-    } catch (error) {
-      expect((error as Error).message).toBe("Invalid token")
-    }
+    expect(() => jwt.decode(token)).toThrow("Invalid token")
   })
 })
