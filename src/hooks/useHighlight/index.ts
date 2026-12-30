@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   highlight,
   type HighlightLanguage,
@@ -8,8 +8,16 @@ import {
 /** Minimum code length before offloading to worker thread */
 const WORKER_THRESHOLD_CHARS = 500
 
-/** Timeout in ms for worker operations before falling back to unhighlighted content */
+/** How long the worker gets before we settle for plain text */
 const WORKER_TIMEOUT_MS = 5000
+
+const escapeHtml = (text: string) =>
+  text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;')
 
 /**
  * The worker script only exists inside the extension. When the panel is opened
@@ -26,108 +34,80 @@ const createWorker = () => {
   }
 }
 
-/**
- * Highlight the text in a worker thread and return the resulting markup.
- * This provides a performant async way to render the given text.
- *
- * For code blocks smaller than WORKER_THRESHOLD_CHARS, highlighting is done
- * on the main thread. Larger blocks use a Web Worker with a timeout fallback
- * to prevent the UI from hanging on very large or complex code.
- *
- * @param language the language to highlight against (json or graphql)
- * @param code the code to highlight
- * @returns Object containing the highlighted markup and loading state
- */
-export const useHighlight = (language: HighlightLanguage, code: string) => {
-  const [loading, setLoading] = useState(false)
-  const [markup, setMarkup] = useState('')
-
-  useEffect(() => {
-    const highlightOnMainThread = () => {
-      try {
-        setMarkup(highlight({ language, code }))
-      } catch (error) {
-        // On highlighting error, fall back to escaped plain text
-        console.error('Error highlighting code:', error)
-        setMarkup(escapeHtml(code))
-      }
-      setLoading(false)
-    }
-
-    // Fall back to unhighlighted content (escaped for safe HTML rendering)
-    const fallbackToUnhighlighted = () => {
-      setMarkup(escapeHtml(code))
-      setLoading(false)
-    }
-
-    // Highlight small code blocks in the main thread
-    if (code.length < WORKER_THRESHOLD_CHARS) {
-      highlightOnMainThread()
-      return
-    }
-
-    // Highlight large code blocks in a worker thread
-    const worker = createWorker()
-    if (!worker) {
-      highlightOnMainThread()
-      return
-    }
-
-    let isCompleted = false
-
-    // Set up timeout to terminate stale workers
-    const timeoutId = setTimeout(() => {
-      if (!isCompleted) {
-        console.warn('Syntax highlighting worker timed out, falling back to unhighlighted content')
-        isCompleted = true
-        worker.terminate()
-        fallbackToUnhighlighted()
-      }
-    }, WORKER_TIMEOUT_MS)
-
-    worker.onmessage = (event) => {
-      if (!isCompleted) {
-        isCompleted = true
-        clearTimeout(timeoutId)
-        setLoading(false)
-        setMarkup(event.data)
-      }
-    }
-
-    worker.onerror = (error) => {
-      if (!isCompleted) {
-        console.error('Worker error:', error)
-        isCompleted = true
-        clearTimeout(timeoutId)
-        worker.terminate()
-        fallbackToUnhighlighted()
-      }
-    }
-
-    setLoading(true)
-    const messagePayload: IHighlightRequest = { language, code }
-    worker.postMessage(messagePayload)
-
-    return () => {
-      if (!isCompleted) {
-        isCompleted = true
-        clearTimeout(timeoutId)
-      }
+const highlightInWorker = (
+  worker: Worker,
+  request: IHighlightRequest,
+  signal: AbortSignal
+) =>
+  new Promise<string>((resolve, reject) => {
+    const timeoutId = setTimeout(
+      () => reject(new Error('Syntax highlighting timed out')),
+      WORKER_TIMEOUT_MS
+    )
+    signal.addEventListener('abort', () => {
+      clearTimeout(timeoutId)
       worker.terminate()
-    }
-  }, [setLoading, setMarkup, language, code])
+    })
+    worker.onmessage = (event) => resolve(event.data)
+    worker.onerror = reject
+    worker.postMessage(request)
+  })
 
-  return { markup, loading }
+const getMarkup = async (request: IHighlightRequest, signal: AbortSignal) => {
+  const isLarge = request.code.length >= WORKER_THRESHOLD_CHARS
+  const worker = isLarge ? createWorker() : undefined
+  try {
+    return worker
+      ? await highlightInWorker(worker, request, signal)
+      : await highlight(request)
+  } catch (error) {
+    console.error('Error highlighting code:', error)
+    return escapeHtml(request.code)
+  }
 }
 
 /**
- * Escape HTML special characters to prevent XSS when displaying unhighlighted code
+ * Highlight code, in a worker when it is large. Until the markup is ready the
+ * code is returned as plain text.
+ *
+ * @param language the language to highlight against
+ * @param code the code to highlight
+ * @param isFormatted tidy the layout first (GraphQL only)
+ * @returns HTML that is safe to render, and whether it is still plain text
  */
-function escapeHtml(text: string): string {
-  return text
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#039;')
+export const useHighlight = (
+  language: HighlightLanguage,
+  code: string,
+  isFormatted = false
+) => {
+  const request = useMemo<IHighlightRequest>(
+    () => ({ language, code, isFormatted }),
+    [language, code, isFormatted]
+  )
+  const plainMarkup = useMemo(() => escapeHtml(code), [code])
+  const [result, setResult] = useState<{
+    request: IHighlightRequest
+    markup: string
+  }>()
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+
+    getMarkup(request, signal).then((markup) => {
+      if (!signal.aborted) {
+        setResult({ request, markup })
+        // Frees the worker
+        controller.abort()
+      }
+    })
+
+    return () => controller.abort()
+  }, [request])
+
+  // An earlier result belongs to other code
+  if (result?.request !== request) {
+    return { markup: plainMarkup, loading: true }
+  }
+  return { markup: result.markup, loading: false }
 }

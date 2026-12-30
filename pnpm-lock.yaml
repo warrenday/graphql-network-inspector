@@ -216,6 +216,9 @@ importers:
       mark.js:
         specifier: ^8.11.1
         version: 8.11.1
+      prettier:
+        specifier: 3.10.3
+        version: 3.10.3
       pretty-bytes:
         specifier: ^7.2.0
         version: 7.2.0
@@ -265,9 +268,6 @@ importers:
       '@types/mark.js':
         specifier: ^8.11.7
         version: 8.11.7
-      '@types/prettier':
-        specifier: ^2.6.0
-        version: 2.6.0
       '@types/react':
         specifier: 17.0.35
         version: 17.0.35
@@ -298,9 +298,6 @@ importers:
       postcss:
         specifier: ^8.4.12
         version: 8.4.12
-      prettier:
-        specifier: ^2.6.2
-        version: 2.6.2
       puppeteer-core:
         specifier: 24.43.1
         version: 24.43.1(bare-buffer@3.7.4)(supports-color@7.2.0)
@@ -762,9 +759,6 @@ packages:
 
   '@types/node@17.0.24':
     resolution: {integrity: sha512-aveCYRQbgTH9Pssp1voEP7HiuWlD2jW2BO56w+bVrJn04i61yh6mRfoKO6hEYQD9vF+W8Chkwc6j1M36uPkx4g==}
-
-  '@types/prettier@2.6.0':
-    resolution: {integrity: sha512-G/AdOadiZhnJp0jXCaBQU449W2h716OW/EoXeYkCytxKL06X1WCXB4DZpp8TpZ8eyIJVS1cw4lrlkkSYU21cDw==}
 
   '@types/prop-types@15.7.5':
     resolution: {integrity: sha512-JCB8C6SnDoQf0cNycqd/35A7MjcnK+ZTqE7judS6o7utxUCg6imJg3QK2qzHKszlTjcj2cn+NwMB2i96ubpj7w==}
@@ -2041,9 +2035,9 @@ packages:
     resolution: {integrity: sha512-vkcDPrRZo1QZLbn5RLGPpg/WmIQ65qoWWhcGKf/b5eplkkarX0m9z8ppCat4mlOqUsWpyNuYgO3VRyrYHSzX5g==}
     engines: {node: '>= 0.8.0'}
 
-  prettier@2.6.2:
-    resolution: {integrity: sha512-PkUpF+qoXTqhOeWL9fu7As8LXsIUZ1WYaJiY/a7McAQzxjk82OF0tibkFXVCDImZtWxbvojFjerkiLb0/q8mew==}
-    engines: {node: '>=10.13.0'}
+  prettier@3.10.3:
+    resolution: {integrity: sha512-BTnIlluKDaNehpeqxmLdnGWzqQymkp9A7bk0oPcKBeXaTGreVa0Kc/Wmu/T1baKNCbxvDPBVCaRP4ZGCfL16QA==}
+    engines: {node: '>=14'}
     hasBin: true
 
   pretty-bytes@7.2.0:
@@ -3082,8 +3076,6 @@ snapshots:
 
   '@types/node@17.0.24':
     optional: true
-
-  '@types/prettier@2.6.0': {}
 
   '@types/prop-types@15.7.5': {}
 
@@ -4279,7 +4271,7 @@ snapshots:
 
   prelude-ls@1.2.1: {}
 
-  prettier@2.6.2: {}
+  prettier@3.10.3: {}
 
   pretty-bytes@7.2.0: {}
 

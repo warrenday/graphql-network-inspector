@@ -2,9 +2,6 @@ import React, { useEffect } from 'react'
 import { useHighlight } from '@/hooks/useHighlight'
 import { useByteSize } from '@/hooks/useBytes'
 import { useMarkSearch, useLocalMark } from '@/hooks/useMark'
-import { useFormattedCode } from '../../hooks/useFormattedCode'
-import { DelayedLoader } from '../DelayedLoader'
-import { Spinner } from '../Spinner'
 import { config } from '../../config'
 import classes from './CodeView.module.css'
 
@@ -22,15 +19,6 @@ interface ICodeViewProps {
   }) => void
 }
 
-const LoadingIndicator = () => {
-  return (
-    <div className="flex items-center">
-      <Spinner />
-      <div className="dark:text-white ml-4 mt-0.5">Formatting...</div>
-    </div>
-  )
-}
-
 const CodeTooLargeMessage = () => {
   return (
     <div className="dark:text-white">
@@ -41,17 +29,15 @@ const CodeTooLargeMessage = () => {
 
 const CodeRenderer = (props: ICodeViewProps) => {
   const { text, language, autoFormat, searchQuery, onSearchResults } = props
-  const formattedText = useFormattedCode(text, language, autoFormat)
-
-  const { markup: jsonMarkup, loading } = useHighlight(language, formattedText)
+  const { markup } = useHighlight(language, text, autoFormat)
 
   // TODO
   // When mark returns results. Show a component to jump to the next/previous
   // When the component renders also jump to the first result.
 
   // Use local search if searchQuery is provided, otherwise use global search
-  const globalRef = useMarkSearch(jsonMarkup)
-  const localMarkResult = useLocalMark(searchQuery || '', jsonMarkup)
+  const globalRef = useMarkSearch(markup)
+  const localMarkResult = useLocalMark(searchQuery || '', markup)
 
   const ref = searchQuery ? localMarkResult.ref : globalRef
 
@@ -75,15 +61,13 @@ const CodeRenderer = (props: ICodeViewProps) => {
   ])
 
   return (
-    <DelayedLoader loading={loading} loader={<LoadingIndicator />}>
-      <pre>
-        <code
-          dangerouslySetInnerHTML={{ __html: jsonMarkup }}
-          className={classes.container}
-          ref={ref}
-        />
-      </pre>
-    </DelayedLoader>
+    <pre>
+      <code
+        dangerouslySetInnerHTML={{ __html: markup }}
+        className={classes.container}
+        ref={ref}
+      />
+    </pre>
   )
 }
 
