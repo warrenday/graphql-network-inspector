@@ -9,7 +9,7 @@ Work top to bottom. Tick steps off in each file as they land.
 | # | Phase | Result | Status |
 |---|---|---|---|
 | 0 | [Clean start](00-clean-start.md) | Chrome 152 workaround gone, known starting point | Done |
-| 1 | [Safety net](01-safety-net.md) | Tests that notice a broken upgrade | Not started |
+| 1 | [Safety net](01-safety-net.md) | Tests that notice a broken upgrade | Done |
 | 2 | [Build tool](02-build-tool.md) | craco replaced by WXT and Vite, hot reload inside DevTools | Not started |
 | 3 | [Packages](03-packages.md) | Everything current, including React 19 and TypeScript 6 | Not started |
 | 4 | [Tailwind 4](04-tailwind.md) | Upgraded with no visible change | Not started |
@@ -32,7 +32,7 @@ Choices that need Warren are in [decisions.md](decisions.md), each with a recomm
 
 ## How each step is done
 
-1. One step, one branch, one small commit or PR.
+1. Each phase is one branch and one PR, stacked on the phase before it. Small commits inside. Warren reviews the stack on GitHub and merges it.
 2. For a bug: write a failing test first, then fix it.
 3. Before moving on, run types, lint, unit tests, the build and the Chrome smoke test.
 4. Look at the real panel for anything visible, in light and dark.
@@ -40,11 +40,13 @@ Choices that need Warren are in [decisions.md](decisions.md), each with a recomm
 
 If a step fails its checks, stop there. Do not start the next one.
 
+Commands: `yarn check-types`, `yarn lint`, `CI=true yarn test`, then `yarn build` followed by `yarn test:e2e` and `yarn test:visual`.
+
 ## Ground rules
 
 - No workarounds for temporary Chrome bugs. Wait for Chrome to fix them.
 - Phases 2 to 4 change no behaviour or appearance on purpose, except where a step says so.
-- Commits, pushes, closing issues and store releases need Warren's go-ahead.
+- Merging, closing or commenting on issues, and store releases need Warren's go-ahead.
 
 ## Supporting material
 
