@@ -201,10 +201,10 @@ test('keeps every request in a burst without holding extra copies', async () => 
   await waitForRows(Array(count).fill('QBigQuery 200'))
   const usedMb = (await getHeapMb()) - before
 
-  // Each response is 0.1 MB, and may be held a few times but not per render
+  // Each response is 0.1 MB, and must not be kept again per render
   const responsesMb = (count * HUNDRED_KB) / 1e6
   assert.ok(
-    usedMb < responsesMb * 3,
+    usedMb < responsesMb * 2,
     `${usedMb.toFixed(0)} MB used for ${responsesMb} MB of responses`
   )
 })
