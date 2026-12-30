@@ -8,7 +8,7 @@ Work top to bottom. Tick steps off in each file as they land.
 
 | # | Phase | Result | Status |
 |---|---|---|---|
-| 0 | [Clean start](00-clean-start.md) | Chrome 152 workaround gone, known starting point | In progress |
+| 0 | [Clean start](00-clean-start.md) | Chrome 152 workaround gone, known starting point | Done |
 | 1 | [Safety net](01-safety-net.md) | Tests that notice a broken upgrade | Not started |
 | 2 | [Build tool](02-build-tool.md) | craco replaced by WXT and Vite, hot reload inside DevTools | Not started |
 | 3 | [Packages](03-packages.md) | Everything current, including React 19 and TypeScript 6 | Not started |
