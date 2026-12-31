@@ -114,10 +114,10 @@ Nothing is closed until Warren approves it.
 Not reported on GitHub. Ticked ones were fixed by phase 6, apart from the first `getRequestBody` one, fixed in phase 5. C numbers refer to section 2 of [research/code.md](research/code.md). Fix these after the reported bugs.
 
 ### Requests
-- [ ] Failed requests (blocked, offline, connection refused) stay pending forever. Show them as failed
+- [x] Failed requests (blocked, offline, connection refused) stay pending forever. Show them as failed
 - [x] `getRequestBody` returns a promise without `await`, so its `catch` misses async errors
-- [ ] Requests already loaded can wipe out ones captured meanwhile (C4)
-- [ ] A 307 redirect gives two rows with one ID and never shows the final response (C7)
+- [x] Requests already loaded can wipe out ones captured meanwhile (C4)
+- [x] A 307 redirect gives two rows with one ID and never shows the final response (C7)
 - [x] GET requests with a dot in the path, such as `/v1.0/graphql`, are skipped (C13)
 - [x] Errors in batched responses are not flagged (C12)
 - [x] With several operations in one document, the wrong type can be shown (C23)
@@ -125,9 +125,9 @@ Not reported on GitHub. Ticked ones were fixed by phase 6, apart from the first 
 - [x] Non-English text in base64 responses is garbled (C32). Seen in a unit test only; check whether browsers send these
 
 ### Copy and Export
-- [ ] Copied cURL commands break when the query or a header contains `'`, and on binary or multipart bodies (C14)
+- [x] Copied cURL commands break when the query or a header contains `'`, and on binary or multipart bodies (C14)
 - [x] Export does nothing for responses that are not JSON (C27)
-- [ ] The share page script assumes a response exists (C33)
+- [x] The share page script assumes a response exists (C33)
 
 ### Subscriptions
 - [x] Clear permanently stops messages from an open WebSocket (C8)
@@ -136,7 +136,7 @@ Not reported on GitHub. Ticked ones were fixed by phase 6, apart from the first 
 - [x] Changing the URL filter does nothing until the next message (C18)
 - [x] Two inspected tabs may mix their messages (C19). From reading only; reproduce first
 - [x] Closed connections vanish at an unrelated later moment (C30)
-- [ ] SSE events are merged into each other, so lists repeat items (C21)
+- [x] SSE events are merged into each other, so lists repeat items (C21)
 
 ### Fixed in earlier phases
 | Bugs | Step |
@@ -154,3 +154,34 @@ Not reported on GitHub. Ticked ones were fixed by phase 6, apart from the first 
 | C29 stuck find shortcut | 6.8 |
 
 C2, C16 and C20 are the reported issues #197, #200 and #168.
+
+## Results
+
+Done on 2026-12-31. Every reported bug and feature above is fixed, along with the extra bugs. Nothing has been closed or commented on in GitHub: that waits for the release and for Warren.
+
+| Issue | What changed |
+|---|---|
+| #205 | The log is cleared only when the page has a new document, told by its time of origin. No `main_frame` listener was needed, so this does not depend on `webRequest` |
+| #197, #138, #176 | The end of a request is matched to its start by what was sent, then by the nearest time. Without a start, the end makes a row by itself |
+| #132 | Measured again: 600 requests take the panel from 4 MB to 11 MB |
+| #184, #180 | `documentId`, and `/graphql/<hash>/<name>` addresses |
+| #168 | Parts found by `id`, and `items` of `@stream` |
+| #194, #170 | Export is disabled until there is a response, and `headers` is always a list |
+| #169 | Fragment name, then "Unnamed query" |
+| #196 | Streams answered to `fetch` show each message as it arrives, with the Subscriptions filter on |
+| #195 | A row for each subscription, named after its operation. The filter works on them too |
+| #127 | A batch opens into a row for each operation, with its own errors and details |
+| #152 | A Timeline column, when the table is at least 860px wide |
+| #144 | `extensions.ftv1`, checked against a trace made with Apollo's own encoder |
+
+**How it differs from the plan**
+- Requests with an unreadable body (`ky`) are not matched by address and time. Their end has everything, so it makes the row. Guessing could pair the wrong two.
+- Chrome's start times for the two APIs were at most 3.1 ms apart, over 93 requests: up to 60 at once, twelve throttled, and ten to a cacheable address.
+- A request the browser blocks before sending, such as by a content security policy, is reported by neither API and cannot be shown.
+
+**Limits**
+- What a service worker answers, and what `ky` sends, appears once finished and not while pending.
+- Persisted subscriptions sent with `fetch` are not shown live, as nothing says they are subscriptions.
+- There is no combined list of all subscription messages, which #195 also mentioned.
+
+**Checks:** 373 unit tests with no expected failures left, 49 browser tests in Chrome 159, and 150 screenshots reviewed in part, for the screens that changed. A new browser test sends every scenario and compares the panel's rows, live and loaded from history.
