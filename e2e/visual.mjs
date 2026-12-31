@@ -215,6 +215,42 @@ const shootEmpty = async (browser, options) => {
   await close()
 }
 
+/** Everything that is there only some of the time */
+const shootMessages = async (browser, options) => {
+  const { page, shoot, click, selectRow, close } = await openApp(
+    browser,
+    options
+  )
+  await page.waitForSelector(testId('column-operation'))
+  await click('[aria-label="More"]')
+  await shoot('state-menu')
+  await page.keyboard.press('Escape')
+
+  await page.type(testId('filter-input'), 'nothing like this')
+  await page.waitForFunction(() =>
+    document.body.textContent.includes('Clear filter')
+  )
+  await shoot('state-all-filtered')
+  await click(`${testId('regex-checkbox')} input`)
+  await page.$eval(testId('filter-input'), (input) => input.select())
+  await page.type(testId('filter-input'), '++')
+  await page.waitForSelector(`${testId('filter-input')}[aria-invalid="true"]`)
+  await shoot('state-invalid-regex')
+  await click(`${testId('regex-checkbox')} input`)
+  await page.$eval(testId('filter-input'), (input) => input.select())
+  await page.keyboard.press('Backspace')
+
+  await page.evaluate(() => {
+    window.fakeChrome.start('HtmlError').finish()
+    window.fakeChrome.start('Pending')
+  })
+  await page.waitForSelector('[title="HtmlError"]')
+  await selectRow('HtmlError')
+  await click(testId('tab-button-response'))
+  await shoot('state-not-json')
+  await close()
+}
+
 /** Hover, focus, checked and disabled styles */
 const shootStates = async (browser, options) => {
   const { page, shoot, click, selectRow, close } = await openApp(
@@ -331,6 +367,7 @@ try {
       await shootRequests(browser, variant)
       await shootSubscriptions(browser, variant)
       await shootStates(browser, variant)
+      await shootMessages(browser, variant)
     })
   )
 

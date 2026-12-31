@@ -99,6 +99,16 @@ const waitForRows = async (expected) => {
   assert.deepEqual(rows, expected)
 }
 
+/** For lists too long to be in the page all at once */
+const waitForRowCount = (count) =>
+  panel.waitForFunction(
+    (rowCount) =>
+      document.querySelector('[role="grid"]').ariaRowCount === rowCount &&
+      !document.body.textContent.includes('(pending)'),
+    { timeout: 10_000 },
+    String(count + 1) // The header is a row too
+  )
+
 /**
  * Reload, and wait until the panel has been told about it. Chrome can report
  * the navigation after the new page's first request, and the panel then drops
@@ -210,7 +220,8 @@ test('copies to the clipboard from inside devtools', async () => {
 test('follows new requests, and stays put when one is opened', async () => {
   const names = Array.from({ length: 60 }, (_, index) => `Query${index}`)
   for (const name of names) await sendQuery(name)
-  await waitForRows(names.map((name) => `Q${name} 200`))
+  await waitForRowCount(names.length)
+  await panel.waitForSelector('[title="Query59"]', { timeout: 5_000 })
 
   const getScrollTop = () =>
     panel.$eval(testId('table-scroll'), (element) => element.scrollTop)
@@ -220,9 +231,8 @@ test('follows new requests, and stays put when one is opened', async () => {
     element.scrollTop = 200
   })
   // Puppeteer's own click would scroll the row to the middle first
-  await panel.$$eval(testId('column-operation'), (columns) =>
-    columns[12].click()
-  )
+  await panel.waitForSelector('[title="Query12"]')
+  await panel.$eval('[title="Query12"]', (element) => element.click())
   await panel.waitForSelector(testId('tab-button-response-raw'))
 
   assert.equal(await getScrollTop(), 200)
@@ -236,7 +246,7 @@ test('clears on reload unless preserve log is on', async () => {
 
   await sendQuery('KeepMe')
   await waitForRows(['QKeepMe 200'])
-  await click('#preserveLog')
+  await click(`${testId('preserve-log-checkbox')} input`)
   await reload()
   await sendQuery('AfterReload')
   await waitForRows(['QKeepMe 200', 'QAfterReload 200'])
@@ -252,7 +262,7 @@ test('keeps every request in a burst without holding extra copies', async () => 
 
   const before = await getHeapMb()
   await Promise.all(Array.from({ length: count }, () => sendQuery('BigQuery')))
-  await waitForRows(Array(count).fill('QBigQuery 200'))
+  await waitForRowCount(count)
   const usedMb = (await getHeapMb()) - before
 
   // Each response is 0.1 MB, and must not be kept again per render
