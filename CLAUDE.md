@@ -17,7 +17,7 @@ pnpm test             # all unit tests, once
 pnpm test src/helpers/networkHelpers.test.ts   # single file
 pnpm test -t "parses a single SSE event"       # by test name
 pnpm build            # .output/chrome-mv3 (build:firefox for .output/firefox-mv3)
-pnpm test:e2e         # drives the built extension in the devtools of a pinned Chrome
+pnpm test:e2e         # drives both builds (build and build:firefox first) in pinned browsers
 pnpm test:visual      # compares the build's screenshots with a baseline saved by --save
 pnpm test:server      # page on :3200 with a button for each test scenario
 pnpm zip              # store zips for both browsers, plus the source zip Mozilla asks for
@@ -60,6 +60,8 @@ The first two share an ID, but the third has none, so it is paired by method, UR
 
 SSE therefore appears in both: `connections` for live messages, and `requestStore` for finished `text/event-stream` responses. `withoutStreams` (`features/network/tableRows.ts`) hides the second while the first is listed.
 
+**Firefox** gives a panel no `webRequest` and no `debugger`, so `requests` and `connections` are `null` there. Rows come from finished requests alone, and there are no live subscriptions. It passes on only part of a response over about 1 MB. `background.ts` relays the share page's message, as Firefox does not deliver it to a panel.
+
 ### Batching and incremental responses
 
 - `request.body` is always an array, to support query batching. `request.primaryOperation` is the first operation.
@@ -85,7 +87,8 @@ Everything shared by the tests lives in `test/` and never ships:
 
 - `scenarios.ts` describes each kind of request once, as it appears on the wire. Unit tests, screenshots, the dev tab and the test server all use it. A new case starts here.
 - `browserEvents.ts` turns a scenario into what Chrome's APIs report. `e2e/scenarios.test.mjs` compares that with a real Chrome, so change it only to match what Chrome does.
-- `fakeChrome.ts` is a stand-in for `chrome` with controls such as `start('GetUser').finish()` and `navigate()`. Each test gets a new one. Call `installFakeChrome({ history, storage })` for a certain starting point.
+- `e2e/firefox.test.mjs` runs in a real Firefox. `FIREFOX_CHANNEL=beta` tries another version.
+- `fakeChrome.ts` is a stand-in for `chrome` with controls such as `start('GetUser').finish()` and `navigate()`. Each test gets a new one. Call `installFakeChrome({ history, storage })` for a certain starting point, or with `isLimited` for Firefox.
 - `requests.ts` has `aCompleteRequest()`, for components that take a finished request.
 - `render.tsx` renders with the app's context providers.
 
