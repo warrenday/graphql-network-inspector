@@ -7,6 +7,7 @@ interface IArgs {
   selectedIndex: number
   onSelect: (index: number) => void
   onUnselect: () => void
+  onExpand: (index: number, isExpanded: boolean) => void
 }
 
 const getNextIndex = (key: string, index: number, rowCount: number) => {
@@ -29,7 +30,8 @@ const getNextIndex = (key: string, index: number, rowCount: number) => {
  * while nothing has, so the keys keep their meaning in fields and other panes.
  */
 export const useRowKeys = (args: IArgs) => {
-  const { tableRef, rowCount, selectedIndex, onSelect, onUnselect } = args
+  const { tableRef, rowCount, selectedIndex } = args
+  const { onSelect, onUnselect, onExpand } = args
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -46,6 +48,10 @@ export const useRowKeys = (args: IArgs) => {
         event.stopPropagation()
         return onUnselect()
       }
+      const isSideways = key === 'ArrowLeft' || key === 'ArrowRight'
+      if (isSideways && selectedIndex !== -1) {
+        return onExpand(selectedIndex, key === 'ArrowRight')
+      }
       const index = getNextIndex(key, selectedIndex, rowCount)
       if (index === undefined) return
       event.preventDefault()
@@ -55,5 +61,5 @@ export const useRowKeys = (args: IArgs) => {
     const { body } = document
     body.addEventListener('keydown', handleKeyDown)
     return () => body.removeEventListener('keydown', handleKeyDown)
-  }, [tableRef, rowCount, selectedIndex, onSelect, onUnselect])
+  }, [tableRef, rowCount, selectedIndex, onSelect, onUnselect, onExpand])
 }

@@ -68,7 +68,8 @@ const describeDebugger = {
   }),
   'Network.webSocketFrameSent': ({ response }) => response,
   'Network.webSocketFrameReceived': ({ response }) => response,
-  'Network.requestWillBeSent': ({ request }) => ({
+  'Network.requestWillBeSent': ({ request, type }) => ({
+    type,
     url: request.url,
     method: request.method,
     accept: request.headers.Accept,

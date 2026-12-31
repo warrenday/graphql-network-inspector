@@ -82,8 +82,91 @@ describe('useGraphqlSubscriptions', () => {
     ])
   })
 
-  // The app only knows the other mode. Fixed in phase 8
-  it.fails('captures an EventSource with one subscription', () => {
+  it('keeps subscriptions on one connection apart', () => {
+    const { getRequests } = renderSubscriptions()
+
+    openSocket('TwoSubscriptions')
+
+    expect(
+      getRequests().map(({ name, messages }) => [name, messages.length])
+    ).toEqual([
+      ['First', 3],
+      ['Second', 2],
+    ])
+  })
+
+  describe('a request answered as a stream', () => {
+    const requestId = 'fetch'
+    const encode = (text: string) =>
+      btoa(String.fromCharCode(...new TextEncoder().encode(text)))
+    const open = (query: string) =>
+      getFake().emitDebuggerEvent('Network.requestWillBeSent', {
+        requestId,
+        type: 'Fetch',
+        wallTime: 100,
+        request: {
+          url: 'https://api.example.com/graphql',
+          method: 'POST',
+          headers: { accept: 'text/event-stream' },
+          postData: JSON.stringify({ query }),
+        },
+      })
+    const respond = (type: string) =>
+      getFake().emitDebuggerEvent('Network.responseReceived', {
+        requestId,
+        response: { status: 200, headers: { 'content-type': type } },
+      })
+    const receive = (text: string) =>
+      getFake().emitDebuggerEvent('Network.dataReceived', {
+        requestId,
+        data: encode(text),
+      })
+
+    it('shows each message as it arrives, wherever it is cut', () => {
+      const { getRequests } = renderSubscriptions()
+
+      act(() => open('subscription OnTick { tick }'))
+      expect(getRequests()).toMatchObject([
+        { name: 'OnTick', startedAt: 100_000, isRequest: true, messages: [] },
+      ])
+
+      act(() => {
+        respond('text/event-stream')
+        receive('event: next\ndata: {"data":{"tick":1}}\n\nevent: ne')
+      })
+      expect(getRequests()[0].messages).toHaveLength(1)
+
+      act(() => receive('xt\r\ndata: {"data":{"tick":2}}\r\n\r\n'))
+      expect(getRequests()[0].messages[1].payload).toEqual({
+        data: { tick: 2 },
+      })
+    })
+
+    it('is an ordinary request when the answer is no stream', () => {
+      const { getRequests } = renderSubscriptions()
+
+      act(() => {
+        open('subscription OnTick { tick }')
+        respond('application/json')
+      })
+
+      expect(getRequests()).toEqual([])
+    })
+
+    it('leaves out queries, which are listed as requests', () => {
+      const { getRequests } = renderSubscriptions()
+
+      act(() => {
+        open('query GetTick { tick }')
+        respond('text/event-stream')
+        receive('data: {"data":{"tick":1}}\n\n')
+      })
+
+      expect(getRequests()).toEqual([])
+    })
+  })
+
+  it('captures an EventSource with one subscription', () => {
     const { getRequests } = renderSubscriptions()
 
     act(() => getFake().openEventSource('Distinct'))

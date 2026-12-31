@@ -30,6 +30,8 @@ export interface IGraphqlRequest {
   primaryOperation: IOperationDetails
   /** Every operation. More than one when the request is a batch */
   operations: IGraphqlRequestBody[]
+  /** The name and type of each one */
+  details: IOperationDetails[]
 }
 
 interface IHttpRequest {
@@ -156,7 +158,7 @@ const getFallbackName = ({
   return named && 'name' in named ? named.name.value : `Unnamed ${operation}`
 }
 
-const describeOperation = ({
+export const describeOperation = ({
   query,
   operationName,
 }: IGraphqlRequestBody): IOperationDetails | undefined => {
@@ -184,13 +186,24 @@ const describeOperation = ({
   }
 }
 
+/** For a document with nothing to run, sent along in a batch */
+const UNKNOWN_OPERATION: IOperationDetails = {
+  operationName: 'Unnamed query',
+  operation: 'query',
+}
+
 /** The GraphQL operations in a request, or null for any other request */
 export const parseGraphqlRequest = (text: string): IGraphqlRequest | null => {
   const payload = parse<unknown>(text)
   const operations = Array.isArray(payload) ? payload : [payload]
   if (!operations.every(isGraphqlRequestBody)) return null
 
-  const [first] = operations
-  const primaryOperation = first && describeOperation(first)
-  return primaryOperation ? { primaryOperation, operations } : null
+  const details = operations.map(describeOperation)
+  const [primaryOperation] = details
+  if (!primaryOperation) return null
+  return {
+    primaryOperation,
+    operations,
+    details: details.map((detail) => detail ?? UNKNOWN_OPERATION),
+  }
 }

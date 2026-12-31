@@ -1,5 +1,5 @@
 import { isRecord, parse } from '@/lib/safeJson'
-import { isGraphqlQuery } from './parseRequest'
+import { describeOperation, isGraphqlQuery } from './parseRequest'
 
 export interface ISubscriptionPayload {
   /** The whole message */
@@ -7,6 +7,23 @@ export interface ISubscriptionPayload {
   /** The GraphQL part of it, without what the protocol wraps around it */
   payload: unknown
 }
+
+interface IParsedMessage extends ISubscriptionPayload {
+  /** Tells the subscriptions on one connection apart */
+  id?: string
+  /** Of the operation, in the message that starts it */
+  name?: string
+}
+
+/** The fields of a GraphQL result. Anything else is another kind of event */
+const RESULT_FIELDS = ['data', 'errors', 'extensions', 'hasNext', 'incremental']
+
+const isResult = (value: Record<string, unknown>) =>
+  ('data' in value || 'errors' in value) &&
+  Object.keys(value).every((key) => RESULT_FIELDS.includes(key))
+
+const getId = (id: unknown) =>
+  typeof id === 'string' || typeof id === 'number' ? String(id) : undefined
 
 const parseIfText = (value: unknown) =>
   typeof value === 'string' ? (parse<unknown>(value) ?? value) : value
@@ -18,8 +35,9 @@ const parseIfText = (value: unknown) =>
 const parseRailsMessage = (
   { command, identifier, data, message }: Record<string, unknown>,
   direction: 'send' | 'receive'
-): ISubscriptionPayload | null => {
+): IParsedMessage | null => {
   if (identifier === undefined) return null
+  const id = getId(identifier)
   const channel = parseIfText(identifier)
 
   if (command !== undefined) {
@@ -27,30 +45,46 @@ const parseRailsMessage = (
     if (direction !== 'send') return null
     if (!isRecord(payload) || !isGraphqlQuery(payload.query)) return null
     return {
+      id,
+      name: describeOperation(payload)?.operationName,
       message: { command, identifier: channel, data: payload },
       payload,
     }
   }
 
   if (!message) return null
-  return { message: { identifier: channel, data: message }, payload: message }
+  return {
+    id,
+    message: { identifier: channel, data: message },
+    payload: message,
+  }
 }
 
 /**
- * Read a WebSocket or EventSource message, or get null if it is not GraphQL,
- * such as a ping. Protocols like graphql-ws have the GraphQL in `payload`.
+ * Read a WebSocket or event stream message, or get null if it is not GraphQL,
+ * such as a ping. Protocols like graphql-ws have the GraphQL in `payload`. An
+ * event stream for a single subscription has it directly.
  */
 export const parseSubscriptionMessage = (
   text: string,
-  direction: 'send' | 'receive'
-): ISubscriptionPayload | null => {
+  direction: 'send' | 'receive',
+  { isEvent = false } = {}
+): IParsedMessage | null => {
   const message = parse<unknown>(text)
   if (!isRecord(message)) return null
-  if (!('payload' in message)) return parseRailsMessage(message, direction)
+  if (!('payload' in message)) {
+    if (isEvent && isResult(message)) return { message, payload: message }
+    return parseRailsMessage(message, direction)
+  }
 
   const { payload } = message
   if (!isRecord(payload)) return null
-  const isGraphql =
-    direction === 'send' ? isGraphqlQuery(payload.query) : 'data' in payload
-  return isGraphql ? { message, payload } : null
+  const id = getId(message.id)
+  if (direction === 'receive') {
+    const hasResult = 'data' in payload || 'errors' in payload
+    return hasResult ? { id, message, payload } : null
+  }
+  if (!isGraphqlQuery(payload.query)) return null
+  const name = describeOperation(payload)?.operationName
+  return { id, name, message, payload }
 }

@@ -11,10 +11,24 @@ const testId = (id) => `[data-testid="${id}"]`
 const longValue = 'lorem ipsum '.repeat(100)
 const HUNDRED_KB = 100_000
 
+let sendSecond
+
 const server = http.createServer((request, response) => {
   if (request.url !== '/graphql') {
     response.setHeader('content-type', 'text/html')
     response.end('<title>Smoke test</title>')
+    return
+  }
+  // Sends one message at once, and the other when the test asks for it
+  if (request.headers.accept === 'text/event-stream') {
+    const send = (tick) =>
+      response.write(`event: next\ndata: {"data":{"tick":"${tick}"}}\n\n`)
+    response.setHeader('content-type', 'text/event-stream')
+    send('first é')
+    sendSecond = () => {
+      send('second')
+      response.end('event: complete\ndata: \n\n')
+    }
     return
   }
   let body = ''
@@ -263,6 +277,33 @@ test('shows requests that failed', async () => {
   })
 
   await waitForRows(['QRefused (failed)'])
+})
+
+test('shows the messages of a fetch-based subscription as they arrive', async () => {
+  await panel.evaluate(async () => {
+    await chrome.storage.local.set({ operationFilters: { subscription: true } })
+    location.reload()
+  })
+  await panel.waitForSelector(testId('toolbar-websocket'))
+  // Attaching the debugger takes a moment, and nothing shows when it is done
+  await new Promise((resolve) => setTimeout(resolve, 500))
+
+  await page.evaluate(() => {
+    fetch('/graphql', {
+      method: 'POST',
+      headers: { accept: 'text/event-stream' },
+      body: '{"query":"subscription OnTick { tick }"}',
+    })
+  })
+  await waitForRows(['SOnTick 200'])
+  await click(testId('column-operation'))
+  await waitForText('first é')
+
+  sendSecond()
+  await waitForText('second')
+  // Finished requests are reported too, which must not add another row
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  await waitForRows(['SOnTick 200'])
 })
 
 test('keeps every request in a burst without holding extra copies', async () => {

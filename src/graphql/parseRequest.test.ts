@@ -90,6 +90,7 @@ describe('parseGraphqlRequest', () => {
     expect(parseGraphqlRequest(JSON.stringify(operation))).toEqual({
       primaryOperation: { operationName: 'GetUser', operation: 'query' },
       operations: [operation],
+      details: [{ operationName: 'GetUser', operation: 'query' }],
     })
   })
 
@@ -99,6 +100,10 @@ describe('parseGraphqlRequest', () => {
     expect(parseGraphqlRequest(JSON.stringify(batch))).toEqual({
       primaryOperation: { operationName: 'one', operation: 'query' },
       operations: batch,
+      details: [
+        { operationName: 'one', operation: 'query' },
+        { operationName: 'two', operation: 'mutation' },
+      ],
     })
   })
 

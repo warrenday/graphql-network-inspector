@@ -36,7 +36,7 @@ export interface IFinishedRequest {
   getResponseBody(): Promise<string>
 }
 
-/** One thing happening on a WebSocket or EventSource connection */
+/** One thing happening on a WebSocket or an event stream */
 export type ConnectionEvent =
   | {
       type: 'opened'
@@ -44,7 +44,12 @@ export type ConnectionEvent =
       url: string
       method: string
       status: number
+      /** In milliseconds, as from Date.now() */
+      startedAt: number
       requestHeaders: IHeader[]
+      body?: string
+      /** Also reported as an ordinary request */
+      isRequest: boolean
     }
   | {
       type: 'accepted'
@@ -52,8 +57,17 @@ export type ConnectionEvent =
       status?: number
       requestHeaders?: IHeader[]
       responseHeaders: IHeader[]
+      /** False for an ordinary response, which carries no messages */
+      isStream: boolean
     }
-  | { type: 'message'; id: string; direction: 'send' | 'receive'; text: string }
+  | {
+      type: 'message'
+      id: string
+      direction: 'send' | 'receive'
+      text: string
+      /** From an event stream, rather than a WebSocket */
+      isEvent: boolean
+    }
   | { type: 'closed'; id: string }
 
 export type Unsubscribe = () => void

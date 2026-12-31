@@ -35,6 +35,8 @@ export interface INetworkRequest {
   time: number
   request: {
     primaryOperation: IOperationDetails
+    /** The name and type of every operation. Several in a batch */
+    operations: IOperationDetails[]
     headers: IHeader[]
     headersSize: number
     body: IGraphqlRequestBody[]
@@ -58,9 +60,12 @@ export interface ISubscriptionMessage extends ISubscriptionPayload {
   time: number
 }
 
-/** A connection that has carried at least one GraphQL message */
+/** A subscription, and the messages of the connection that belong to it */
 export interface ISubscription {
   id: string
+  name: string
+  /** An ordinary request that is answered bit by bit, so it is listed twice */
+  isRequest: boolean
   url: string
   method: string
   status: number

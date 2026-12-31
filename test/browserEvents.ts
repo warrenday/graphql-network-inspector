@@ -275,6 +275,7 @@ export const toEventSourceEvents = (
         method: 'GET',
         headers: { Accept: 'text/event-stream' },
       },
+      type: 'EventSource',
     },
   ],
   [

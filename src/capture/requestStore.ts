@@ -37,12 +37,13 @@ const createKey = (
 ) => [method, url.split('#')[0], operationsText].join(' ')
 
 const describeRequest = (
-  { primaryOperation, operations }: IGraphqlRequest,
+  { primaryOperation, operations, details }: IGraphqlRequest,
   text: string,
   headers: IHeader[],
   headersSize: number
 ): INetworkRequest['request'] => ({
   primaryOperation,
+  operations: details,
   body: operations,
   bodySize: text.length,
   headers,

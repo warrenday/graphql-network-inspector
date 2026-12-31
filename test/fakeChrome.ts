@@ -150,8 +150,8 @@ export const createFakeChrome = ({
         _target: object,
         _method: string,
         _params: object | undefined,
-        callback: () => void
-      ) => callback(),
+        callback: (result: object) => void
+      ) => callback({}),
       onEvent: events.onDebuggerEvent,
       onDetach: events.onDebuggerDetach,
     },

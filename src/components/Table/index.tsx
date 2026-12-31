@@ -15,7 +15,13 @@ export interface ITableColumn<T> {
   className?: string
 }
 
-interface ITableProps<T extends { id: string }> {
+interface ITableRow {
+  id: string
+  /** Undefined for a row with nothing inside it */
+  isExpanded?: boolean
+}
+
+interface ITableProps<T extends ITableRow> {
   /** What the table lists, for screen readers */
   label: string
   columns: ITableColumn<T>[]
@@ -24,6 +30,7 @@ interface ITableProps<T extends { id: string }> {
   emptyState: ReactNode
   selectedRowId?: string | null
   onRowSelect: (rowId: string | null) => void
+  onRowExpand?: (rowId: string, isExpanded: boolean) => void
   isScrollBottomMaintained?: boolean
 }
 
@@ -47,8 +54,9 @@ const getRowColor = (isSelected: boolean, index: number) => {
  * A list of rows to choose from. Only the rows in view are drawn, so thousands
  * are no problem.
  */
-export const Table = <T extends { id: string }>(props: ITableProps<T>) => {
-  const { label, columns, data, emptyState, selectedRowId, onRowSelect } = props
+export const Table = <T extends ITableRow>(props: ITableProps<T>) => {
+  const { label, columns, data, emptyState, selectedRowId } = props
+  const { onRowSelect, onRowExpand } = props
   const tableId = useId()
   const tableRef = useRef<HTMLTableElement>(null)
   const scrollRef = useMaintainScrollBottom({
@@ -88,6 +96,13 @@ export const Table = <T extends { id: string }>(props: ITableProps<T>) => {
       [onRowSelect, data]
     ),
     onUnselect: useCallback(() => onRowSelect(null), [onRowSelect]),
+    onExpand: useCallback(
+      (index: number, isExpanded: boolean) => {
+        const row = data[index]
+        if (row.isExpanded !== undefined) onRowExpand?.(row.id, isExpanded)
+      },
+      [onRowExpand, data]
+    ),
   })
 
   return (
@@ -134,6 +149,7 @@ export const Table = <T extends { id: string }>(props: ITableProps<T>) => {
                 id={getRowElementId(row.id)}
                 aria-rowindex={index + 2}
                 aria-selected={isSelected}
+                aria-expanded={row.isExpanded}
                 className={cn(
                   'group h-12 cursor-pointer',
                   getRowColor(isSelected, index)

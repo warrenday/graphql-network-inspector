@@ -18,20 +18,28 @@ import { TracingView } from './TracingView'
 
 interface INetworkDetailsProps {
   data: INetworkRequest
+  /** Show only this operation of a batch */
+  operationIndex?: number
   onClose: () => void
 }
 
 const NO_HEADERS: IHeader[] = []
 
-export const NetworkDetails = ({ data, onClose }: INetworkDetailsProps) => {
+/** The result of one operation in a batch, or all when none is chosen */
+const pickResult = (result: unknown, index: number | undefined) =>
+  index !== undefined && Array.isArray(result) ? result[index] : result
+
+export const NetworkDetails = (props: INetworkDetailsProps) => {
+  const { data, operationIndex, onClose } = props
   const { activeTab, setActiveTab } = useNetworkTabs()
   const [autoFormat, setAutoFormat] = useState(true)
   const { shareNetworkRequest } = useShareMessage()
 
   const { request, response } = data
   const responseData = useMemo(
-    () => (response ? getResponseData(response) : null),
-    [response]
+    () =>
+      response ? pickResult(getResponseData(response), operationIndex) : null,
+    [response, operationIndex]
   )
   const tracing = getTracing(responseData)
   const isShareable = ['query', 'mutation'].includes(
@@ -59,6 +67,7 @@ export const NetworkDetails = ({ data, onClose }: INetworkDetailsProps) => {
           autoFormat={autoFormat}
           onAutoFormatChange={setAutoFormat}
           networkRequest={data}
+          operationIndex={operationIndex}
         />
       ),
     },
@@ -70,7 +79,7 @@ export const NetworkDetails = ({ data, onClose }: INetworkDetailsProps) => {
           onShare={handleShare}
           response={response}
           data={responseData}
-          collapsed={request.body.length > 1 ? 3 : 2}
+          collapsed={Array.isArray(responseData) ? 3 : 2}
           onShowRaw={() => setActiveTab('response-raw')}
         />
       ),

@@ -42,11 +42,16 @@ interface IRequestViewProps {
   onAutoFormatChange: (autoFormat: boolean) => void
   onShare?: () => void
   networkRequest: INetworkRequest
+  /** Show only this operation of a batch */
+  operationIndex?: number
 }
 
 export const RequestView = (props: IRequestViewProps) => {
   const { autoFormat, onAutoFormatChange, networkRequest, onShare } = props
-  const operations = networkRequest.request.body
+  const { operationIndex } = props
+  const { body } = networkRequest.request
+  const operations =
+    operationIndex === undefined ? body : [body[operationIndex]]
 
   return (
     <DetailsLayout

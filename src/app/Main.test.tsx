@@ -73,6 +73,33 @@ describe('Main', () => {
     await waitFor(() => expect(getNames()).toContain('viewer'))
   })
 
+  it('shows the operations of a batch, each with its own details', async () => {
+    await renderMain()
+    const batch = getRows()[displayScenarios.indexOf('Batch')]
+
+    fireEvent.click(within(batch).getByTestId('expand-batch'))
+
+    const rows = getRows().filter((row) => row.textContent?.includes('Batch'))
+    expect(rows).toHaveLength(3)
+    expect(within(rows[1]).queryByTestId('error-count')).toBeNull()
+    expect(within(rows[2]).getByTestId('error-count').title).toContain(
+      'second failed'
+    )
+
+    fireEvent.click(within(rows[2]).getByText('BatchTwo'))
+    expect(screen.queryByText(/Request \(1\/2\)/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('tab-button-response'))
+    expect(screen.getByText('errors')).toBeInTheDocument()
+
+    // The keyboard does the same for the selected row
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    fireEvent.keyDown(document.body, { key: 'ArrowUp' })
+    fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
+    expect(getRows()).toHaveLength(displayScenarios.length)
+    fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+    expect(getRows()).toHaveLength(displayScenarios.length + 2)
+  })
+
   it('clears the table with the clear button', async () => {
     await renderMain()
 
@@ -151,5 +178,11 @@ describe('Main', () => {
     fireEvent.click(await screen.findByText('wss://api.example.com/graphql'))
 
     expect(screen.getByTestId('websocket-network-tabs')).toBeInTheDocument()
+
+    act(() => fake.openSocket('TwoSubscriptions'))
+    fireEvent.change(screen.getByTestId('filter-input'), {
+      target: { value: 'second' },
+    })
+    await waitFor(() => expect(getNames()).toEqual(['Second']))
   })
 })
