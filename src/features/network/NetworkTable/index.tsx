@@ -34,7 +34,7 @@ export interface INetworkTableDataRow {
   /** Whether each operation of a batch has a row. Undefined when not a batch */
   isExpanded?: boolean
   /** One operation of the batch above it */
-  isPartOfBatch?: boolean
+  isNested?: boolean
   /** In percent of the time that all the rows cover */
   timeline?: { start: number; length: number }
 }
@@ -53,12 +53,12 @@ interface IOperationProps {
 }
 
 const Operation = ({ row, onExpand }: IOperationProps) => {
-  const { id, type, name, total, errors, isExpanded, isPartOfBatch } = row
+  const { id, type, name, total, errors, isExpanded, isNested } = row
   const { letter, name: typeName } = OPERATIONS[type]
 
   return (
     <div
-      className={cn('flex items-center gap-2', isPartOfBatch && 'pl-10')}
+      className={cn('flex items-center gap-2', isNested && 'pl-10')}
       data-testid="column-operation"
     >
       <Badge
@@ -155,14 +155,14 @@ const createColumns = (
     id: 'status',
     header: 'Status',
     className: 'w-38 hidden @min-[290px]:table-cell',
-    cell: (row) => !row.isPartOfBatch && <Status status={row.status} />,
+    cell: (row) => !row.isNested && <Status status={row.status} />,
   },
   {
     id: 'size',
     header: 'Size',
     className: 'w-32 hidden @min-[460px]:table-cell',
-    cell: ({ size, isPartOfBatch }) =>
-      !isPartOfBatch && (
+    cell: ({ size, isNested }) =>
+      !isNested && (
         <span data-testid="column-size">
           {size === undefined ? UNKNOWN : prettyBytes(size)}
         </span>
@@ -172,8 +172,8 @@ const createColumns = (
     id: 'time',
     header: 'Time',
     className: 'w-32 hidden @min-[460px]:table-cell',
-    cell: ({ time, isPartOfBatch }) =>
-      !isPartOfBatch && (
+    cell: ({ time, isNested }) =>
+      !isNested && (
         <span data-testid="column-time">
           {time === undefined ? UNKNOWN : prettyMs(time)}
         </span>
@@ -183,8 +183,8 @@ const createColumns = (
     id: 'url',
     header: 'URL',
     className: 'w-2/5 hidden @min-[640px]:table-cell @min-[860px]:w-1/3',
-    cell: ({ url, isPartOfBatch }) =>
-      !isPartOfBatch && (
+    cell: ({ url, isNested }) =>
+      !isNested && (
         <span data-testid="column-url" title={url}>
           {url}
         </span>

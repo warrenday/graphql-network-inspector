@@ -73,7 +73,7 @@ const createOperationRows = ({
   const results = response && getResponseData(response)
   return request.operations.map(({ operationName, operation }, index) => ({
     id: getOperationRowId(id, index),
-    isPartOfBatch: true,
+    isNested: true,
     startedAt,
     type: operation,
     name: operationName,
@@ -115,7 +115,7 @@ const addTimeline = (rows: ITimedRow[]): INetworkTableDataRow[] => {
   const toPercent = (time: number) => ((time - from) / (to - from)) * 100
 
   return rows.map(({ startedAt, endedAt = to, ...row }) => {
-    if (row.isPartOfBatch) return row
+    if (row.isNested) return row
     const start = toPercent(startedAt)
     return { ...row, timeline: { start, length: toPercent(endedAt) - start } }
   })

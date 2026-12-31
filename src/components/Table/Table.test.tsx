@@ -86,6 +86,30 @@ describe('Table', () => {
     expect(grid).toHaveAttribute('aria-activedescendant', row.id)
   })
 
+  it('follows new rows at the bottom, but not rows inside another', () => {
+    const renderRows = (data: (IFilm & { isNested?: boolean })[]) => (
+      <Table
+        label="Films"
+        columns={[]}
+        data={data}
+        emptyState={null}
+        onRowSelect={() => {}}
+        isScrollBottomMaintained
+      />
+    )
+    const { rerender } = render(renderRows(films))
+    const list = screen.getByTestId('table-scroll')
+    Object.defineProperty(list, 'scrollHeight', { value: 500 })
+
+    const [first, ...rest] = films
+    const nested = { id: '1/0', title: 'Part one', isNested: true }
+    rerender(renderRows([first, nested, ...rest]))
+    expect(list.scrollTop).toBe(0)
+
+    rerender(renderRows([first, nested, ...rest, { id: '4', title: 'Jaws' }]))
+    expect(list.scrollTop).toBe(500)
+  })
+
   it('only draws the rows that fit', () => {
     const data = Array.from({ length: 1000 }, (_, index) => ({
       id: String(index),

@@ -47,7 +47,7 @@ describe('createTableRows', () => {
     expect(rest).toEqual([])
 
     const [, first, second] = createTableRows([batch], [], new Set(['batch']))
-    expect(first.isPartOfBatch).toBe(true)
+    expect(first.isNested).toBe(true)
     expect(parseRowId(second.id)).toEqual({
       requestId: 'batch',
       operationIndex: 1,

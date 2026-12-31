@@ -19,6 +19,8 @@ interface ITableRow {
   id: string
   /** Undefined for a row with nothing inside it */
   isExpanded?: boolean
+  /** Inside the expanded row above it */
+  isNested?: boolean
 }
 
 interface ITableProps<T extends ITableRow> {
@@ -60,7 +62,8 @@ export const Table = <T extends ITableRow>(props: ITableProps<T>) => {
   const tableId = useId()
   const tableRef = useRef<HTMLTableElement>(null)
   const scrollRef = useMaintainScrollBottom({
-    totalEntries: data.length,
+    // Opening a row is no reason to move the list
+    totalEntries: data.filter(({ isNested }) => !isNested).length,
     isActive: props.isScrollBottomMaintained,
   })
   const selectedIndex = data.findIndex(({ id }) => id === selectedRowId)

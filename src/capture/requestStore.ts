@@ -28,8 +28,8 @@ interface IEntry {
   row?: INetworkRequest
 }
 
-/** Clocks of different browser APIs agree to about this many milliseconds */
-const CLOCK_MARGIN_MS = 3
+/** Different browser APIs were seen to disagree by 3 ms. This leaves room */
+const CLOCK_MARGIN_MS = 10
 
 const createKey = (
   { method, url }: Pick<IStartedRequest, 'method' | 'url'>,
