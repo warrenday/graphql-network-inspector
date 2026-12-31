@@ -33,6 +33,7 @@ export const createSubscriptionStore = ({ connections }: ICapturePlatform) => {
         url,
         method,
         status,
+        startedAt: Date.now(),
         messages: [],
         request: { headers: requestHeaders },
         response: { headers: [] },

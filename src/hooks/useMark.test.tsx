@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { useMark } from './useMark'
 
 const TestComponent = (props: { search: string; done?: () => void }) => {
-  const ref = useMark(props.search, '', props.done)
+  const ref = useMark<HTMLDivElement>(props.search, '', props.done)
   return (
     <div ref={ref} data-testid="target">
       The quick brown fox jumps over the lazy dog again

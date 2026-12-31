@@ -1,19 +1,20 @@
 /*
  * Colours for the tokens highlight.js finds in JSON and GraphQL, taken from
- * its Atom One Light and Dark themes.
+ * its Atom One Light and Dark themes. Some are darker or lighter here, to be
+ * easier to read.
  */
 
 :root {
-  --code-comment: #a0a1a7;
+  --code-comment: #696c77;
   --code-keyword: #a626a4;
-  --code-literal: #0184bb;
-  --code-string: #50a14f;
+  --code-literal: #0071a1;
+  --code-string: #3a7d39;
   --code-value: #986801;
-  --code-meta: #4078f2;
+  --code-meta: #2f62d9;
 }
 
 .dark {
-  --code-comment: #5c6370;
+  --code-comment: #8b929e;
   --code-keyword: #c678dd;
   --code-literal: #56b6c2;
   --code-string: #98c379;

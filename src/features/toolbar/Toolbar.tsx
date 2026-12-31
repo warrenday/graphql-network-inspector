@@ -1,161 +1,142 @@
-import { Checkbox } from '@/components/Checkbox'
-import { Button } from '@/components/Button'
-import { BinIcon } from '@/components/Icons/BinIcon'
-import { SearchIcon } from '@/components/Icons/SearchIcon'
-import { useSearch } from '@/features/search/useSearch'
-import { Textfield } from '@/components/Textfield'
-import { OverflowPopover } from '@/components/OverflowPopover'
 import { Bar } from '@/components/Bar'
-import { DocsIcon } from '@/components/Icons/DocsIcon'
+import { Button, LinkButton } from '@/components/Button'
+import { Checkbox } from '@/components/Checkbox'
+import { IconButton } from '@/components/IconButton'
+import { OverflowPopover } from '@/components/OverflowPopover'
+import { Textfield } from '@/components/Textfield'
+import { useSearch } from '@/features/search/useSearch'
 import { useOperationFilters } from '@/features/settings/useOperationFilters'
-import { LearnIcon } from '@/components/Icons/LearnIcon'
+import type { IUserSettings } from '@/features/settings/useUserSettings'
 
 interface IToolbarProps {
-  filterValue: string
-  onFilterValueChange: (filterValue: string) => void
-  preserveLogs: boolean
-  onPreserveLogsChange: (preserveLogs: boolean) => void
-  inverted: boolean
-  onInvertedChange: (inverted: boolean) => void
-  regexActive: boolean
-  onRegexActiveChange: (regexActive: boolean) => void
-  websocketUrlFilter: string
-  onWebsocketUrlFilterChange: (websocketUrlFilter: string) => void
-  showFullWebsocketMessage: boolean
-  onShowFullWebsocketMessageChange: (showFullWebsocketMessage: boolean) => void
-  newestFirst: boolean
-  onNewestFirstChange: (newestFirst: boolean) => void
+  userSettings: IUserSettings
+  onChange: (changes: Partial<IUserSettings>) => void
+  /** Whether the filter is not a valid regular expression */
+  isFilterInvalid: boolean
   onClear: () => void
 }
 
 export const Toolbar = (props: IToolbarProps) => {
-  const {
-    filterValue,
-    onFilterValueChange,
-    preserveLogs,
-    onPreserveLogsChange,
-    inverted,
-    onInvertedChange,
-    regexActive,
-    onRegexActiveChange,
-    websocketUrlFilter,
-    onWebsocketUrlFilterChange,
-    showFullWebsocketMessage,
-    onShowFullWebsocketMessageChange,
-    newestFirst,
-    onNewestFirstChange,
-    onClear,
-  } = props
+  const { userSettings, onChange, isFilterInvalid, onClear } = props
   const { setIsSearchOpen } = useSearch()
   const { operationFilters } = useOperationFilters()
 
   return (
-    <div>
-      <Bar testId="toolbar" className="border-b">
-        <Button
-          icon={<BinIcon />}
+    <>
+      <Bar testId="toolbar" className="gap-4 border-b">
+        <IconButton
+          icon="clear"
+          label="Clear"
           onClick={onClear}
           testId="clear-network-table"
-          className="-mr-3 dark:text-gray-400 dark:hover:text-white"
-          variant="ghost"
+          className="-mr-2"
         />
         <Textfield
-          className="w-80"
-          value={filterValue}
-          onChange={(event) => onFilterValueChange(event.currentTarget.value)}
-          placeholder={regexActive ? '/ab+c/' : 'Filter'}
+          className="w-60"
+          value={userSettings.filter}
+          onChange={(event) => onChange({ filter: event.target.value })}
+          label="Filter by operation name"
+          placeholder={userSettings.isRegexActive ? '/ab+c/' : 'Filter'}
+          isInvalid={isFilterInvalid}
           testId="filter-input"
         />
         <OverflowPopover
-          className="flex-1 gap-6"
           items={[
             <Checkbox
-              id="invert"
+              key="invert"
               label="Invert"
-              checked={inverted}
-              onChange={onInvertedChange}
+              checked={userSettings.isInvertFilterActive}
+              onChange={(isInvertFilterActive) =>
+                onChange({ isInvertFilterActive })
+              }
               testId="inverted-checkbox"
             />,
             <Checkbox
-              id="regex"
+              key="regex"
               label="Regex"
-              checked={regexActive}
-              onChange={onRegexActiveChange}
+              checked={userSettings.isRegexActive}
+              onChange={(isRegexActive) => onChange({ isRegexActive })}
               testId="regex-checkbox"
             />,
             <Checkbox
-              id="preserveLog"
+              key="preserveLog"
               label="Preserve Log"
-              checked={preserveLogs}
-              onChange={onPreserveLogsChange}
+              checked={userSettings.isPreserveLogsActive}
+              onChange={(isPreserveLogsActive) =>
+                onChange({ isPreserveLogsActive })
+              }
               testId="preserve-log-checkbox"
             />,
             <Button
-              icon={<SearchIcon />}
+              key="search"
+              variant="ghost"
+              icon="search"
               onClick={() => setIsSearchOpen(true)}
               testId="search-button"
-              variant="ghost"
-              className="text-gray-500 dark:text-gray-400 -ml-2"
+              className="-ml-2.5"
             >
               Search
             </Button>,
-            <a
+          ]}
+          menuItems={[
+            <LinkButton
+              key="docs"
+              variant="ghost"
+              icon="docs"
               href="https://www.overstacked.io/docs/graphql-network-inspector"
-              target="_blank"
+              className="-ml-2.5"
             >
-              <Button
-                icon={<DocsIcon />}
-                testId="docs-button"
-                variant="ghost"
-                className="text-gray-500 dark:text-gray-400 -ml-2 whitespace-nowrap"
-              >
-                View Docs
-              </Button>
-            </a>,
-            <a
+              View Docs
+            </LinkButton>,
+            <LinkButton
+              key="learn"
+              variant="ghost"
+              icon="learn"
               href="https://www.overstacked.io/courses/graphql"
-              target="_blank"
+              className="-ml-2.5"
             >
-              <Button
-                icon={<LearnIcon />}
-                testId="learn-button"
-                variant="ghost"
-                className="text-gray-500 dark:text-gray-400 -ml-2 whitespace-nowrap"
-              >
-                Learn GraphQL
-              </Button>
-            </a>,
+              Learn GraphQL
+            </LinkButton>,
           ]}
         />
       </Bar>
       {operationFilters.subscription && (
-        <Bar testId="toolbar-websocket" className="border-b">
-          <span className="pl-3 font-bold">Websocket</span>
+        <Bar testId="toolbar-websocket" className="gap-4 border-b">
+          <span className="font-bold">WebSocket</span>
           <Textfield
             className="w-40"
-            value={websocketUrlFilter}
+            value={userSettings.websocketUrlFilter}
             onChange={(event) =>
-              onWebsocketUrlFilterChange(event.currentTarget.value)
+              onChange({ websocketUrlFilter: event.target.value })
             }
-            placeholder={'URL Filter'}
+            label="Filter WebSockets by URL"
+            placeholder="URL Filter"
             testId="websocket-url-filter-input"
           />
-          <Checkbox
-            id="showFullWebsocketMessage"
-            label="Show Full Message"
-            checked={showFullWebsocketMessage}
-            onChange={onShowFullWebsocketMessageChange}
-            testId="show-full-websocket-message-checkbox"
-          />
-          <Checkbox
-            id="newestFirst"
-            label="Newest First"
-            checked={newestFirst}
-            onChange={onNewestFirstChange}
-            testId="newest-first-checkbox"
+          <OverflowPopover
+            items={[
+              <Checkbox
+                key="full"
+                label="Show Full Message"
+                checked={userSettings.shouldShowFullWebsocketMessage}
+                onChange={(shouldShowFullWebsocketMessage) =>
+                  onChange({ shouldShowFullWebsocketMessage })
+                }
+                testId="show-full-websocket-message-checkbox"
+              />,
+              <Checkbox
+                key="newest"
+                label="Newest First"
+                checked={userSettings.isNewestFirstActive}
+                onChange={(isNewestFirstActive) =>
+                  onChange({ isNewestFirstActive })
+                }
+                testId="newest-first-checkbox"
+              />,
+            ]}
           />
         </Bar>
       )}
-    </div>
+    </>
   )
 }

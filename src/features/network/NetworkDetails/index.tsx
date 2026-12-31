@@ -1,123 +1,118 @@
-import { useMemo } from 'react'
-import { Tabs } from '@/components/Tabs'
+import { useMemo, useState } from 'react'
 import type { INetworkRequest } from '@/capture/types'
+import { IconButton } from '@/components/IconButton'
+import { Tabs, type ITab } from '@/components/Tabs'
 import { HeaderView } from '@/features/network/HeaderView'
-import { RequestView, RequestViewFooter } from './RequestView'
-import { ResponseView } from './ResponseView'
-import { TracingView } from './TracingView'
-import { ResponseRawView } from './ResponseRawView'
-import { useNetworkTabs } from '@/features/network/useNetworkTabs'
-import { CloseButton } from '@/components/CloseButton'
+import {
+  useNetworkTabs,
+  type NetworkTab,
+} from '@/features/network/useNetworkTabs'
+import { useShareMessage } from '@/features/share/useShareMessage'
 import { getResponseData } from '@/graphql/getResponseData'
 import { getTracing } from '@/graphql/tracing'
-import { useToggle } from '@/hooks/useToggle'
-import { useShareMessage } from '@/features/share/useShareMessage'
+import type { IHeader } from '@/lib/headers'
+import { RequestView } from './RequestView'
+import { ResponseRawView } from './ResponseRawView'
+import { ResponseView } from './ResponseView'
+import { TracingView } from './TracingView'
 
-export interface INetworkDetailsProps {
+interface INetworkDetailsProps {
   data: INetworkRequest
   onClose: () => void
 }
 
-export const NetworkDetails = (props: INetworkDetailsProps) => {
-  const { data, onClose } = props
+const NO_HEADERS: IHeader[] = []
+
+export const NetworkDetails = ({ data, onClose }: INetworkDetailsProps) => {
   const { activeTab, setActiveTab } = useNetworkTabs()
-  const requestHeaders = data.request.headers
-  const responseHeaders = data.response?.headers || []
-  const responseCollapsedCount = data.request.body.length > 1 ? 3 : 2
-  const { response } = data
+  const [autoFormat, setAutoFormat] = useState(true)
+  const { shareNetworkRequest } = useShareMessage()
+
+  const { request, response } = data
   const responseData = useMemo(
     () => (response ? getResponseData(response) : null),
     [response]
   )
   const tracing = getTracing(responseData)
-  const [autoFormat, toggleAutoFormat] = useToggle()
-  const { shareNetworkRequest } = useShareMessage()
-  const operation = data.request.primaryOperation.operation
-  const isShareable = useMemo(
-    () => ['query', 'mutation'].includes(operation),
-    [operation]
+  const isShareable = ['query', 'mutation'].includes(
+    request.primaryOperation.operation
   )
+  const handleShare = isShareable ? () => shareNetworkRequest(data) : undefined
 
-  const handleShare = () => {
-    shareNetworkRequest(data)
+  const tabs: (ITab & { id: NetworkTab })[] = [
+    {
+      id: 'headers',
+      title: 'Headers',
+      content: (
+        <HeaderView
+          requestHeaders={request.headers}
+          responseHeaders={response?.headers ?? NO_HEADERS}
+        />
+      ),
+    },
+    {
+      id: 'request',
+      title: 'Request',
+      content: (
+        <RequestView
+          onShare={handleShare}
+          autoFormat={autoFormat}
+          onAutoFormatChange={setAutoFormat}
+          networkRequest={data}
+        />
+      ),
+    },
+    {
+      id: 'response',
+      title: 'Response',
+      content: (
+        <ResponseView
+          onShare={handleShare}
+          response={response}
+          data={responseData}
+          collapsed={request.body.length > 1 ? 3 : 2}
+          onShowRaw={() => setActiveTab('response-raw')}
+        />
+      ),
+    },
+    {
+      id: 'response-raw',
+      title: 'Response (Raw)',
+      content: (
+        <ResponseRawView
+          onShare={handleShare}
+          response={response?.body}
+          autoFormat={autoFormat}
+          onAutoFormatChange={setAutoFormat}
+        />
+      ),
+    },
+  ]
+  if (tracing) {
+    tabs.push({
+      id: 'tracing',
+      title: 'Tracing',
+      content: <TracingView tracing={tracing} />,
+    })
   }
 
   return (
     <Tabs
       key={data.id}
+      label="Request details"
       testId="network-tabs"
       activeTab={activeTab}
-      onTabClick={setActiveTab}
+      defaultTab="request"
+      onTabChange={(id) => setActiveTab(id as NetworkTab)}
       leftContent={
-        <div className="flex mr-1 h-full">
-          <CloseButton onClick={onClose} testId="close-side-panel" />
-        </div>
+        <IconButton
+          icon="close"
+          label="Close details (Esc)"
+          onClick={onClose}
+          testId="close-side-panel"
+        />
       }
-      tabs={[
-        {
-          id: 'headers',
-          title: 'Headers',
-          component: (
-            <HeaderView
-              requestHeaders={requestHeaders}
-              responseHeaders={responseHeaders}
-            />
-          ),
-        },
-        {
-          id: 'request',
-          title: 'Request',
-          component: (
-            <RequestView
-              onShare={isShareable ? handleShare : undefined}
-              autoFormat={autoFormat}
-              networkRequest={data}
-            />
-          ),
-          bottomComponent: (
-            <RequestViewFooter
-              autoFormat={autoFormat}
-              toggleAutoFormat={toggleAutoFormat}
-            />
-          ),
-        },
-        {
-          id: 'response',
-          title: 'Response',
-          component: (
-            <ResponseView
-              onShare={isShareable ? handleShare : undefined}
-              data={responseData}
-              collapsed={responseCollapsedCount}
-              stream={response?.stream}
-            />
-          ),
-        },
-        {
-          id: 'response-raw',
-          title: 'Response (Raw)',
-          component: (
-            <ResponseRawView
-              onShare={isShareable ? handleShare : undefined}
-              response={response?.body}
-            />
-          ),
-        },
-        ...(tracing
-          ? [
-              {
-                id: 'tracing',
-                title: 'Tracing',
-                component: (
-                  <TracingView
-                    tracing={tracing}
-                    responseLength={response?.body.length ?? 0}
-                  />
-                ),
-              },
-            ]
-          : []),
-      ]}
+      tabs={tabs}
     />
   )
 }

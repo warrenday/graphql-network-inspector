@@ -14,7 +14,7 @@ const REGEX_ERROR = 'Invalid regular expression: /++/: Nothing to repeat'
 
 interface INetworkPanelContainerProps {
   networkRequests?: INetworkRequest[]
-  setSelectedRowId?: (id: string | number | null) => void
+  setSelectedRowId?: (id: string | null) => void
   clearWebRequests?: () => void
 }
 
@@ -65,6 +65,7 @@ describe('NetworkPanel', () => {
     setFilter('++')
 
     expect(await screen.findByText(REGEX_ERROR)).toBeInTheDocument()
+    expect(screen.getByTestId('filter-input')).toBeInvalid()
   })
 
   it('treats the filter as plain text when regex mode is off', async () => {
@@ -75,6 +76,17 @@ describe('NetworkPanel', () => {
 
     await waitFor(() => expect(getOperationNames()).toEqual([]))
     expect(screen.queryByText(REGEX_ERROR)).not.toBeInTheDocument()
+  })
+
+  it('says when a filter hides every request, and clears it', async () => {
+    renderWithRequests()
+    setFilter('nothing like this')
+
+    fireEvent.click(await screen.findByText('Clear filter'))
+
+    await waitFor(() =>
+      expect(getOperationNames()).toEqual(['GetUser', 'GetPosts'])
+    )
   })
 
   it('filters requests by operation name', async () => {

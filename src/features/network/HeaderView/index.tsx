@@ -1,8 +1,8 @@
-import { useMemo } from 'react'
-import { Panels, PanelSection } from '@/features/network/PanelSection'
 import { CopyButton } from '@/components/CopyButton'
-import { HeaderList } from './HeaderList'
+import { DetailsLayout } from '@/features/network/DetailsLayout'
+import { DetailsSection } from '@/features/network/DetailsSection'
 import type { IHeader } from '@/lib/headers'
+import { HeaderList } from './HeaderList'
 
 interface IHeaderViewProps {
   requestHeaders: IHeader[]
@@ -10,30 +10,33 @@ interface IHeaderViewProps {
 }
 
 export const HeaderView = (props: IHeaderViewProps) => {
-  const { requestHeaders, responseHeaders } = props
-  const headerStrings = useMemo(() => {
-    return {
-      requestHeaders: JSON.stringify(requestHeaders),
-      responseHeaders: JSON.stringify(responseHeaders),
-    }
-  }, [requestHeaders, responseHeaders])
+  const sections = [
+    { title: 'Request Headers', headers: props.requestHeaders },
+    { title: 'Response Headers', headers: props.responseHeaders },
+  ]
 
   return (
-    <Panels>
-      <PanelSection title="Request Headers" className="relative p-4">
-        <CopyButton
-          textToCopy={headerStrings.requestHeaders}
-          className="absolute right-3 top-3 z-10"
-        />
-        <HeaderList headers={requestHeaders} />
-      </PanelSection>
-      <PanelSection title="Response Headers" className="relative p-4">
-        <CopyButton
-          textToCopy={headerStrings.responseHeaders}
-          className="absolute right-3 top-3 z-10"
-        />
-        <HeaderList headers={responseHeaders} />
-      </PanelSection>
-    </Panels>
+    <DetailsLayout>
+      <div className="divide-y divide-line">
+        {sections.map(({ title, headers }) => (
+          <DetailsSection
+            key={title}
+            id={title}
+            title={title}
+            className="pb-3"
+            actions={
+              headers.length > 0 && (
+                <CopyButton
+                  description={`Copy all ${title.toLowerCase()}`}
+                  textToCopy={() => JSON.stringify(headers)}
+                />
+              )
+            }
+          >
+            <HeaderList headers={headers} />
+          </DetailsSection>
+        ))}
+      </div>
+    </DetailsLayout>
   )
 }

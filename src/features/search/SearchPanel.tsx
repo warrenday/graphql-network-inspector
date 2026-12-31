@@ -1,19 +1,17 @@
 import { useMemo } from 'react'
 import type { INetworkRequest } from '@/capture/types'
-import { useSearch } from './useSearch'
-import { NetworkTabs } from '@/features/network/useNetworkTabs'
-import { getSearchResults, ISearchResult } from './searchRequests'
-import { SearchResults } from './SearchResults'
-import { Header } from '@/components/Header'
-import { CloseButton } from '@/components/CloseButton'
+import { Bar } from '@/components/Bar'
+import { EmptyState } from '@/components/EmptyState'
+import { IconButton } from '@/components/IconButton'
 import { SearchInput } from '@/components/SearchInput'
+import type { NetworkTab } from '@/features/network/useNetworkTabs'
+import { getSearchResults, type ISearchResult } from './searchRequests'
+import { SearchResults } from './SearchResults'
+import { useSearch } from './useSearch'
 
 interface ISearchPanelProps {
   networkRequests: INetworkRequest[]
-  onResultClick: (
-    searchResult: ISearchResult,
-    searchResultType: NetworkTabs
-  ) => void
+  onResultClick: (searchResult: ISearchResult, tab: NetworkTab) => void
 }
 
 export const SearchPanel = (props: ISearchPanelProps) => {
@@ -25,34 +23,30 @@ export const SearchPanel = (props: ISearchPanelProps) => {
   )
 
   return (
-    <div
-      className="flex flex-col h-full border-r border-gray-300 dark:border-gray-600"
-      data-testid="search-panel"
-    >
-      <Header
-        rightContent={
-          <CloseButton
-            onClick={() => setIsSearchOpen(false)}
-            className="mr-2"
-          />
-        }
-      >
-        <div className="flex items-center pl-2" style={{ height: '3.5rem' }}>
-          <h2 className="font-bold">Search</h2>
-        </div>
-      </Header>
-      <div className="p-2">
-        <SearchInput className="w-full" onSearch={setSearchQuery} />
-      </div>
-      {searchResults && (
-        <div className="scroll overflow-y-scroll">
+    <div className="flex flex-col h-full bg-surface" data-testid="search-panel">
+      <Bar className="border-b">
+        <SearchInput
+          className="flex-1"
+          initialQuery={searchQuery}
+          onSearch={setSearchQuery}
+        />
+        <IconButton
+          icon="close"
+          label="Close search"
+          onClick={() => setIsSearchOpen(false)}
+        />
+      </Bar>
+      <div className="flex-1 min-h-0 overflow-y-auto">
+        {searchQuery && searchResults.length === 0 ? (
+          <EmptyState message={`No requests contain “${searchQuery}”`} />
+        ) : (
           <SearchResults
             searchQuery={searchQuery}
             searchResults={searchResults}
             onResultClick={onResultClick}
           />
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

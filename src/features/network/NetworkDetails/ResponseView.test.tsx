@@ -9,20 +9,30 @@ import {
 } from '@test/scenarios'
 import { ResponseView } from './ResponseView'
 
-const renderScenario = (name: ScenarioName) => {
-  const { headers, body } = getScenario(name).response as IScenarioResponse
+const renderResponse = (body: string, headers: Record<string, string> = {}) => {
   const response = createResponse(
     { headers: toHeaders(headers), headersSize: 0, bodySize: 0 },
     body
   )
+  const onShowRaw = vi.fn()
   render(
-    <ResponseView data={getResponseData(response)} stream={response.stream} />
+    <ResponseView
+      response={response}
+      data={getResponseData(response)}
+      onShowRaw={onShowRaw}
+    />
   )
+  return { onShowRaw }
+}
+
+const renderScenario = (name: ScenarioName) => {
+  const { headers, body } = getScenario(name).response as IScenarioResponse
+  renderResponse(body, headers)
 }
 
 describe('ResponseView', () => {
   it('shows the response as a tree, without a choice of views', () => {
-    render(<ResponseView data={{ data: { greeting: 'hello' } }} />)
+    renderResponse('{"data":{"greeting":"hello"}}')
 
     expect(screen.getByText('greeting')).toBeInTheDocument()
     expect(screen.getByText('"hello"')).toBeInTheDocument()
@@ -32,15 +42,33 @@ describe('ResponseView', () => {
   it('merges a @defer response, or shows it part by part', () => {
     renderScenario('Incremental')
 
-    expect(screen.getByText(/@defer\/@stream.* - 2 chunk/)).toBeInTheDocument()
     expect(screen.getByText('"Ann"')).toBeInTheDocument()
     expect(screen.queryByText('hasNext')).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByText('Timeline (2 chunks)'))
 
     expect(screen.getByText('Chunk 1')).toBeInTheDocument()
-    expect(screen.getByText('Chunk 2')).toHaveTextContent('Incremental')
+    expect(screen.getByText('Chunk 2')).toBeInTheDocument()
     expect(screen.getAllByText('hasNext')).toHaveLength(2)
+  })
+
+  it.each(['<h1>502 Bad Gateway</h1>', '"Unauthorized"', 'null'])(
+    'offers the raw response when it is not an object: %s',
+    (body) => {
+      const { onShowRaw } = renderResponse(body)
+
+      fireEvent.click(screen.getByText('Show raw response'))
+
+      expect(onShowRaw).toHaveBeenCalled()
+    }
+  )
+
+  it('says so when there is no body, or no response yet', () => {
+    renderResponse('')
+    expect(screen.getByText('The response is empty')).toBeInTheDocument()
+
+    render(<ResponseView data={null} onShowRaw={() => {}} />)
+    expect(screen.getByText('Waiting for the response')).toBeInTheDocument()
   })
 
   // The format of graphql-js 17 is not merged. Fixed in phase 8

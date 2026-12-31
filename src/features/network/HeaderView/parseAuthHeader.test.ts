@@ -9,8 +9,8 @@ describe('parseAuthHeader', () => {
     }
 
     const result = parseAuthHeader(header)
-    expect(result).toEqual(
-      '{"sub":"1234567890","name":"John Doe","iat":1516239022}'
+    expect(result).toBe(
+      '{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "iat": 1516239022\n}'
     )
   })
 
@@ -22,8 +22,8 @@ describe('parseAuthHeader', () => {
     }
 
     const result = parseAuthHeader(header)
-    expect(result).toEqual(
-      '{"sub":"1234567890","name":"John Doe","iat":1516239022}'
+    expect(result).toBe(
+      '{\n  "sub": "1234567890",\n  "name": "John Doe",\n  "iat": 1516239022\n}'
     )
   })
 

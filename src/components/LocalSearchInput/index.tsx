@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
-import type { ISearchMatches } from '@/hooks/useMark'
+import type { KeyboardEvent } from 'react'
+import { Bar } from '@/components/Bar'
+import { IconButton } from '@/components/IconButton'
 import { Textfield } from '@/components/Textfield'
-import { SearchIcon } from '@/components/Icons/SearchIcon'
-import { CloseIcon } from '@/components/Icons/CloseIcon'
-import { ChevronIcon } from '@/components/Icons/ChevronIcon'
+import type { ISearchMatches } from '@/hooks/useMark'
 
 interface ILocalSearchInputProps extends ISearchMatches {
   searchQuery: string
@@ -12,92 +11,63 @@ interface ILocalSearchInputProps extends ISearchMatches {
 }
 
 export const LocalSearchInput = (props: ILocalSearchInputProps) => {
-  const {
-    searchQuery,
-    onSearchChange,
-    matchCount,
-    currentIndex,
-    goToNext,
-    goToPrevious,
-    onClose,
-  } = props
-  const [localValue, setLocalValue] = useState(searchQuery)
+  const { searchQuery, onSearchChange, onClose } = props
+  const { matchCount, currentIndex, goToNext, goToPrevious } = props
+  const hasMatches = matchCount > 0
 
-  useEffect(() => {
-    setLocalValue(searchQuery)
-  }, [searchQuery])
-
-  const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const value = event.target.value
-    setLocalValue(value)
-    onSearchChange(value)
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.key === 'Enter') {
+      event.preventDefault()
+      if (event.shiftKey) goToPrevious()
+      else goToNext()
+    }
+    if (event.key === 'Escape') {
+      // Otherwise Chrome opens the console
+      event.preventDefault()
+      event.stopPropagation()
+      onClose()
+    }
   }
 
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter') {
-        if (event.shiftKey) {
-          goToPrevious()
-        } else {
-          goToNext()
-        }
-        event.preventDefault()
-      } else if (event.key === 'Escape') {
-        onClose()
-        event.preventDefault()
-      }
-    },
-    [goToNext, goToPrevious, onClose]
-  )
-
-  const hasMatches = matchCount > 0
-  const displayCount = hasMatches
-    ? `${currentIndex + 1} of ${matchCount}`
-    : 'No matches'
-
   return (
-    <div className="flex items-center gap-2 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg pl-3 py-2 pr-24 shadow-lg">
-      <SearchIcon width="1rem" height="1rem" />
+    <Bar className="border-t">
       <Textfield
-        value={localValue}
-        onChange={handleChange}
-        onKeyDown={handleKeyDown}
-        placeholder="Find in response"
-        className="w-48 flex-1"
-        testId="local-search-input"
         type="search"
+        label="Find in response"
+        placeholder="Find in response"
+        className="flex-1 max-w-120"
+        value={searchQuery}
+        onChange={(event) => onSearchChange(event.target.value)}
+        onKeyDown={handleKeyDown}
+        testId="local-search-input"
         autoFocus
-        name={'local-search'}
       />
-      <div className="text-sm text-gray-600 dark:text-gray-400 min-w-[80px] text-center">
-        {searchQuery && displayCount}
+      <span aria-live="polite" className="min-w-26 text-fg-muted">
+        {searchQuery &&
+          (hasMatches ? `${currentIndex + 1} of ${matchCount}` : 'No matches')}
+      </span>
+      <div className="flex ml-auto">
+        <IconButton
+          icon="up"
+          label="Previous match (Shift+Enter)"
+          disabled={!hasMatches}
+          onClick={goToPrevious}
+          testId="search-previous"
+        />
+        <IconButton
+          icon="down"
+          label="Next match (Enter)"
+          disabled={!hasMatches}
+          onClick={goToNext}
+          testId="search-next"
+        />
+        <IconButton
+          icon="close"
+          label="Close (Esc)"
+          onClick={onClose}
+          testId="search-close"
+        />
       </div>
-      <button
-        onClick={goToPrevious}
-        disabled={!hasMatches}
-        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed rotate-180"
-        title="Previous match (Shift+Enter)"
-        data-testid="search-previous"
-      >
-        <ChevronIcon width="1rem" height="1rem" />
-      </button>
-      <button
-        onClick={goToNext}
-        disabled={!hasMatches}
-        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
-        title="Next match (Enter)"
-        data-testid="search-next"
-      >
-        <ChevronIcon width="1rem" height="1rem" />
-      </button>
-      <button
-        onClick={onClose}
-        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700"
-        title="Close (Esc)"
-        data-testid="search-close"
-      >
-        <CloseIcon />
-      </button>
-    </div>
+    </Bar>
   )
 }

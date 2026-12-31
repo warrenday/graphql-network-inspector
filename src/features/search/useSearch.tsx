@@ -1,32 +1,36 @@
 import {
-  PropsWithChildren,
-  useState,
   createContext,
-  useContext,
   useCallback,
+  useContext,
+  useState,
+  type PropsWithChildren,
 } from 'react'
 import { useFindShortcut } from '@/hooks/useFindShortcut'
 
-const SearchContext = createContext<{
+interface ISearchContext {
+  /** Kept while the search panel is closed, for when it opens again */
   searchQuery: string
-  setSearchQuery: React.Dispatch<React.SetStateAction<string>>
+  setSearchQuery: (query: string) => void
   isSearchOpen: boolean
-  setIsSearchOpen: React.Dispatch<React.SetStateAction<boolean>>
-}>({
+  setIsSearchOpen: (isOpen: boolean) => void
+  /** What to mark now. Empty while the search panel is closed */
+  activeSearchQuery: string
+}
+
+const SearchContext = createContext<ISearchContext>({
   searchQuery: '',
-  setSearchQuery: () => null,
+  setSearchQuery: () => {},
   isSearchOpen: false,
-  setIsSearchOpen: () => null,
+  setIsSearchOpen: () => {},
+  activeSearchQuery: '',
 })
 
 export const SearchProvider = ({ children }: PropsWithChildren) => {
   const [searchQuery, setSearchQuery] = useState('')
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 
-  const handleSearchStart = useCallback(() => {
-    setIsSearchOpen(true)
-  }, [setIsSearchOpen])
-  useFindShortcut(handleSearchStart)
+  const openSearch = useCallback(() => setIsSearchOpen(true), [])
+  useFindShortcut(openSearch)
 
   return (
     <SearchContext.Provider
@@ -35,6 +39,7 @@ export const SearchProvider = ({ children }: PropsWithChildren) => {
         setSearchQuery,
         isSearchOpen,
         setIsSearchOpen,
+        activeSearchQuery: isSearchOpen ? searchQuery : '',
       }}
     >
       {children}
@@ -42,14 +47,4 @@ export const SearchProvider = ({ children }: PropsWithChildren) => {
   )
 }
 
-export const useSearch = () => {
-  const { searchQuery, setSearchQuery, isSearchOpen, setIsSearchOpen } =
-    useContext(SearchContext)
-
-  return {
-    searchQuery,
-    setSearchQuery,
-    isSearchOpen,
-    setIsSearchOpen,
-  }
-}
+export const useSearch = () => useContext(SearchContext)

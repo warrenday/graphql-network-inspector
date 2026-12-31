@@ -1,6 +1,20 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { useState, type ComponentProps } from 'react'
 import { ResponseRawView } from './ResponseRawView'
 import * as safeJson from '@/lib/safeJson'
+
+const RawView = (
+  props: Pick<ComponentProps<typeof ResponseRawView>, 'response' | 'onShare'>
+) => {
+  const [autoFormat, setAutoFormat] = useState(true)
+  return (
+    <ResponseRawView
+      {...props}
+      autoFormat={autoFormat}
+      onAutoFormatChange={setAutoFormat}
+    />
+  )
+}
 
 const getDisplayedCode = (container: HTMLElement) =>
   container.querySelector('code')?.textContent
@@ -17,7 +31,7 @@ describe('ResponseRawView', () => {
   })
 
   it('should render the formatted response', () => {
-    const { container } = render(<ResponseRawView response={mockResponse} />)
+    const { container } = render(<RawView response={mockResponse} />)
 
     expect(getDisplayedCode(container)).toBe(
       JSON.stringify(JSON.parse(mockResponse), null, 2)
@@ -25,7 +39,7 @@ describe('ResponseRawView', () => {
   })
 
   it('should render copy button', () => {
-    render(<ResponseRawView response={mockResponse} />)
+    render(<RawView response={mockResponse} />)
 
     const copyButton = screen.getByTestId('copy-button')
     expect(copyButton).toBeInTheDocument()
@@ -33,14 +47,14 @@ describe('ResponseRawView', () => {
 
   it('should render share button when onShare is provided', () => {
     const onShare = vi.fn()
-    render(<ResponseRawView response={mockResponse} onShare={onShare} />)
+    render(<RawView response={mockResponse} onShare={onShare} />)
 
     const shareButton = screen.getByText(/export \/ share/i)
     expect(shareButton).toBeInTheDocument()
   })
 
   it('should not render share button when onShare is not provided', () => {
-    render(<ResponseRawView response={mockResponse} />)
+    render(<RawView response={mockResponse} />)
 
     const shareButton = screen.queryByText(/export \/ share/i)
     expect(shareButton).not.toBeInTheDocument()
@@ -49,7 +63,7 @@ describe('ResponseRawView', () => {
   it.each([{ metaKey: true }, { ctrlKey: true }])(
     'should show search input when F is pressed with %o',
     (modifier) => {
-      render(<ResponseRawView response={mockResponse} />)
+      render(<RawView response={mockResponse} />)
       expect(screen.queryByTestId('local-search-input')).not.toBeInTheDocument()
 
       fireEvent.keyDown(document.body, { code: 'KeyF' })
@@ -62,7 +76,7 @@ describe('ResponseRawView', () => {
   )
 
   it('should hide search input when close button is clicked', async () => {
-    render(<ResponseRawView response={mockResponse} />)
+    render(<RawView response={mockResponse} />)
 
     // Open search
     fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: true })
@@ -82,7 +96,7 @@ describe('ResponseRawView', () => {
   })
 
   it('should clear search query when search is closed', async () => {
-    render(<ResponseRawView response={mockResponse} />)
+    render(<RawView response={mockResponse} />)
 
     // Open search
     fireEvent.keyDown(document.body, { code: 'KeyF', metaKey: true })
@@ -114,34 +128,22 @@ describe('ResponseRawView', () => {
     })
   })
 
-  it('should remove extensions from response', () => {
-    const responseWithExtensions = safeJson.stringify({
-      data: {
-        user: {
-          id: '1',
-          name: 'Test User',
-        },
-      },
-      extensions: {
-        tracing: {
-          duration: 1000000,
-        },
-      },
-    })
-
-    const { container } = render(
-      <ResponseRawView response={responseWithExtensions} />
+  it('should show everything that was received, and exactly so without formatting', () => {
+    const response = '{"data":{"a":1},  "extensions":{"cost":3}}'
+    const { container } = render(<RawView response={response} />)
+    expect(getDisplayedCode(container)).toBe(
+      JSON.stringify(JSON.parse(response), null, 2)
     )
 
-    expect(JSON.parse(getDisplayedCode(container) || '')).toEqual({
-      data: { user: { id: '1', name: 'Test User' } },
-    })
+    fireEvent.click(screen.getByText('Auto Format'))
+
+    expect(getDisplayedCode(container)).toBe(response)
   })
 
   it.each(['<h1>502 Bad Gateway</h1>', '"Unauthorized"', '[1]', 'null'])(
     'should show a response that is not an object: %s',
     (response) => {
-      const { container } = render(<ResponseRawView response={response} />)
+      const { container } = render(<RawView response={response} />)
 
       expect(getDisplayedCode(container)?.replace(/\s/g, '')).toBe(
         response.replace(/\s/g, '')
@@ -149,12 +151,12 @@ describe('ResponseRawView', () => {
     }
   )
 
-  it.each([[''], [undefined]])(
-    'should show {} when response is %p',
-    (response) => {
-      const { container } = render(<ResponseRawView response={response} />)
+  it.each([
+    ['', 'The response is empty'],
+    [undefined, 'Waiting for the response'],
+  ])('should say why there is nothing to show for %j', (response, message) => {
+    render(<RawView response={response} />)
 
-      expect(getDisplayedCode(container)).toBe('{}')
-    }
-  )
+    expect(screen.getByText(message)).toBeInTheDocument()
+  })
 })

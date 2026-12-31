@@ -5,20 +5,8 @@ export const operationColors: Record<
   OperationType,
   { text: string; bg: string }
 > = {
-  query: {
-    text: 'text-green-400',
-    bg: 'bg-green-400',
-  },
-  mutation: {
-    text: 'text-indigo-400',
-    bg: 'bg-indigo-400',
-  },
-  subscription: {
-    text: 'text-blue-400',
-    bg: 'bg-blue-400',
-  },
-  persisted: {
-    text: 'text-yellow-400',
-    bg: 'bg-yellow-400',
-  },
+  query: { text: 'text-op-query', bg: 'bg-op-query' },
+  mutation: { text: 'text-op-mutation', bg: 'bg-op-mutation' },
+  subscription: { text: 'text-op-subscription', bg: 'bg-op-subscription' },
+  persisted: { text: 'text-op-persisted', bg: 'bg-op-persisted' },
 }

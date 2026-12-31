@@ -1,78 +1,91 @@
-import React, { PropsWithChildren } from 'react'
-import { Button } from '@/components/Button'
+import { Component, type ErrorInfo, type PropsWithChildren } from 'react'
+import { Button, LinkButton } from '@/components/Button'
+import { CopyButton } from '@/components/CopyButton'
 
-interface IErrorInfoProps {
+/** GitHub refuses addresses that are much longer */
+const MAX_STACK_LENGTH = 1500
+
+const getIssueUrl = ({ message, stack = '' }: Error) => {
+  const url = new URL(
+    'https://github.com/warrenday/graphql-network-inspector/issues/new'
+  )
+  url.searchParams.set('title', `Bug report: ${message}`)
+  url.searchParams.set(
+    'body',
+    [
+      `I encountered an error: ${message}`,
+      `Version: ${__APP_VERSION__}`,
+      `\`\`\`\n${stack.slice(0, MAX_STACK_LENGTH)}\n\`\`\``,
+    ].join('\n\n')
+  )
+  return url.href
+}
+
+interface IErrorScreenProps {
   error: Error
   onReload: () => void
 }
 
-const GitHubIssueLink = (props: IErrorInfoProps) => {
-  const { error, onReload } = props
-
-  const title = encodeURIComponent(`Bug report: ${error.message}`)
-  const body = encodeURIComponent(`I encountered an error: ${error.message}`)
-  const githubUrl = `https://github.com/warrenday/graphql-network-inspector/issues/new?title=${title}&body=${body}`
+const ErrorScreen = ({ error, onReload }: IErrorScreenProps) => {
+  const details = error.stack || error.message
 
   return (
-    <div className="w-screen h-screen flex flex-col flex-1 items-center justify-center">
-      <div className="p-6 flex flex-col text-center">
-        <div>Something went wrong:</div>
-        <div className="mt-2 mx-auto text-red-400 rounded-md w-fit">
-          {error.message}
-          {error.stack && <pre className="text-left mt-2">{error.stack}</pre>}
-        </div>
-        <div className="mt-12 mx-auto">
-          <div className="max-w-[400px]">
-            To help us debug the issue, please report on github and include any
-            relevant stack traces or print screens.
-          </div>
-          <a href={githubUrl} target="_blank" rel="noopener noreferrer">
-            <Button className="mt-4" variant="primary">
-              Report issue on GitHub
-            </Button>
-          </a>
-          <button
-            className="underline pt-10 block text-center m-auto"
-            onClick={onReload}
-          >
-            Reload app
-          </button>
-        </div>
+    <div role="alert" className="h-full overflow-auto p-6 space-y-6">
+      <h2 className="font-bold">Something went wrong: {error.message}</h2>
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={onReload}>Try again</Button>
+        <CopyButton label="Copy details" textToCopy={details} />
+        <LinkButton href={getIssueUrl(error)}>Report on GitHub</LinkButton>
       </div>
+      <pre className="overflow-x-auto p-4 rounded-panel bg-surface-raised text-danger-fg font-mono text-small">
+        {details}
+      </pre>
     </div>
   )
 }
 
-interface IErrorBoundaryState {
-  hasError: boolean
-  error: Error | null
+interface IErrorBoundaryProps {
+  /** Try again when this changes, as other content may work */
+  resetKey?: string
 }
 
-export class ErrorBoundary extends React.Component<PropsWithChildren> {
-  state: IErrorBoundaryState = { hasError: false, error: null }
+interface IErrorBoundaryState {
+  error: Error | null
+  resetKey?: string
+}
 
-  componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+/** Shows what went wrong in place of its children, and nothing else */
+export class ErrorBoundary extends Component<
+  PropsWithChildren<IErrorBoundaryProps>,
+  IErrorBoundaryState
+> {
+  state: IErrorBoundaryState = { error: null, resetKey: this.props.resetKey }
+
+  static getDerivedStateFromError(error: Error) {
+    return { error }
+  }
+
+  static getDerivedStateFromProps(
+    { resetKey }: IErrorBoundaryProps,
+    state: IErrorBoundaryState
+  ) {
+    return resetKey === state.resetKey ? null : { error: null, resetKey }
+  }
+
+  componentDidCatch(error: Error, errorInfo: ErrorInfo) {
     console.error('Error caught by ErrorBoundary:', error)
     console.error('Error details:', errorInfo)
   }
 
-  static getDerivedStateFromError(error: Error) {
-    return { hasError: true, error }
-  }
-
   render() {
-    if (this.state.hasError && this.state.error) {
-      return (
-        <GitHubIssueLink
-          error={this.state.error}
-          onReload={() => {
-            this.setState({ hasError: false, error: null })
-          }}
-        />
-      )
-    }
+    const { error } = this.state
+    if (!error) return this.props.children
 
-    // Normally, just render children
-    return this.props.children
+    return (
+      <ErrorScreen
+        error={error}
+        onReload={() => this.setState({ error: null })}
+      />
+    )
   }
 }

@@ -1,108 +1,73 @@
+import {
+  Popover,
+  PopoverBackdrop,
+  PopoverButton,
+  PopoverPanel,
+} from '@headlessui/react'
+import { useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { IconButton } from '@/components/IconButton'
 import { cn } from '@/lib/cn'
-import React, { useEffect, useRef, useState } from 'react'
-import { Button } from '@/components/Button'
-import { ChevronIcon } from '@/components/Icons/ChevronIcon'
-import { Popover } from '@/components/Popover'
 
 interface IOverflowPopoverProps {
-  className?: string
-  items: React.ReactNode[]
+  /** Shown in a row, as far as they fit. Each needs a key */
+  items: ReactElement[]
+  /** Always behind the "more" button */
+  menuItems?: ReactElement[]
 }
 
-interface IItemProps {
-  isVisible?: boolean
-  children?: React.ReactNode
-}
-
-export const Item = React.forwardRef<HTMLDivElement, IItemProps>(
-  (props, ref) => {
-    const { children, isVisible = true } = props
-
-    return (
-      <div
-        ref={ref}
-        className={isVisible ? '' : 'invisible pointer-events-none'}
-      >
-        {children}
-      </div>
-    )
-  }
-)
-
-const useVisibilityObserver = (
-  refs: React.RefObject<(HTMLDivElement | null)[]>
-) => {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const [itemsOnScreen, setItemOnScreen] = useState<boolean[]>([])
-
-  useEffect(() => {
-    // Our own element is as wide as its items, so watch the toolbar around it
-    const toolbar = containerRef.current?.parentElement
-    if (!toolbar) {
-      return
-    }
-
-    const measure = () => {
-      const windowWidth = window.innerWidth - 30
-      const elementVisibility = refs.current.map((element) => {
-        const elementRightEdge = element?.getBoundingClientRect().right || 0
-
-        return elementRightEdge < windowWidth
-      })
-      setItemOnScreen(elementVisibility)
-    }
-
-    // Also runs once at the start
-    const observer = new ResizeObserver(measure)
-    observer.observe(toolbar)
-    return () => observer.disconnect()
-  }, [refs])
-
-  return { containerRef, itemsOnScreen }
+/** How many of the children are on the first line */
+const countOnFirstLine = (row: HTMLElement) => {
+  const tops = Array.from(row.children, (child) =>
+    child instanceof HTMLElement ? child.offsetTop : 0
+  )
+  return tops.filter((top) => top === tops[0]).length
 }
 
 export const OverflowPopover = (props: IOverflowPopoverProps) => {
-  const { items, className } = props
-  const itemRefs = useRef<(HTMLDivElement | null)[]>([])
-  const { containerRef, itemsOnScreen } = useVisibilityObserver(itemRefs)
-  const isAnyItemOffScreen = itemsOnScreen.some((isOnScreen) => !isOnScreen)
+  const { items, menuItems = [] } = props
+  const rowRef = useRef<HTMLDivElement>(null)
+  const [visibleCount, setVisibleCount] = useState(items.length)
+  const hiddenItems = [...items.slice(visibleCount), ...menuItems]
+
+  useLayoutEffect(() => {
+    const row = rowRef.current
+    if (!row) return
+
+    const measure = () => setVisibleCount(countOnFirstLine(row))
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(row)
+    return () => observer.disconnect()
+  }, [])
 
   return (
-    <div ref={containerRef} className={cn('flex items-center', className)}>
-      {items.map((item, index) => {
-        const isOnScreen = itemsOnScreen[index] ?? true
-
-        return (
-          <Item
-            key={index}
-            ref={(el) => {
-              itemRefs.current[index] = el
-            }}
-            isVisible={isOnScreen}
+    <>
+      {/* What does not fit wraps to the next line, which is out of sight */}
+      <div
+        ref={rowRef}
+        className="flex-1 min-w-0 h-14 flex flex-wrap gap-x-6 overflow-hidden"
+      >
+        {items.map((item, index) => (
+          <div
+            key={item.key}
+            className={cn(
+              'h-14 flex items-center',
+              index >= visibleCount && 'invisible'
+            )}
           >
             {item}
-          </Item>
-        )
-      })}
-
-      {isAnyItemOffScreen && (
-        <div className="absolute top-0 bottom-0 right-0 flex items-center">
-          <div className="justify-center h-fit pr-2">
-            <Popover button={<Button icon={<ChevronIcon />} />}>
-              <div className="p-4 flex flex-col space-y-2">
-                {items.map((item, index) => {
-                  const isOnScreen = itemsOnScreen[index]
-                  if (isOnScreen) {
-                    return null
-                  }
-
-                  return <Item key={index}>{item}</Item>
-                })}
-              </div>
-            </Popover>
           </div>
-        </div>
+        ))}
+      </div>
+      {hiddenItems.length > 0 && (
+        <Popover className="relative">
+          <PopoverButton as={IconButton} icon="more" label="More" />
+          <PopoverBackdrop className="fixed z-50 inset-0 bg-[#0004]" />
+          <PopoverPanel className="absolute z-50 right-0 mt-1 flex flex-col items-start gap-4 p-4 rounded-panel border border-line bg-surface-raised shadow-lg">
+            {hiddenItems}
+          </PopoverPanel>
+        </Popover>
       )}
-    </div>
+    </>
   )
 }

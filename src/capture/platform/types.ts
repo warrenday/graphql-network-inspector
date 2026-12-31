@@ -10,12 +10,16 @@ import type { IHeader } from '@/lib/headers'
 export interface IStartedRequest {
   /** Redirects report the same id again */
   id: string
+  /** In milliseconds, as from Date.now() */
+  startedAt: number
   url: string
   method: string
   body?: Bytes
 }
 
 export interface IFinishedRequest {
+  /** In milliseconds, as from Date.now() */
+  startedAt: number
   url: string
   method: string
   headers: IHeader[]

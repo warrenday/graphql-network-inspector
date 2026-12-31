@@ -52,8 +52,10 @@ const isHarEntry = (
 ): event is Extract<BrowserEvent, ['onRequestFinished', unknown]> =>
   event[0] === 'onRequestFinished'
 
+type Theme = 'dark' | 'default'
+
 interface IFakeChromeOptions {
-  theme?: 'dark' | 'default'
+  theme?: Theme
   /** Requests that finished before the panel opened */
   history?: ScenarioName[]
   storage?: Record<string, unknown>
@@ -84,13 +86,19 @@ export const createFakeChrome = ({
       callback({ os: 'mac' }),
     onMessage: events.onMessage,
   }
+  let onThemeChange: ((theme: Theme) => void) | undefined
   let isDebuggerAttached = false
   let requestCount = 0
 
   const chrome = {
     devtools: {
       inspectedWindow: { tabId: TAB_ID },
-      panels: { themeName: theme },
+      panels: {
+        themeName: theme,
+        setThemeChangeHandler: (handler?: (theme: Theme) => void) => {
+          onThemeChange = handler
+        },
+      },
       network: {
         getHAR: (callback: (log: { entries: unknown[] }) => void) =>
           callback({
@@ -184,6 +192,7 @@ export const createFakeChrome = ({
       events.onDebuggerDetach.emit({ tabId: TAB_ID }, 'canceled_by_user')
     },
 
+    changeTheme: (theme: Theme) => onThemeChange?.(theme),
     navigate: (url = 'https://example.com/') => events.onNavigated.emit(url),
 
     /** Send a message as a content script would, and get what is sent back */

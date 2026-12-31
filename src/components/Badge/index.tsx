@@ -1,11 +1,20 @@
-import { PropsWithChildren } from 'react'
+import type { ReactNode } from 'react'
+import { cn } from '@/lib/cn'
 
-export const Badge = (props: PropsWithChildren) => {
-  const { children } = props
-
-  return (
-    <span className="px-2 py-0.5 bg-white dark:bg-gray-700 rounded-md font-bold shadow-xs">
-      {children}
-    </span>
-  )
+interface IBadgeProps {
+  title?: string
+  className?: string
+  children: ReactNode
 }
+
+export const Badge = ({ title, className, children }: IBadgeProps) => (
+  <span
+    title={title}
+    className={cn(
+      'shrink-0 px-2 py-0.5 rounded-control font-bold bg-surface dark:bg-control shadow-xs',
+      className
+    )}
+  >
+    {children}
+  </span>
+)

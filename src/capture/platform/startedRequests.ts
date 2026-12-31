@@ -22,6 +22,7 @@ export const createStartedRequests = (
     ) => {
       onStarted({
         id: details.requestId,
+        startedAt: details.timeStamp,
         url: details.url,
         method: details.method,
         body: getBody(details),

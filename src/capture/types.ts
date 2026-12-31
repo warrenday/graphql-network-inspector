@@ -28,6 +28,8 @@ export interface INetworkRequest {
   id: string
   url: string
   method: string
+  /** In milliseconds, as from Date.now() */
+  startedAt: number
   /** -1 while pending, and 0 when the request failed */
   status: number
   time: number
@@ -60,6 +62,7 @@ export interface ISubscription {
   url: string
   method: string
   status: number
+  startedAt: number
   messages: ISubscriptionMessage[]
   request: { headers: IHeader[] }
   response: { headers: IHeader[] }

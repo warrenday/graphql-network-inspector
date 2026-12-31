@@ -1,8 +1,5 @@
 import { PropsWithChildren, useState, createContext, useContext } from 'react'
 
-export type RequestViewSectionType =
-  'query' | 'variables' | 'extensions' | 'request'
-
 const RequestViewSectionsContext = createContext<{
   collapsedSections: Partial<Record<string, boolean>>
   setIsSectionCollapsed: (sectionId: string, isCollapsed: boolean) => void

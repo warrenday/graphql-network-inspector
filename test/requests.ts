@@ -19,6 +19,7 @@ export const aCompleteRequest = ({
   id: `request-${++count}`,
   url: 'https://api.example.com/graphql',
   method: 'POST',
+  startedAt: 0,
   status: response === null ? -1 : 200,
   time: 100,
   ...rest,

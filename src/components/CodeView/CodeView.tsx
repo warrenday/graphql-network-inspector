@@ -1,82 +1,69 @@
-import React, { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { Button } from '@/components/Button'
+import { EmptyState } from '@/components/EmptyState'
+import { useSearch } from '@/features/search/useSearch'
 import { useHighlight } from '@/hooks/useHighlight'
-import { toMegabytes } from '@/lib/toMegabytes'
-import {
-  useMarkSearch,
-  useLocalMark,
-  type ISearchMatches,
-} from '@/hooks/useMark'
+import { useLocalMark, useMark, type ISearchMatches } from '@/hooks/useMark'
+import { cn } from '@/lib/cn'
 import { config } from '@/lib/config'
-import classes from './CodeView.module.css'
+import { toMegabytes } from '@/lib/toMegabytes'
 
 interface ICodeViewProps {
   text: string
   language: 'graphql' | 'json'
   autoFormat?: boolean
   className?: string
+  /** Break long lines. For text that is not laid out */
+  isWrapped?: boolean
+  /** Look for this, in place of what the search panel is looking for */
   searchQuery?: string
   onSearchResults?: (matches: ISearchMatches) => void
 }
 
-const CodeTooLargeMessage = () => {
-  return (
-    <div className="dark:text-white">
-      The response payload is too large to display.
-    </div>
-  )
-}
+const scrollToFirst = ([mark]: HTMLElement[]) => mark?.scrollIntoView()
 
 const CodeRenderer = (props: ICodeViewProps) => {
-  const { text, language, autoFormat, searchQuery, onSearchResults } = props
+  const { text, language, autoFormat, className, isWrapped } = props
+  const { searchQuery, onSearchResults } = props
   const { markup } = useHighlight(language, text, autoFormat)
+  const { activeSearchQuery } = useSearch()
 
-  // Use local search if searchQuery is provided, otherwise use global search
-  const globalRef = useMarkSearch(markup)
-  const localMark = useLocalMark(searchQuery || '', markup)
-
-  const ref = searchQuery ? localMark.ref : globalRef
+  const globalRef = useMark(activeSearchQuery, markup, scrollToFirst)
+  const local = useLocalMark(searchQuery || '', markup)
 
   // Notify parent of search results if using local search
-  const { matches } = localMark
+  const { matches } = local
   useEffect(() => {
     if (searchQuery) onSearchResults?.(matches)
   }, [searchQuery, onSearchResults, matches])
 
   return (
-    <pre>
+    <pre className={className}>
       <code
         dangerouslySetInnerHTML={{ __html: markup }}
-        className={classes.container}
-        ref={ref}
+        className={cn(
+          'font-mono text-body leading-[21px]',
+          isWrapped && 'whitespace-pre-wrap wrap-anywhere'
+        )}
+        ref={searchQuery ? local.ref : globalRef}
       />
     </pre>
   )
 }
 
 export const CodeView = (props: ICodeViewProps) => {
-  const {
-    text,
-    language,
-    autoFormat,
-    className,
-    searchQuery,
-    onSearchResults,
-  } = props
-  const size = toMegabytes(text.length)
+  const [isLargeAllowed, setIsLargeAllowed] = useState(false)
+  const size = toMegabytes(props.text.length)
 
-  return (
-    <div className={className}>
-      {size > config.maxUsableResponseSizeMb ? (
-        <CodeTooLargeMessage />
-      ) : (
-        <CodeRenderer
-          autoFormat={autoFormat}
-          text={text}
-          language={language}
-          searchQuery={searchQuery}
-          onSearchResults={onSearchResults}
-        />
-      )}
-    </div>
-  )
+  if (size > config.maxUsableResponseSizeMb && !isLargeAllowed) {
+    return (
+      <EmptyState
+        message={`This is ${size} MB, which may take a while to show.`}
+        action={
+          <Button onClick={() => setIsLargeAllowed(true)}>Show anyway</Button>
+        }
+      />
+    )
+  }
+  return <CodeRenderer {...props} />
 }

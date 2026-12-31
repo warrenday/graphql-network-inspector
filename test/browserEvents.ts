@@ -137,7 +137,7 @@ export const toBrowserEvents = (
       frameId: 0,
       parentFrameId: -1,
       type: 'xmlhttprequest',
-      timeStamp: 0,
+      timeStamp: Date.now(),
     } as const
     return [
       [
