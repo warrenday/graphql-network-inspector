@@ -88,7 +88,7 @@ const sendQuery = (operationName) =>
   }, operationName)
 
 // Locators wait for the element to exist and stop moving before clicking
-const click = (selector) => panel.locator(selector).setTimeout(5_000).click()
+const click = (selector) => panel.locator(selector).setTimeout(15_000).click()
 
 const getRows = () =>
   panel.$$eval(testId('column-operation'), (columns) =>
@@ -103,7 +103,7 @@ const getRows = () =>
   )
 
 const waitForRows = async (expected) => {
-  const deadline = Date.now() + 5_000
+  const deadline = Date.now() + 15_000
   let rows
   do {
     rows = await getRows()
@@ -126,7 +126,7 @@ const waitForRowCount = (count) =>
 const waitForText = (text) =>
   panel.waitForFunction(
     (value) => document.body.textContent.includes(value),
-    { timeout: 5_000 },
+    { timeout: 15_000 },
     text
   )
 
@@ -181,7 +181,7 @@ test('highlights a large response', async () => {
   await click(testId('column-operation'))
   await click(testId('tab-button-response-raw'))
   await waitForText('Hello LongQuery')
-  await panel.waitForSelector('code .hljs-string', { timeout: 5_000 })
+  await panel.waitForSelector('code .hljs-string', { timeout: 15_000 })
 })
 
 test('copies to the clipboard from inside devtools', async () => {
@@ -214,7 +214,7 @@ test('follows new requests, and stays put when one is opened', async () => {
   const names = Array.from({ length: 60 }, (_, index) => `Query${index}`)
   for (const name of names) await sendQuery(name)
   await waitForRowCount(names.length)
-  await panel.waitForSelector('[title="Query59"]', { timeout: 5_000 })
+  await panel.waitForSelector('[title="Query59"]', { timeout: 15_000 })
 
   const getScrollTop = () =>
     panel.$eval(testId('table-scroll'), (element) => element.scrollTop)

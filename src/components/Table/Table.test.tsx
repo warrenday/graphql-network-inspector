@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { Table } from './index'
 
@@ -108,6 +108,75 @@ describe('Table', () => {
 
     rerender(renderRows([first, nested, ...rest, { id: '4', title: 'Jaws' }]))
     expect(list.scrollTop).toBe(500)
+  })
+
+  it('keeps following when rows arrive before its own scroll is reported', () => {
+    const renderRows = (count: number) => (
+      <Table
+        label="Films"
+        columns={[]}
+        data={Array.from({ length: count }, (_, id) => ({
+          id: String(id),
+          title: '',
+        }))}
+        emptyState={null}
+        onRowSelect={() => {}}
+        isScrollBottomMaintained
+      />
+    )
+    const { rerender } = render(renderRows(1))
+    const list = screen.getByTestId('table-scroll')
+    const setHeight = (value: number) =>
+      Object.defineProperty(list, 'scrollHeight', { value, configurable: true })
+
+    setHeight(5_000)
+    rerender(renderRows(2))
+    setHeight(10_000)
+    fireEvent.scroll(list)
+    rerender(renderRows(3))
+    expect(list.scrollTop).toBe(10_000)
+
+    // The user scrolls up
+    list.scrollTop = 200
+    fireEvent.scroll(list)
+    setHeight(15_000)
+    rerender(renderRows(4))
+    expect(list.scrollTop).toBe(200)
+  })
+
+  it('goes to the newest row when devtools shows a hidden panel', () => {
+    let reportSize = () => {}
+    vi.stubGlobal(
+      'ResizeObserver',
+      class extends ResizeObserver {
+        constructor(callback: ResizeObserverCallback) {
+          super(callback)
+          const report = reportSize
+          reportSize = () => {
+            report()
+            callback([], this)
+          }
+        }
+      }
+    )
+    const height = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get')
+    height.mockReturnValue(0)
+    renderTable({ isScrollBottomMaintained: true })
+    const list = screen.getByTestId('table-scroll')
+    Object.defineProperty(list, 'scrollHeight', { value: 5_000 })
+
+    height.mockReturnValue(1000)
+    act(() => reportSize())
+    expect(list.scrollTop).toBe(5_000)
+
+    // Not when it only changes size
+    list.scrollTop = 200
+    height.mockReturnValue(500)
+    act(() => reportSize())
+    expect(list.scrollTop).toBe(200)
+
+    height.mockRestore()
+    vi.unstubAllGlobals()
   })
 
   it('only draws the rows that fit', () => {
