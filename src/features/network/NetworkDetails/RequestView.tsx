@@ -66,7 +66,7 @@ export const RequestView = (props: IRequestViewProps) => {
             label="Copy as cURL"
             textToCopy={() => toCurl(networkRequest)}
           />
-          <ShareButton onShare={onShare} />
+          <ShareButton onShare={onShare} isPending={!networkRequest.response} />
         </>
       }
     >

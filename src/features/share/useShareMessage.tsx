@@ -30,7 +30,7 @@ const prepareSharePayload = (networkRequest: INetworkRequest) => {
       body: networkRequest.request.body,
     },
     response: {
-      headers: networkRequest.response?.headers,
+      headers: networkRequest.response?.headers ?? [],
       body: responseBody,
     },
   }

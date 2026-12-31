@@ -1,5 +1,5 @@
-import { isRecord, parse } from '@/lib/safeJson'
-import { mergeResponseParts } from './incremental'
+import { parse } from '@/lib/safeJson'
+import { mergeEvents, mergeResponseParts } from './incremental'
 
 /**
  * A response as one value, however many parts it arrived in. Null when it is
@@ -10,13 +10,10 @@ export const getResponseData = ({
   stream,
 }: {
   body: string
-  stream?: { parts: string[] }
+  stream?: { kind: 'incremental' | 'events'; parts: string[] }
 }): unknown => {
   if (!stream?.parts.length) return parse<unknown>(body)
-
-  const merged = mergeResponseParts(stream.parts)
-  if (!isRecord(merged)) return merged
-  // Only tells the client whether to expect another part
-  const { hasNext, ...data } = merged
-  return data
+  return stream.kind === 'events'
+    ? mergeEvents(stream.parts)
+    : mergeResponseParts(stream.parts)
 }

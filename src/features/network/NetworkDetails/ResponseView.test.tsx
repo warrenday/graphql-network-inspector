@@ -71,10 +71,17 @@ describe('ResponseView', () => {
     expect(screen.getByText('Waiting for the response')).toBeInTheDocument()
   })
 
-  // The format of graphql-js 17 is not merged. Fixed in phase 8
-  it.fails('merges a @defer response that refers to parts by id', () => {
+  it('merges a @defer response that refers to parts by id', () => {
     renderScenario('IncrementalById')
 
     expect(screen.getByText('"Ann"')).toBeInTheDocument()
+    expect(screen.queryByText('pending')).not.toBeInTheDocument()
+  })
+
+  it('keeps the events of a stream apart', () => {
+    renderScenario('EventStream')
+
+    expect(screen.getAllByText('tick')).toHaveLength(2)
+    expect(screen.getByText('Timeline (2 events)')).toBeInTheDocument()
   })
 })

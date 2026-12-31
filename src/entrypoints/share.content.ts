@@ -42,7 +42,8 @@ export default defineContentScript({
         return
       }
 
-      if (response.message === 'draft') {
+      // Nothing answers when the panel has been closed
+      if (response?.message === 'draft') {
         insertDraftPayload(response.payload)
       }
     })

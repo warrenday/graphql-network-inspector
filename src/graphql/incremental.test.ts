@@ -1,4 +1,5 @@
 import {
+  mergeEvents,
   mergeIncrementalChunk as mergeChunk,
   mergeResponseParts,
 } from './incremental'
@@ -174,7 +175,6 @@ describe('incremental responses', () => {
             posts: [{ title: 'Post 1' }],
           },
         },
-        hasNext: true,
       })
     })
 
@@ -200,6 +200,55 @@ describe('incremental responses', () => {
       })
     })
 
+    it('finds the place of a part by its id', () => {
+      const result = mergeResponseParts(
+        [
+          {
+            data: { user: { posts: [{ id: 'a' }] } },
+            pending: [
+              { id: '0', path: ['user'] },
+              { id: '1', path: ['user', 'posts'] },
+            ],
+            hasNext: true,
+          },
+          {
+            incremental: [
+              { id: '0', data: { name: 'Ann' } },
+              { id: '0', subPath: ['address'], data: { city: 'Oslo' } },
+              { id: '1', items: [{ id: 'b' }, { id: 'c' }] },
+            ],
+            pending: [{ id: '2', path: ['user', 'address'] }],
+            completed: [{ id: '0' }, { id: '1' }],
+            hasNext: true,
+          },
+          {
+            completed: [{ id: '2', errors: [{ message: 'Too slow' }] }],
+            hasNext: false,
+          },
+        ].map((part) => JSON.stringify(part))
+      )
+
+      expect(result).toEqual({
+        data: {
+          user: {
+            posts: [{ id: 'a' }, { id: 'b' }, { id: 'c' }],
+            name: 'Ann',
+            address: { city: 'Oslo' },
+          },
+        },
+        errors: [{ message: 'Too slow' }],
+      })
+    })
+
+    it('adds the items of an older @stream response to their list', () => {
+      const result = mergeResponseParts([
+        '{"data":{"posts":[1]},"hasNext":true}',
+        '{"incremental":[{"items":[2,3],"path":["posts",1]}],"hasNext":false}',
+      ])
+
+      expect(result).toEqual({ data: { posts: [1, 2, 3] } })
+    })
+
     it('handles invalid JSON in chunks gracefully', () => {
       const parts = [
         JSON.stringify({ data: { user: { id: '1' } } }),
@@ -210,6 +259,26 @@ describe('incremental responses', () => {
       expect(result).toEqual({
         data: { user: { id: '1' } },
       })
+    })
+  })
+
+  describe('mergeEvents', () => {
+    it('keeps results apart, however alike', () => {
+      const events = ['{"data":{"list":[1]}}', '{"data":{"list":[1,2]}}']
+
+      expect(mergeEvents(events)).toEqual([
+        { data: { list: [1] } },
+        { data: { list: [1, 2] } },
+      ])
+    })
+
+    it('merges the parts of one result', () => {
+      const events = [
+        '{"data":{"a":1},"hasNext":true}',
+        '{"incremental":[{"data":{"b":2},"path":[]}],"hasNext":false}',
+      ]
+
+      expect(mergeEvents(events)).toEqual({ data: { a: 1, b: 2 } })
     })
   })
 
