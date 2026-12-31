@@ -96,5 +96,9 @@ A test fails on any unexpected `console.error` or `console.warn`, and on listene
 - `@/` is an alias for `src/`. WXT sets it for builds; `tsconfig.json` and `vitest.config.mts` repeat it.
 - Import with `./` inside a folder and `@/` across folders. Lint rejects `../`.
 - Named exports, and interfaces start with `I`.
-- UI changes must work in both dark and light mode (Tailwind `dark:` classes, see `useTheme.ts`). The PR template asks for a screenshot of each.
-- Join class names with `cn()` (`src/helpers/cn.ts`), with classes from props last. Tailwind is configured in `src/index.css`, where `gray` is Tailwind's neutral and `yellow` its amber.
+- UI changes must work in both dark and light mode, and from 400px wide. The PR template asks for a screenshot of each mode.
+- `src/index.css` lists every colour, text size and corner, once per theme (`bg-surface-raised`, `text-fg-muted`, `text-small`). Tailwind's own are switched off, so `bg-gray-500` does nothing. The spacing step is 2.5px: `h-12` is 30px.
+- Join class names with `cn()` (`src/lib/cn.ts`), with classes from props last.
+- Lay out by the width of the container (`@min-[460px]:`, `useIsNarrow`), not of the window, because panes can be resized.
+- Icon buttons need a `label`. Say why something is empty with `EmptyState`.
+- The request table only draws the rows in view, so tests cannot count rows in a long list.

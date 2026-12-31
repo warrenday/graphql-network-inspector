@@ -44,9 +44,12 @@ Enable subscription monitoring from the operation type filters in the toolbar.
 
 ### Keyboard Shortcuts
 
-- Click any header to copy to clipboard
-- Double click any JWT token header to both decode and copy to clipboard
-- Press `Cmd/Ctrl + F` to open the full search panel
+- `Up`, `Down`, `Home` and `End` move through the requests, and `Esc` closes the details
+- `Cmd/Ctrl + F` searches every request, or only the response when the raw response is open
+- `Enter` and `Shift + Enter` go to the next and previous match in the raw response
+- `Cmd/Ctrl + click` in the response tree opens or closes every level
+
+In the Headers tab, hover a header to copy its value. JWT tokens have a button to decode them.
 
 ## Issue with extension not loading
 
