@@ -2,9 +2,10 @@ import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'wxt'
 import { version } from './package.json'
 
-// The oldest versions Tailwind 4 supports
+// The oldest version Tailwind 4 supports
 const MIN_CHROME_VERSION = '111'
-const MIN_FIREFOX_VERSION = '128.0'
+// The oldest version Mozilla supports. Export does not work in 140
+const MIN_FIREFOX_VERSION = '153.0'
 
 const FIREFOX_ID = 'warrenjday@graphqlnetworkinspector.com'
 
@@ -46,13 +47,11 @@ export default defineConfig({
           : 'GraphQL Network Inspector (Dev Build)',
       description: 'Simple and clean network inspector for GraphQL',
       icons: { 128: 'icon.png' },
-      // Firefox has no debugger API
-      permissions: isFirefox
-        ? ['webRequest', 'storage']
-        : ['webRequest', 'storage', 'debugger'],
-      host_permissions: ['<all_urls>'],
+      // Firefox gives a panel neither webRequest nor debugger, so it is not
+      // asked for access to every site either
       ...(isFirefox
         ? {
+            permissions: ['storage'],
             browser_specific_settings: {
               gecko: {
                 id: FIREFOX_ID,
@@ -60,7 +59,11 @@ export default defineConfig({
               },
             },
           }
-        : { minimum_chrome_version: MIN_CHROME_VERSION }),
+        : {
+            permissions: ['webRequest', 'storage', 'debugger'],
+            host_permissions: ['<all_urls>'],
+            minimum_chrome_version: MIN_CHROME_VERSION,
+          }),
     }
   },
 })

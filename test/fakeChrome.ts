@@ -61,6 +61,8 @@ interface IFakeChromeOptions {
   storage?: Record<string, unknown>
   /** Refuse to attach the debugger, with this message */
   attachError?: string
+  /** What Firefox gives a panel: no webRequest and no debugger */
+  isLimited?: boolean
 }
 
 /** A new, independent chrome, and the controls to make things happen in it */
@@ -69,6 +71,7 @@ export const createFakeChrome = ({
   history = [],
   storage: initialStorage = {},
   attachError,
+  isLimited = false,
 }: IFakeChromeOptions = {}) => {
   const events = {
     onRequestFinished: createEvent(),
@@ -156,6 +159,10 @@ export const createFakeChrome = ({
       onDetach: events.onDebuggerDetach,
     },
   } as unknown as IChromeApi
+
+  if (isLimited) {
+    Object.assign(chrome, { webRequest: undefined, debugger: undefined })
+  }
 
   const emit = ([name, details]: BrowserEvent) =>
     events[name].emit(details as never)

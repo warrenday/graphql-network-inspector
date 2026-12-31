@@ -265,7 +265,16 @@ export const scenarios = {
       body: 'event: next\ndata: {"data":{"tick":1}}\n\nevent: next\ndata: {"data":{"tick":2}}\n\nevent: complete\ndata:\n\n',
     },
   },
-  Large: post(createQuery('Large'), { data: { value: 'x'.repeat(2_000_000) } }),
+  /** About 2 MB. A list, because one long text is far less work to show */
+  Large: post(createQuery('Large'), {
+    data: {
+      users: Array.from({ length: 30_000 }, (_, index) => ({
+        id: `user-${index}`,
+        name: `User number ${index}`,
+        isActive: true,
+      })),
+    },
+  }),
   Quotes: post(createQuery('Quotes', { name: `it's "quoted" \\ $HOME` })),
   Redirected: post(createQuery('Redirected'), undefined, {
     redirectTo: '/graphql/v2',

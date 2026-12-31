@@ -28,6 +28,8 @@ interface INetworkPanelProps {
   networkRequests: INetworkRequest[]
   subscriptions: ISubscription[]
   clearWebRequests: () => void
+  /** Whether this browser can show live subscriptions */
+  hasConnections: boolean
   userSettings: IUserSettings
   setUserSettings: (userSettings: Partial<IUserSettings>) => void
 }
@@ -75,6 +77,7 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
   const {
     networkRequests,
     subscriptions,
+    hasConnections,
     clearWebRequests,
     selectedRowId,
     setSelectedRowId,
@@ -94,9 +97,18 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
         text: debouncedFilter,
         isInverted: isInvertFilterActive,
         isRegex: isRegexActive,
-        operationFilters,
+        // Off by default only because of the banner that a debugger shows
+        operationFilters: hasConnections
+          ? operationFilters
+          : { ...operationFilters, subscription: true },
       }),
-    [debouncedFilter, isInvertFilterActive, isRegexActive, operationFilters]
+    [
+      debouncedFilter,
+      isInvertFilterActive,
+      isRegexActive,
+      operationFilters,
+      hasConnections,
+    ]
   )
 
   /** Batches whose operations each have a row */
@@ -152,6 +164,7 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
       <Toolbar
         userSettings={userSettings}
         onChange={setUserSettings}
+        hasConnections={hasConnections}
         isFilterInvalid={filterError !== undefined}
         onClear={() => {
           setSelectedRowId(null)
@@ -195,7 +208,7 @@ export const NetworkPanel = (props: INetworkPanelProps) => {
           }
         />
       </div>
-      <QuickFilters />
+      <QuickFilters hasConnections={hasConnections} />
     </div>
   )
 }

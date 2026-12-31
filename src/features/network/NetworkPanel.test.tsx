@@ -33,6 +33,7 @@ const NetworkPanelContainer = ({
       setSelectedRowId={setSelectedRowId}
       networkRequests={networkRequests}
       subscriptions={[]}
+      hasConnections
       clearWebRequests={clearWebRequests}
     />
   )

@@ -181,6 +181,7 @@ export const toBrowserEvents = (
           headers,
           headersSize: 100,
           bodySize,
+          _transferSize: Math.max(bodySize, 0),
           _fetchedViaServiceWorker: false,
           ...rest,
         },

@@ -42,7 +42,8 @@ const CodeRenderer = (props: ICodeViewProps) => {
       <code
         dangerouslySetInnerHTML={{ __html: markup }}
         className={cn(
-          'font-mono text-body leading-[21px]',
+          // Firefox freezes for seconds on long code that is inline
+          'block font-mono text-body leading-[21px]',
           isWrapped && 'whitespace-pre-wrap wrap-anywhere'
         )}
         ref={searchQuery ? local.ref : globalRef}

@@ -168,6 +168,19 @@ describe('Main', () => {
     )
   })
 
+  it('works without webRequest and debugger, as in Firefox', async () => {
+    await renderMain({
+      isLimited: true,
+      storage: { operationFilters: { subscription: true } },
+    })
+    expect(screen.queryByText('Subscriptions')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('toolbar-websocket')).not.toBeInTheDocument()
+
+    await act(async () => fake.start('Anonymous').finish())
+
+    await waitFor(() => expect(getNames()).toContain('viewer'))
+  })
+
   it('shows subscriptions when that filter was left on', async () => {
     await renderMain({
       storage: { operationFilters: { subscription: true } },
