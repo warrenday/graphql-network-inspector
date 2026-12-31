@@ -75,7 +75,7 @@ const getStatusColor = (status: number) => {
 
 const getStatusText = (status: number) => {
   if (status === -1) return '(pending)'
-  if (status === 0) return '(cancelled)'
+  if (status === 0) return '(failed)'
   return status
 }
 

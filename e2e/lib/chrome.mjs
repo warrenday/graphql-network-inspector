@@ -40,8 +40,18 @@ export const getChromePath = async () => {
   return executablePath
 }
 
+/**
+ * Tests stay on this machine. The extension opens our website when it is
+ * installed, which would otherwise count as a visitor on every run.
+ */
+const createHostRules = (hosts) =>
+  [...hosts, 'MAP * ~NOTFOUND', 'EXCLUDE 127.0.0.1', 'EXCLUDE localhost'].join(
+    ', '
+  )
+
 export const launchChrome = async ({
   withExtension = false,
+  hosts = [],
   args = [],
   ...options
 } = {}) => {
@@ -55,7 +65,11 @@ export const launchChrome = async ({
     enableExtensions: withExtension ? [BUILD_DIR] : false,
     pipe: withExtension,
     // GitHub's Linux machines do not allow the Chrome sandbox
-    args: process.env.CI ? [...args, '--no-sandbox'] : args,
+    args: [
+      `--host-resolver-rules=${createHostRules(hosts)}`,
+      ...(process.env.CI ? ['--no-sandbox'] : []),
+      ...args,
+    ],
     ...options,
   })
 }

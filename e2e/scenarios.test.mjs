@@ -49,6 +49,7 @@ const describe = {
     status: response.status,
     hasSize: response.bodySize > 0,
     responseType: getContentType(response.headers),
+    isFromServiceWorker: response._fetchedViaServiceWorker,
     content,
     encoding,
   }),

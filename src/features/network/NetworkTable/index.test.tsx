@@ -24,7 +24,7 @@ const renderRow = (row: Partial<INetworkTableDataRow>) =>
 describe('NetworkTable', () => {
   it.each([
     [-1, 'bg-pending', '(pending)'],
-    [0, 'bg-danger-fg', '(cancelled)'],
+    [0, 'bg-danger-fg', '(failed)'],
     [101, 'bg-ok', '101'],
     [204, 'bg-ok', '204'],
     [304, 'bg-warn', '304'],

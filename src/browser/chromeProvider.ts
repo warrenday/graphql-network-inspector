@@ -10,7 +10,10 @@ type Debugger = typeof chrome.debugger
  */
 export interface IChromeApi {
   devtools: {
-    inspectedWindow: Pick<typeof chrome.devtools.inspectedWindow, 'tabId'>
+    inspectedWindow: Pick<
+      typeof chrome.devtools.inspectedWindow,
+      'tabId' | 'eval'
+    >
     panels: Pick<typeof chrome.devtools.panels, 'themeName'> & {
       /** Only in Chrome */
       setThemeChangeHandler?: typeof chrome.devtools.panels.setThemeChangeHandler

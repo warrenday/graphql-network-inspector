@@ -29,6 +29,8 @@ export interface IFinishedRequest {
   status: number
   /** In milliseconds */
   time: number
+  /** Answered by a service worker. It may have made a request of its own */
+  isFromServiceWorker: boolean
   response: { headers: IHeader[]; headersSize: number; bodySize: number }
   /** The text of the response. Read it only for requests worth showing */
   getResponseBody(): Promise<string>
@@ -73,6 +75,9 @@ export interface ICapturePlatform {
   connections: {
     subscribe(onEvent: (event: ConnectionEvent) => void): Unsubscribe
   } | null
-  /** The inspected page went to another address */
-  onNavigated(callback: () => void): Unsubscribe
+  /**
+   * The inspected page was replaced or reloaded, and when that began. Not
+   * called when a page only changes its own address.
+   */
+  onNavigated(callback: (startedAt: number) => void): Unsubscribe
 }

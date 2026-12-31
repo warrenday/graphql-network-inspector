@@ -48,6 +48,8 @@ export interface INetworkRequest {
 export interface IClearOptions {
   /** Drop only what can no longer finish, such as when the page changes */
   keepFinished?: boolean
+  /** Leave what started after this alone. In milliseconds, as from Date.now() */
+  before?: number
 }
 
 export interface ISubscriptionMessage extends ISubscriptionPayload {

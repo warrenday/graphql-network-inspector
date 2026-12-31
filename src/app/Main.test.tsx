@@ -85,12 +85,21 @@ describe('Main', () => {
     await renderMain()
 
     fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
-    act(() => void fake.navigate())
+    await act(async () => void fake.navigate())
     expect(getRows()).toHaveLength(displayScenarios.length)
 
     fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
-    act(() => void fake.navigate())
+    await act(async () => void fake.navigate())
     expect(getNames()).toEqual([])
+  })
+
+  it('keeps everything when a page only changes its address', async () => {
+    await renderMain()
+    await act(async () => void fake.start('Pending'))
+
+    await act(async () => void fake.changeAddress())
+
+    expect(getRows()).toHaveLength(displayScenarios.length + 1)
   })
 
   it('filters by name, inverted, and by regular expression', async () => {

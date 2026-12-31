@@ -89,10 +89,16 @@ export const createFakeChrome = ({
   let onThemeChange: ((theme: Theme) => void) | undefined
   let isDebuggerAttached = false
   let requestCount = 0
+  let documentStartedAt = Date.now()
 
   const chrome = {
     devtools: {
-      inspectedWindow: { tabId: TAB_ID },
+      inspectedWindow: {
+        tabId: TAB_ID,
+        // Only ever asked when the document began, and how long ago that is
+        eval: (_expression: string, callback: (result: unknown) => void) =>
+          callback([documentStartedAt, Date.now() - documentStartedAt]),
+      },
       panels: {
         themeName: theme,
         setThemeChangeHandler: (handler?: (theme: Theme) => void) => {
@@ -193,7 +199,15 @@ export const createFakeChrome = ({
     },
 
     changeTheme: (theme: Theme) => onThemeChange?.(theme),
-    navigate: (url = 'https://example.com/') => events.onNavigated.emit(url),
+    /** Load another page, or the same one again */
+    navigate: (url = 'https://example.com/') => {
+      // Two pages never start at the same time
+      documentStartedAt = Math.max(Date.now(), documentStartedAt + 1)
+      events.onNavigated.emit(url)
+    },
+    /** Change the address of the page without loading another */
+    changeAddress: (url = 'https://example.com/other') =>
+      events.onNavigated.emit(url),
 
     /** Send a message as a content script would, and get what is sent back */
     sendMessage: (message: object) => {

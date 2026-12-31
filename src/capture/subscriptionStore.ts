@@ -74,9 +74,13 @@ export const createSubscriptionStore = ({ connections }: ICapturePlatform) => {
     /** Start capturing. Returns a function that stops it */
     start: () => connections?.subscribe(handleEvent),
 
-    clear: ({ keepFinished = false }: IClearOptions = {}) => {
+    clear: ({
+      keepFinished = false,
+      before = Infinity,
+    }: IClearOptions = {}) => {
       if (keepFinished) return
       for (const [id, subscription] of subscriptions) {
+        if (subscription.startedAt > before) continue
         // An open connection is announced once, so it has to be remembered
         if (openIds.has(id)) {
           subscriptions.set(id, { ...subscription, messages: [] })
