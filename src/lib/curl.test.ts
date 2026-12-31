@@ -26,7 +26,7 @@ const scenarioToCurl = (name: ScenarioName) => {
 /** What curl would receive when the command is pasted into a shell */
 const runInShell = (command: string) =>
   execFileSync(
-    '/bin/sh',
+    '/bin/bash',
     ['-c', `curl() { printf '%s\\0' "$@"; }\n${command}`],
     { stdio: ['ignore', 'pipe', 'ignore'] }
   )
@@ -77,19 +77,14 @@ describe('toCurl', () => {
     expect(toCurl(aCompleteRequest({ response: null }))).toBe('')
   })
 
-  it('encodes a binary body without Node, which browsers do not have', () => {
-    vi.stubGlobal('Buffer', undefined)
-
-    const curl = createCurl({
-      body: '\u0001\u0002é',
-    })
-
-    vi.unstubAllGlobals()
-    expect(curl).toContain("--data-raw 'AQLDqQ=='")
+  it('turns off the meaning of brackets in an address', () => {
+    expect(
+      createCurl({ url: 'https://a.example/?query={a}', method: 'GET' })
+    ).toContain('--globoff')
   })
 
   describe('when pasted into a shell', () => {
-    it.each<ScenarioName>(['GetUser', 'NonEnglish'])(
+    it.each<ScenarioName>(['GetUser', 'NonEnglish', 'Quotes'])(
       'sends the same body: %s',
       (name) => {
         const args = runInShell(scenarioToCurl(name))
@@ -100,16 +95,26 @@ describe('toCurl', () => {
       }
     )
 
-    // Quotes are not escaped. Fixed in phase 8
-    it.fails('sends the same body: Quotes', () => {
-      const args = runInShell(scenarioToCurl('Quotes'))
+    it.each([
+      'line\r\nbreaks\n',
+      "\u0001 control's \\ \\n é 🚀",
+      '$HOME `id` !! "a"',
+    ])('sends exactly the same text: %j', (body) => {
+      const args = runInShell(createCurl({ body }))
 
-      expect(JSON.parse(getArgument(args, '--data-raw'))).toEqual(
-        JSON.parse(getScenario('Quotes').body as string)
-      )
+      expect(getArgument(args, '--data-raw')).toBe(body)
     })
 
-    it.fails('sends the same header when it has quotes', () => {
+    it('sends the same form', () => {
+      const [, entry] = toBrowserEvents(getScenario('Upload')).at(-1)!
+      const { request } = entry as chrome.devtools.network.Request
+
+      expect(
+        getArgument(runInShell(scenarioToCurl('Upload')), '--data-raw')
+      ).toBe(request.postData?.text)
+    })
+
+    it('sends the same header when it has quotes', () => {
       const value = `it's "quoted"`
       const args = runInShell(
         createCurl({ headers: [{ name: 'x-custom', value }] })
