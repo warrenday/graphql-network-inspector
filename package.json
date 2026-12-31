@@ -1,6 +1,6 @@
 {
   "name": "graphql-network-inspector",
-  "version": "2.26.1",
+  "version": "3.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -24,7 +24,7 @@
   "dependencies": {
     "@headlessui/react": "2.2.10",
     "@microlink/react-json-view": "1.31.67",
-    "@tanstack/react-virtual": "3.15.5",
+    "@tanstack/react-virtual": "3.15.6",
     "copy-to-clipboard": "4.0.2",
     "graphql": "16.16.0",
     "highlight.js": "11.13.0",
