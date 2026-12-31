@@ -209,6 +209,13 @@ for (const [name, scenario] of Object.entries(scenarios)) {
       window.actions[action]().catch(() => {})
     }, name)
     const actual = await waitForEvents('recorded', expected.length)
+    // Chrome reports the two ends of what a service worker passes on in either
+    // order
+    if (scenario.via === 'service-worker') {
+      const isFromWorker = ([, details]) =>
+        Number(details.response?._fetchedViaServiceWorker ?? false)
+      actual.sort((a, b) => isFromWorker(a) - isFromWorker(b))
+    }
 
     assert.deepEqual(normalise(actual, server.url), normalise(expected, ORIGIN))
   })
