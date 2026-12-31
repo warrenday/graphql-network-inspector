@@ -213,6 +213,61 @@ for (const [name, scenario] of Object.entries(scenarios)) {
   })
 }
 
+test('the panel has one row for each request, live or loaded later', async () => {
+  const isShown = ([name]) => !['NotGraphql', 'Pending'].includes(name)
+  const names = Object.entries(scenarios).filter(isShown)
+  // Forgets the requests of the tests above
+  await page.reload()
+  await page.evaluate(() => window.ready)
+  // One at a time, to have them in order
+  for (const [name] of names) {
+    await page.evaluate(
+      (action) => window.actions[action]().catch(() => {}),
+      name
+    )
+  }
+  // Only the rows in view are drawn, so this looks at both ends of the list
+  const getRows = async () => {
+    await panel.waitForFunction(
+      (count) =>
+        document.querySelector('[role="grid"]')?.ariaRowCount === count &&
+        !document.body.textContent.includes('(pending)'),
+      { timeout: 5_000 },
+      String(names.length + 1)
+    )
+    const rows = new Map()
+    for (const top of [0, 100_000]) {
+      const visible = await panel.evaluate(async (scrollTop) => {
+        document
+          .querySelector('[data-testid="table-scroll"]')
+          .scrollTo({ top: scrollTop })
+        await new Promise((resolve) => setTimeout(resolve, 200))
+        const getText = (row, column) =>
+          row.querySelector(`[data-testid="column-${column}"]`).textContent
+        return [...document.querySelectorAll('[aria-rowindex]')].map((row) => [
+          row.ariaRowIndex,
+          `${getText(row, 'operation')} ${getText(row, 'status')}`,
+        ])
+      }, top)
+      visible.forEach(([index, text]) => rows.set(index, text))
+    }
+    return [...rows.values()]
+  }
+  const live = await getRows()
+
+  const statuses = names.map(([, { response }]) =>
+    response === 'fails' ? '(failed)' : String(response.status ?? 200)
+  )
+  assert.deepEqual(
+    live.map((row) => row.split(' ').at(-1)),
+    statuses
+  )
+
+  await panel.evaluate(() => location.reload())
+  const loaded = await getRows()
+  assert.deepEqual(loaded, live)
+})
+
 const conversations = [
   ...Object.keys(sockets).map((name) => [name, toSocketEvents(name)]),
   ...Object.keys(eventSources).map((name) => [

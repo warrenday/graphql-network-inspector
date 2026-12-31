@@ -107,14 +107,6 @@ export const openPanel = async (page) => {
         /^chrome-extension:.*panel\.html/.test(frame.url())
       )
       await panel.waitForSelector('[data-testid="toolbar"]')
-      // The panel replaces its rows when its first history load returns, so
-      // queue behind that before sending anything (issue C4, phase 8).
-      await panel.evaluate(
-        () =>
-          new Promise((resolve) =>
-            chrome.devtools.network.getHAR(() => setTimeout(resolve, 50))
-          )
-      )
       return panel
     }
     await new Promise((resolve) => setTimeout(resolve, 100))
