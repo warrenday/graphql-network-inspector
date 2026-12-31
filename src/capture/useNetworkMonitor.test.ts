@@ -77,22 +77,6 @@ const expectedRows: Record<ScenarioName, IExpectedRow | null> = {
   NotGraphql: null,
 }
 
-/** Fixed in phase 8, after which these fail until they are removed from here */
-const brokenLive: ScenarioName[] = [
-  'DocumentId',
-  'HashInUrl',
-  'RequestObject',
-  'ServiceWorker',
-  'ServiceWorkerMock',
-  'Redirected',
-]
-const brokenInHistory: ScenarioName[] = [
-  'DocumentId',
-  'HashInUrl',
-  'ServiceWorker',
-  'Redirected',
-]
-
 const names = Object.keys(scenarios) as ScenarioName[]
 
 const getExpected = (name: ScenarioName) => {
@@ -110,9 +94,6 @@ const getExpected = (name: ScenarioName) => {
   ]
 }
 
-const testScenario = (name: ScenarioName, broken: ScenarioName[]) =>
-  broken.includes(name) ? it.fails : it
-
 describe('useNetworkMonitor', () => {
   describe('shows each kind of request once, with its response', () => {
     const summarise = (
@@ -126,7 +107,7 @@ describe('useNetworkMonitor', () => {
       }))
 
     for (const name of names) {
-      testScenario(name, brokenLive)(`${name}, live`, async () => {
+      it(`${name}, live`, async () => {
         const { getRequests } = await renderMonitor()
         let request: ReturnType<FakeChrome['start']>
         await settle(() => {
@@ -137,7 +118,7 @@ describe('useNetworkMonitor', () => {
         expect(summarise(getRequests())).toEqual(getExpected(name))
       })
 
-      testScenario(name, brokenInHistory)(`${name}, from history`, async () => {
+      it(`${name}, from history`, async () => {
         const { getRequests } = await renderMonitor({ history: [name] })
 
         // An unfinished request is not in the history yet

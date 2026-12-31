@@ -1,12 +1,11 @@
 import {
   parse as parseDocument,
   type DocumentNode,
-  type FieldNode,
   type OperationDefinitionNode,
 } from 'graphql'
 import { decodeQueryParam } from '@/lib/decodeQueryParam'
-import type { IHeader } from '@/lib/headers'
-import { parse } from '@/lib/safeJson'
+import { getHeader, type IHeader } from '@/lib/headers'
+import { isRecord, parse } from '@/lib/safeJson'
 import { getMultipartBoundary, parseMultipartForm } from './multipart'
 
 export type OperationType = 'query' | 'mutation' | 'subscription' | 'persisted'
@@ -17,6 +16,8 @@ export interface IGraphqlRequestBody {
   variables?: Record<string, unknown>
   operationName?: string
   extensions?: Record<string, unknown>
+  /** Names an operation the server already has */
+  documentId?: string
 }
 
 export interface IOperationDetails {
@@ -38,10 +39,37 @@ interface IHttpRequest {
   body?: string
 }
 
+const HASH = /^(sha256:)?[\da-f]{8,}$/i
+const NAME = /^[_a-z]\w*$/i
+
+const acceptsGraphql = (headers: IHeader[]) =>
+  Boolean(getHeader(headers, 'accept')?.includes('graphql-response+json'))
+
+/**
+ * An operation the server already has, named by the end of the address:
+ * `/graphql/<hash>/<operationName>`. Other addresses can look like that too, so
+ * something else about the request has to say it is GraphQL.
+ */
+const getOperationFromPath = (
+  { pathname, searchParams }: URL,
+  headers: IHeader[]
+) => {
+  const [operationName, hash = '', parent = ''] = pathname.split('/').reverse()
+  if (!HASH.test(hash) || !NAME.test(operationName)) return undefined
+  const isGraphql =
+    acceptsGraphql(headers) ||
+    (/graphql/i.test(parent) && searchParams.has('variables'))
+  return isGraphql ? { documentId: hash, operationName } : undefined
+}
+
 /** An operation sent in the address, in the same form as one in a body */
-const getBodyFromUrl = (url: string): string | undefined => {
-  if (!URL.canParse(url)) return undefined
-  const { searchParams } = new URL(url)
+const getBodyFromUrl = (
+  address: string,
+  headers: IHeader[]
+): string | undefined => {
+  if (!URL.canParse(address)) return undefined
+  const url = new URL(address)
+  const { searchParams } = url
   const getParam = (name: string) => {
     const value = searchParams.get(name)
     return value ? decodeQueryParam(value) : undefined
@@ -49,14 +77,30 @@ const getBodyFromUrl = (url: string): string | undefined => {
 
   const query = getParam('query')
   const extensions = parse<{ persistedQuery?: unknown }>(getParam('extensions'))
-  if (!query && !extensions?.persistedQuery) return undefined
+  const fromPath = getOperationFromPath(url, headers)
+  const documentId = getParam('documentId') ?? fromPath?.documentId
+  if (!query && !extensions?.persistedQuery && !documentId) return undefined
 
   return JSON.stringify({
-    query: query ?? '',
-    operationName: getParam('operationName'),
+    query,
+    documentId,
+    operationName: getParam('operationName') ?? fromPath?.operationName,
     variables: parse(getParam('variables')) ?? undefined,
     extensions: extensions ?? undefined,
   })
+}
+
+/** Add what the address says to a body that only has the variables */
+const addOperationFromPath = (
+  body: string,
+  address: string,
+  headers: IHeader[]
+) => {
+  const operation =
+    URL.canParse(address) && getOperationFromPath(new URL(address), headers)
+  const payload = operation && parse<IGraphqlRequestBody>(body)
+  if (!isRecord(payload) || payload.query || payload.documentId) return body
+  return JSON.stringify({ ...operation, ...payload })
 }
 
 /**
@@ -69,12 +113,12 @@ export const getOperationsText = ({
   headers,
   body,
 }: IHttpRequest): string | undefined => {
-  if (method === 'GET') return getBodyFromUrl(url)
+  if (method === 'GET') return getBodyFromUrl(url, headers)
   if (!body) return undefined
 
   const boundary = getMultipartBoundary(headers, 'multipart/form-data')
   if (boundary) return parseMultipartForm(body, boundary).operations
-  return body
+  return addOperationFromPath(body, url, headers)
 }
 
 const tryParseDocument = (query: string): DocumentNode | undefined => {
@@ -90,15 +134,27 @@ export const isGraphqlQuery = (query: unknown): boolean =>
 
 const isGraphqlRequestBody = (value: unknown): value is IGraphqlRequestBody => {
   if (typeof value !== 'object' || value === null) return false
-  const { query, variables, extensions } = value as IGraphqlRequestBody
+  const { query, variables, extensions, documentId, operationName } =
+    value as IGraphqlRequestBody
   if (variables !== undefined && typeof variables !== 'object') return false
-  return Boolean(extensions?.persistedQuery) || isGraphqlQuery(query)
+  if (extensions?.persistedQuery || isGraphqlQuery(query)) return true
+  // An id alone could be anything
+  return Boolean(
+    documentId && typeof documentId === 'string' && (variables || operationName)
+  )
 }
 
-const getFieldName = ({ selectionSet }: OperationDefinitionNode) =>
-  selectionSet.selections.find(
-    (selection): selection is FieldNode => selection.kind === 'Field'
-  )?.name.value
+/** What an operation without a name is listed as */
+const getFallbackName = ({
+  operation,
+  selectionSet,
+}: OperationDefinitionNode) => {
+  const { selections } = selectionSet
+  const named =
+    selections.find(({ kind }) => kind === 'Field') ??
+    selections.find(({ kind }) => kind === 'FragmentSpread')
+  return named && 'name' in named ? named.name.value : `Unnamed ${operation}`
+}
 
 const describeOperation = ({
   query,
@@ -121,9 +177,11 @@ const describeOperation = ({
     operations[0]
   if (!operation) return undefined
 
-  const name = operationName || operation.name?.value || getFieldName(operation)
-  if (!name) return undefined
-  return { operationName: name, operation: operation.operation }
+  return {
+    operationName:
+      operationName || operation.name?.value || getFallbackName(operation),
+    operation: operation.operation,
+  }
 }
 
 /** The GraphQL operations in a request, or null for any other request */
