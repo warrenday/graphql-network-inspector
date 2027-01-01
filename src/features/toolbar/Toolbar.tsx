@@ -14,10 +14,13 @@ interface IToolbarProps {
   /** Whether the filter is not a valid regular expression */
   isFilterInvalid: boolean
   onClear: () => void
+  /** Whether this browser can show live subscriptions */
+  hasConnections: boolean
 }
 
 export const Toolbar = (props: IToolbarProps) => {
   const { userSettings, onChange, isFilterInvalid, onClear } = props
+  const { hasConnections } = props
   const { setIsSearchOpen } = useSearch()
   const { operationFilters } = useOperationFilters()
 
@@ -100,7 +103,7 @@ export const Toolbar = (props: IToolbarProps) => {
           ]}
         />
       </Bar>
-      {operationFilters.subscription && (
+      {hasConnections && operationFilters.subscription && (
         <Bar testId="toolbar-websocket" className="gap-4 border-b">
           <span className="font-bold">WebSocket</span>
           <Textfield

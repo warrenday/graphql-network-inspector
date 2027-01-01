@@ -17,7 +17,7 @@ Work top to bottom. Tick steps off in each file as they land.
 | 6 | [Code quality](06-code-quality.md) | Clear structure, capture code separate from React | Done |
 | 7 | [UI sweep](07-ui-sweep.md) | Consistent and accessible in light and dark | Done |
 | 8 | [Issues](08-issues.md) | All 30 GitHub issues and the extra bugs found | Done |
-| 9 | [Firefox](09-firefox.md) | Working on current Firefox, proven by tests | Not started |
+| 9 | [Firefox](09-firefox.md) | Working on current Firefox, proven by tests | Done, except 9.6 wording and 9.8 |
 | 10 | [Release](10-release.md) | Both stores updated, issues closed | Not started |
 
 Choices that need Warren are in [decisions.md](decisions.md), each with a recommendation and the phase that needs it.

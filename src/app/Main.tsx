@@ -61,6 +61,7 @@ export const Main = () => {
         <NetworkPanel
           networkRequests={networkRequests}
           subscriptions={subscriptions}
+          hasConnections={platform.connections !== null}
           clearWebRequests={clearRequests}
           selectedRowId={selectedRowId}
           setSelectedRowId={setSelectedRowId}

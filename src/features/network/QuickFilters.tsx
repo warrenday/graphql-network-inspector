@@ -12,13 +12,20 @@ const FILTERS: { type: OperationType; label: string }[] = [
   { type: 'subscription', label: 'Subscriptions' },
 ]
 
-export const QuickFilters = () => {
+interface IQuickFiltersProps {
+  /** Whether this browser can show live subscriptions */
+  hasConnections: boolean
+}
+
+export const QuickFilters = ({ hasConnections }: IQuickFiltersProps) => {
   const { operationFilters, setOperationFilters } = useOperationFilters()
 
   return (
     <div className="@container">
       <Bar className="flex-wrap gap-2 py-1.5 border-t">
-        {FILTERS.map(({ type, label }) => {
+        {FILTERS.filter(
+          ({ type }) => hasConnections || type !== 'subscription'
+        ).map(({ type, label }) => {
           const isActive = operationFilters[type]
 
           return (

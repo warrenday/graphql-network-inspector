@@ -1,1 +1,4 @@
 savePrefix: ''
+allowBuilds:
+  # Only downloads the driver, which e2e/lib/firefox.mjs does when it is needed
+  geckodriver: false

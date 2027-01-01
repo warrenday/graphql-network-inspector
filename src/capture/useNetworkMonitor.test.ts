@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import { installFakeChrome, type FakeChrome } from '@test/fakeChrome'
 import { getScenario, scenarios, type ScenarioName } from '@test/scenarios'
 import { createCapturePlatform } from './platform'
@@ -115,7 +115,10 @@ describe('useNetworkMonitor', () => {
         })
         await settle(() => request.finish())
 
-        expect(summarise(getRequests())).toEqual(getExpected(name))
+        // Unpacking a compressed body takes a moment
+        await waitFor(() =>
+          expect(summarise(getRequests())).toEqual(getExpected(name))
+        )
       })
 
       it(`${name}, from history`, async () => {

@@ -287,6 +287,23 @@ describe('matching the start and the end of a request', () => {
     expect(await getRows()).toEqual([[200, undefined]])
   })
 
+  it('updates a request that was unfinished in the history, once', async () => {
+    const history: IFinishedRequest[] = []
+    const { createFinished, finish, sendHistory, getRows } =
+      createManualStore(history)
+    history.push(createFinished(100, 0, { status: 0 }))
+    sendHistory()
+    expect(await getRows()).toEqual([[100, '']])
+
+    finish(100, 5, { text: 'whole' })
+    finish(100, 5, { text: 'another' })
+
+    expect(await getRows()).toEqual([
+      [100, 'whole'],
+      [100, 'another'],
+    ])
+  })
+
   it('adds the history to what has already been captured', async () => {
     const history: IFinishedRequest[] = []
     const { createFinished, start, finish, sendHistory, getRows } =

@@ -107,6 +107,8 @@ export const openPanel = async (page) => {
         /^chrome-extension:.*panel\.html/.test(frame.url())
       )
       await panel.waitForSelector('[data-testid="toolbar"]')
+      // It has no size at first, and then nothing in it can be clicked
+      await panel.waitForFunction(() => window.innerHeight > 0)
       return panel
     }
     await new Promise((resolve) => setTimeout(resolve, 100))

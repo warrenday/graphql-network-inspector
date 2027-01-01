@@ -20,6 +20,19 @@ export default defineConfig(
     },
   },
   {
+    // Runs inside Firefox itself, to open its devtools
+    files: ['e2e/lib/firefox.mjs', 'e2e/firefox.test.mjs'],
+    languageOptions: {
+      globals: {
+        Cc: 'readonly',
+        ChromeUtils: 'readonly',
+        Ci: 'readonly',
+        Cu: 'readonly',
+        Services: 'readonly',
+      },
+    },
+  },
+  {
     files: ['**/*.{ts,tsx,mts}'],
     extends: [tseslint.configs.base, tseslint.configs.eslintRecommended],
     plugins: { 'react-hooks': reactHooks },

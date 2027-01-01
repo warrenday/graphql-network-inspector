@@ -1,7 +1,8 @@
 name: Beta browser
 
-# Early warning of changes in the next Chrome. A failure here is something to
-# watch, not to work around: Chrome often fixes its own bugs before release.
+# Early warning of changes in the next Chrome and Firefox. A failure here is
+# something to watch, not to work around: browsers often fix their own bugs
+# before release.
 on:
   schedule:
     - cron: '0 6 * * 1'
@@ -11,7 +12,7 @@ permissions:
   contents: read
 
 jobs:
-  chrome-beta:
+  beta:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -21,7 +22,8 @@ jobs:
           node-version-file: .nvmrc
       - run: corepack enable
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm build && pnpm build:firefox
       - run: pnpm test:e2e
         env:
           CHROME_CHANNEL: beta
+          FIREFOX_CHANNEL: beta

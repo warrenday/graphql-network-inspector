@@ -36,9 +36,14 @@ export const ResponseView = (props: IResponseViewProps) => {
   if (!response) return <EmptyState message="Waiting for the response" />
   if (!response.body) return <EmptyState message="The response is empty" />
   if (typeof data !== 'object' || data === null) {
+    const isCutShort = /^\s*[{[]/.test(response.body)
     return (
       <EmptyState
-        message="The response is not a JSON object"
+        message={
+          isCutShort
+            ? 'The response is not valid JSON. The browser may have left out its end'
+            : 'The response is not a JSON object'
+        }
         action={<Button onClick={onShowRaw}>Show raw response</Button>}
       />
     )

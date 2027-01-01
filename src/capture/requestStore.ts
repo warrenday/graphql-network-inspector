@@ -24,6 +24,8 @@ interface IEntry {
   finished?: IFinishedRequest
   /** Made by, or answered by, a service worker, and already paired */
   isPaired?: boolean
+  /** From the history, and not reported by an event as well so far */
+  isFromHistory?: boolean
   /** Not there until the response has been read, if the start was not seen */
   row?: INetworkRequest
 }
@@ -205,7 +207,10 @@ export const createRequestStore = (platform: ICapturePlatform) => {
     rows.update()
   }
 
-  const handleFinished = async (finished: IFinishedRequest) => {
+  const handleFinished = async (
+    finished: IFinishedRequest,
+    isFromHistory = false
+  ) => {
     const text = getOperationsText(finished)
     const graphql = text ? parseGraphqlRequest(text) : null
     if (!text || !graphql) return
@@ -222,6 +227,20 @@ export const createRequestStore = (platform: ICapturePlatform) => {
 
     if (isRedirect(finished) || finished.startedAt <= clearedAt) return
 
+    // The history of Firefox can have a request that is still being received.
+    // It is reported again, in full, when it ends
+    const listed = entries.find(
+      (entry) =>
+        !isFromHistory &&
+        entry.isFromHistory &&
+        entry.key === key &&
+        entry.startedAt === finished.startedAt
+    )
+    if (listed) {
+      listed.isFromHistory = false
+      return finish(listed, finished, createRequest)
+    }
+
     // A service worker that passes a request on makes the browser report two
     for (const entry of entries) {
       const other = entry.finished
@@ -236,7 +255,12 @@ export const createRequestStore = (platform: ICapturePlatform) => {
     }
 
     const { startedAt } = finished
-    const entry: IEntry = { key, operationsText: text, startedAt }
+    const entry: IEntry = {
+      key,
+      operationsText: text,
+      startedAt,
+      isFromHistory,
+    }
     entries = [...entries, entry]
     return finish(entry, finished, createRequest)
   }
@@ -254,7 +278,7 @@ export const createRequestStore = (platform: ICapturePlatform) => {
           body === finished.body &&
           startedAt === finished.startedAt
       )
-      if (index === -1) void handleFinished(finished)
+      if (index === -1) void handleFinished(finished, true)
       else known.splice(index, 1)
     }
   }

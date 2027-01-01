@@ -45,8 +45,8 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: ~/.cache/puppeteer
-          key: puppeteer-${{ runner.os }}-${{ hashFiles('e2e/lib/chrome.mjs') }}
-      - name: Drive the built extension in Chrome
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('e2e/lib/*.mjs') }}
+      - name: Drive the built extension in Chrome and Firefox
         run: pnpm test:e2e
       - uses: actions/upload-artifact@v7
         with:
