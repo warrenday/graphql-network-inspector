@@ -1,11 +1,12 @@
+import type { Mocked } from 'vitest'
 import { renderHook, act } from '@testing-library/react-hooks'
 import useUserSettings from './useUserSettings'
 import * as userSettingsService from '../services/userSettingsService'
 
 // Mock the userSettingsService module
-jest.mock('../services/userSettingsService')
+vi.mock('../services/userSettingsService')
 
-const mockUserSettings = userSettingsService as jest.Mocked<
+const mockUserSettings = userSettingsService as Mocked<
   typeof userSettingsService
 >
 

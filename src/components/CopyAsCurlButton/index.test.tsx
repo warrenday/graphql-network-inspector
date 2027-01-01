@@ -1,16 +1,17 @@
+import type { Mock } from 'vitest'
 import { render, fireEvent } from "@testing-library/react"
 import { CopyAsCurlButton } from "./"
 import { useCopyCurl } from "@/hooks/useCopyCurl/useCopyCurl"
 import { ICompleteNetworkRequest } from "@/helpers/networkHelpers"
 
-jest.mock("@/hooks/useCopyCurl/useCopyCurl")
+vi.mock("@/hooks/useCopyCurl/useCopyCurl")
 
 describe("CopyAsCurlButton", () => {
-  const mockCopyAsCurl = jest.fn()
+  const mockCopyAsCurl = vi.fn()
   
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useCopyCurl as jest.Mock).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useCopyCurl as Mock).mockReturnValue({
       copyAsCurl: mockCopyAsCurl,
       isCopied: false
     })

@@ -1,47 +1,53 @@
 name: Test App
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
-  build:
-    timeout-minutes: 15
+  test:
     runs-on: ubuntu-latest
-
-    strategy:
-      matrix:
-        node-version: [18]
-
+    timeout-minutes: 15
     steps:
-      - name: Cancel Previous Runs
-        uses: styfle/cancel-workflow-action@0.4.1
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          access_token: ${{ github.token }}
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check-types
+      - run: pnpm lint
+      - run: pnpm test
 
-      - uses: actions/checkout@v1
-
-      - name: Use Node.js ${{ matrix.node-version }}
-        uses: actions/setup-node@v1
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          node-version: ${{ matrix.node-version }}
-
-      - name: Install Yarn
-        run: |
-          npm install yarn -g
-
-      - name: install
-        run: |
-          yarn install
-
-      - name: check types
-        run: |
-          yarn check-types
-
-      - name: lint
-        run: |
-          yarn lint
-
-      - name: test
-        run: |
-          yarn test
-        env:
-          CI: true
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - name: Build and zip for both browsers
+        run: pnpm zip
+      - name: Check the Firefox build with Mozilla's linter
+        run: pnpm lint:firefox
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/puppeteer
+          key: puppeteer-${{ runner.os }}-${{ hashFiles('e2e/lib/chrome.mjs') }}
+      - name: Drive the built extension in Chrome
+        run: pnpm test:e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: extension-zips
+          path: .output/*.zip

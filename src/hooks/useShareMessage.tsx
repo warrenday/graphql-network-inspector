@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import uniqid from 'uniqid'
 import { chromeProvider } from '../services/chromeProvider'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
@@ -44,7 +44,9 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
   // graphql inspector, only the correct one will receive the
   // "ready" message.
   const [sessionId] = useState(uniqid())
-  const [payload, setPayload] = useState<string | null>(null)
+  // A ref, because the new tab can ask for the payload before React has
+  // re-rendered.
+  const payloadRef = useRef<string | null>(null)
 
   useEffect(() => {
     const chrome = chromeProvider()
@@ -59,7 +61,7 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
         //
         // Note: sendResponse will become invalid after first use.
         // Unless we return "true"
-        sendResponse({ message: 'draft', payload })
+        sendResponse({ message: 'draft', payload: payloadRef.current })
       }
     }
 
@@ -67,15 +69,15 @@ export const ShareMessageProvider = (props: IShareMessageProviderProps) => {
     return () => {
       chrome.runtime.onMessage.removeListener(listener)
     }
-  }, [payload, sessionId])
+  }, [sessionId])
 
   const shareNetworkRequest = (networkRequest: ICompleteNetworkRequest) => {
-    setPayload(prepareSharePayload(networkRequest))
+    payloadRef.current = prepareSharePayload(networkRequest)
 
     // We start by creating a new tab. The new tab will send us
     // a ready message, which we are listening for above.
     window.open(
-      `${process.env.REACT_APP_SHARE_TARGET_URL}/draft?sessionId=${sessionId}`,
+      `${import.meta.env.WXT_SHARE_TARGET_URL}/draft?sessionId=${sessionId}`,
       '_blank'
     )
   }

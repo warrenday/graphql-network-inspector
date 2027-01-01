@@ -1,0 +1,50 @@
+/*
+ * Colours for the tokens highlight.js finds in JSON and GraphQL, taken from
+ * its Atom One Light and Dark themes.
+ */
+
+:root {
+  --code-comment: #a0a1a7;
+  --code-keyword: #a626a4;
+  --code-literal: #0184bb;
+  --code-string: #50a14f;
+  --code-value: #986801;
+  --code-meta: #4078f2;
+}
+
+.dark {
+  --code-comment: #5c6370;
+  --code-keyword: #c678dd;
+  --code-literal: #56b6c2;
+  --code-string: #98c379;
+  --code-value: #d19a66;
+  --code-meta: #61aeee;
+}
+
+.hljs-comment {
+  color: var(--code-comment);
+  font-style: italic;
+}
+
+.hljs-keyword {
+  color: var(--code-keyword);
+}
+
+.hljs-literal {
+  color: var(--code-literal);
+}
+
+.hljs-string {
+  color: var(--code-string);
+}
+
+.hljs-attr,
+.hljs-number,
+.hljs-variable {
+  color: var(--code-value);
+}
+
+.hljs-meta,
+.hljs-symbol {
+  color: var(--code-meta);
+}

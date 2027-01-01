@@ -1,3 +1,4 @@
+import type { Mock } from 'vitest'
 import { renderHook, act } from '@testing-library/react-hooks'
 import { getNetworkCurl } from '@/helpers/curlHelpers'
 import useCopy from '../useCopy'
@@ -5,8 +6,8 @@ import { useCopyCurl } from './useCopyCurl'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
 
 // Mock dependencies
-jest.mock('@/helpers/curlHelpers')
-jest.mock('../useCopy')
+vi.mock('@/helpers/curlHelpers')
+vi.mock('../useCopy')
 
 const mockNetworkRequest: ICompleteNetworkRequest = {
   id: '123',
@@ -43,20 +44,20 @@ const mockNetworkRequest: ICompleteNetworkRequest = {
 }
 
 describe('useCopyCurl', () => {
-  const mockCopy = jest.fn()
+  const mockCopy = vi.fn()
   const mockIsCopied = false
 
   beforeEach(() => {
-    jest.clearAllMocks()
-    ;(useCopy as jest.Mock).mockReturnValue({
+    vi.clearAllMocks()
+    ;(useCopy as Mock).mockReturnValue({
       copy: mockCopy,
       isCopied: mockIsCopied,
     })
-    ;(getNetworkCurl as jest.Mock).mockResolvedValue('curl example.com')
+    ;(getNetworkCurl as Mock).mockResolvedValue('curl example.com')
   })
 
   it('should handle null network request gracefully', async () => {
-    const consoleSpy = jest.spyOn(console, 'warn').mockImplementation()
+    const consoleSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const { result } = renderHook(() => useCopyCurl())
 
     await act(async () => {

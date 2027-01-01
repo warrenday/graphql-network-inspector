@@ -3,9 +3,7 @@ import { CopyButton } from "./"
 
 const textToCopy = "Hello"
 
-jest.mock("copy-to-clipboard", () => {
-  return jest.fn()
-})
+vi.mock("copy-to-clipboard", () => ({ default: vi.fn() }))
 
 describe("CopyButton", () => {
   it("renders a <CopyButton/>", () => {

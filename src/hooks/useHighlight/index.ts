@@ -1,12 +1,9 @@
-import { useEffect, useState } from "react"
-import hljs from "highlight.js"
-
-type Language = "json" | "graphql"
-
-export interface MessagePayload {
-  language: Language
-  code: string
-}
+import { useEffect, useState } from 'react'
+import {
+  highlight,
+  type HighlightLanguage,
+  type IHighlightRequest,
+} from '@/helpers/highlight'
 
 /** Minimum code length before offloading to worker thread */
 const WORKER_THRESHOLD_CHARS = 500
@@ -14,9 +11,16 @@ const WORKER_THRESHOLD_CHARS = 500
 /** Timeout in ms for worker operations before falling back to unhighlighted content */
 const WORKER_TIMEOUT_MS = 5000
 
+/**
+ * The worker script only exists inside the extension. When the panel is opened
+ * in a normal browser tab we highlight on the main thread instead.
+ */
 const createWorker = () => {
+  if (!window.location.protocol.endsWith('-extension:')) {
+    return undefined
+  }
   try {
-    return new Worker(new URL("./worker.ts", import.meta.url))
+    return new Worker('/highlight-worker.js')
   } catch (e) {
     return undefined
   }
@@ -34,15 +38,14 @@ const createWorker = () => {
  * @param code the code to highlight
  * @returns Object containing the highlighted markup and loading state
  */
-export const useHighlight = (language: Language, code: string) => {
+export const useHighlight = (language: HighlightLanguage, code: string) => {
   const [loading, setLoading] = useState(false)
-  const [markup, setMarkup] = useState("")
+  const [markup, setMarkup] = useState('')
 
   useEffect(() => {
     const highlightOnMainThread = () => {
       try {
-        const result = hljs.highlight(code, { language })
-        setMarkup(result.value)
+        setMarkup(highlight({ language, code }))
       } catch (error) {
         // On highlighting error, fall back to escaped plain text
         console.error('Error highlighting code:', error)
@@ -102,7 +105,7 @@ export const useHighlight = (language: Language, code: string) => {
     }
 
     setLoading(true)
-    const messagePayload: MessagePayload = { language, code }
+    const messagePayload: IHighlightRequest = { language, code }
     worker.postMessage(messagePayload)
 
     return () => {

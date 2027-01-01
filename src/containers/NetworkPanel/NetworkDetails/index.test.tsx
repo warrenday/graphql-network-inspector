@@ -2,7 +2,7 @@ import { render } from "@testing-library/react"
 import { TracingView } from "./TracingView"
 import * as safeJson from "@/helpers/safeJson"
 
-jest.mock("@/hooks/useHighlight", () => ({
+vi.mock("@/hooks/useHighlight", () => ({
   useHighlight: () => ({
     markup: "<div>hi</div>",
     loading: false,

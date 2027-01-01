@@ -1,9 +1,10 @@
+import type { Mock } from 'vitest'
 import { act, renderHook } from '@testing-library/react-hooks'
 import { chromeProvider } from '@/services/chromeProvider'
 import { mockChrome } from '@/mocks/mock-chrome'
 import { useNetworkMonitor } from './useNetworkMonitor'
 
-jest.mock('@/services/chromeProvider')
+vi.mock('@/services/chromeProvider')
 
 const URL = 'https://api.example.com/graphql'
 const HEADERS = [{ name: 'content-type', value: 'application/json' }]
@@ -28,7 +29,7 @@ const setup = (harEntries: unknown[] = []) => {
     requestFinished: createEvent<any>(),
   }
 
-  ;(chromeProvider as jest.Mock).mockReturnValue({
+  ;(chromeProvider as Mock).mockReturnValue({
     ...mockChrome,
     devtools: {
       ...mockChrome.devtools,
@@ -235,7 +236,7 @@ describe('useNetworkMonitor', () => {
   })
 
   it('stops listening and ignores late responses once unmounted', async () => {
-    const consoleError = jest.spyOn(console, 'error').mockImplementation()
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
     const events = setup()
     const { result, unmount } = await renderMonitor()
     const body = createBody('GetUser')

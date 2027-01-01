@@ -27,7 +27,7 @@ const data = [
 
 describe("NetworkTable", () => {
   it("Selects next row when pressing the down arrow", () => {
-    const mockOnRowSelect = jest.fn()
+    const mockOnRowSelect = vi.fn()
     const { getByTestId } = render(
       <NetworkTable
         data={data}
@@ -44,7 +44,7 @@ describe("NetworkTable", () => {
   })
 
   it("Selects previous row when pressing the up arrow", () => {
-    const mockOnRowSelect = jest.fn()
+    const mockOnRowSelect = vi.fn()
     const { getByTestId } = render(
       <NetworkTable
         data={data}
@@ -61,7 +61,7 @@ describe("NetworkTable", () => {
   })
 
   it("Remains on bottom row when pressing the down arrow", () => {
-    const mockOnRowSelect = jest.fn()
+    const mockOnRowSelect = vi.fn()
     const { getByTestId } = render(
       <NetworkTable
         data={data}
@@ -78,7 +78,7 @@ describe("NetworkTable", () => {
   })
 
   it("Remains on top row when pressing the up arrow", () => {
-    const mockOnRowSelect = jest.fn()
+    const mockOnRowSelect = vi.fn()
     const { getByTestId } = render(
       <NetworkTable
         data={data}

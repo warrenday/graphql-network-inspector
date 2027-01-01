@@ -2,8 +2,6 @@
 
 # dependencies
 /node_modules
-/.pnp
-.pnp.js
 
 # testing
 /coverage
@@ -12,10 +10,9 @@
 # development
 /dist
 
-# production
-/build
-/build-chrome.zip
-/build-firefox.zip
+# build output
+/.output
+/.wxt
 
 # misc
 .DS_Store
@@ -28,7 +25,8 @@
 *.tsbuildinfo
 
 npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
+pnpm-debug.log*
 
 .env.*
+!.env.development
+!.env.production

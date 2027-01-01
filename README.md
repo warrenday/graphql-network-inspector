@@ -59,19 +59,44 @@ If the issue persists please raise an issue with the details of your browser and
 
 ## Local Development
 
-Install dependencies:
+You need Node 24 and pnpm. `corepack enable` gives you the right pnpm version.
 
 ```bash
-yarn
+pnpm install
+pnpm dev
 ```
 
-Run the development server:
+Then load the extension once:
+
+1. Open `chrome://extensions` and turn on Developer mode.
+2. Click "Load unpacked" and pick `.output/chrome-mv3-dev`.
+3. Open devtools on any page and choose the "GraphQL Network" tab.
+
+Changes to the panel appear straight away and keep the captured requests. Changing `src/entrypoints/background.ts` reloads the whole extension, so reopen devtools after that.
+
+For Firefox, run `pnpm dev:firefox`, open `about:debugging#/runtime/this-firefox`, click "Load Temporary Add-on" and pick `.output/firefox-mv3-dev/manifest.json`.
+
+You can also work on the panel in a normal tab with mock requests. Run `pnpm dev` and open http://localhost:3100/src/entrypoints/panel/index.html. Press `1` to replay the requests.
+
+### Checks
 
 ```bash
-yarn start
+pnpm check-types
+pnpm lint
+pnpm test
+
+pnpm build
+pnpm test:e2e      # drives the built extension in a real Chrome
+pnpm test:visual   # compares screenshots, after saving a baseline with --save
 ```
 
-This will also cache files in the `build` so you can load the directory as an unpacked extension in your browser. Changes will be loaded automatically, however you often have to close and reopen devtools.
+### Release
+
+Update `version` in `package.json`, then run `pnpm zip`. It creates these files in `.output/`:
+
+- `*-chrome.zip` for the Chrome Web Store
+- `*-firefox.zip` for Firefox Add-ons
+- `*-sources.zip`, which Mozilla asks for along with the Firefox zip. To rebuild from it, run `pnpm install && pnpm build:firefox`
 
 ### Testing Locally
 
@@ -89,6 +114,7 @@ The mock server includes a transport toggle button allowing you to test both Web
 
 The extension is built with React and follows a hooks-based architecture:
 
+- **`src/entrypoints/`** - What the browser loads: the panel, devtools page, background script and share page script
 - **`src/hooks/`** - Custom React hooks for core functionality
   - `useNetworkMonitor` - Monitors HTTP/HTTPS GraphQL requests
   - `useGraphqlSubscriptions` - Monitors WebSocket and SSE subscriptions

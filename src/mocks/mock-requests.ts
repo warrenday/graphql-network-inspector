@@ -210,7 +210,7 @@ const createRequest = (args: IMockRequestInput): IMockRequest => {
     requestBody: {
       raw: [
         {
-          bytes: new TextEncoder().encode(JSON.stringify(request)),
+          bytes: new TextEncoder().encode(JSON.stringify(request)).buffer,
         },
       ],
     },

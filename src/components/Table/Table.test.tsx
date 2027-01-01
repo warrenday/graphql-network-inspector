@@ -40,7 +40,7 @@ const columns: ITableProps<typeof data[0]>["columns"] = [
 
 describe("Table", () => {
   it("outputs correct row index and data when a row is clicked", () => {
-    const mockOnRowClick = jest.fn()
+    const mockOnRowClick = vi.fn()
     const { getByText } = render(
       <Table columns={columns} data={data} onRowClick={mockOnRowClick} />
     )

@@ -4,21 +4,21 @@ import { render } from '../../test-utils'
 import useUserSettings from '@/hooks/useUserSettings'
 import { ICompleteNetworkRequest } from '@/helpers/networkHelpers'
 
-jest.mock('@/hooks/useHighlight', () => ({
+vi.mock('@/hooks/useHighlight', () => ({
   useHighlight: () => ({
     markup: '<div>hi</div>',
     loading: false,
   }),
 }))
 
-jest.mock('@/services/userSettingsService', () => ({
-  getUserSettings: jest.fn(),
-  setUserSettings: jest.fn(),
+vi.mock('@/services/userSettingsService', () => ({
+  getUserSettings: vi.fn(),
+  setUserSettings: vi.fn(),
 }))
 
 let mockTriggerNavigate: () => void = () => {}
 
-jest.mock('@/services/networkMonitor', () => ({
+vi.mock('@/services/networkMonitor', () => ({
   onNavigate: (cb: () => void) => {
     mockTriggerNavigate = cb
     return () => {}
@@ -150,8 +150,8 @@ describe('NetworkPanel', () => {
   })
 
   it('clears requests and the selected row when clear is clicked', () => {
-    const clearWebRequests = jest.fn()
-    const setSelectedRowId = jest.fn()
+    const clearWebRequests = vi.fn()
+    const setSelectedRowId = vi.fn()
     render(
       <NetworkPanelContainer
         clearWebRequests={clearWebRequests}
@@ -168,7 +168,7 @@ describe('NetworkPanel', () => {
   })
 
   it('clears only pending requests on navigation when preserve log is on', () => {
-    const clearWebRequests = jest.fn()
+    const clearWebRequests = vi.fn()
     render(<NetworkPanelContainer clearWebRequests={clearWebRequests} />)
 
     act(() => mockTriggerNavigate())
