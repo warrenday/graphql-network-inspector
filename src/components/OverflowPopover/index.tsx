@@ -62,7 +62,7 @@ export const OverflowPopover = (props: IOverflowPopoverProps) => {
       {hiddenItems.length > 0 && (
         <Popover className="relative">
           <PopoverButton as={IconButton} icon="more" label="More" />
-          <PopoverBackdrop className="fixed z-50 inset-0 bg-[#0004]" />
+          <PopoverBackdrop className="fixed z-50 inset-0" />
           <PopoverPanel className="absolute z-50 right-0 mt-1 flex flex-col items-start gap-4 p-4 rounded-panel border border-line bg-surface-raised shadow-lg">
             {hiddenItems}
           </PopoverPanel>

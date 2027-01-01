@@ -11,7 +11,7 @@ export const Badge = ({ title, className, children }: IBadgeProps) => (
   <span
     title={title}
     className={cn(
-      'shrink-0 px-2 py-0.5 rounded-control font-bold bg-surface dark:bg-control shadow-xs',
+      'inline-flex shrink-0 items-center justify-center size-[19px] rounded-control font-bold bg-surface dark:bg-control shadow-xs',
       className
     )}
   >

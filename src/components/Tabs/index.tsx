@@ -46,8 +46,8 @@ export const Tabs = (props: ITabsProps) => {
             <Tab
               key={id}
               className={cn(
-                'shrink-0 px-4 font-bold whitespace-nowrap border-b-2 border-transparent text-fg-muted hover:text-fg hover:bg-control',
-                id === active && 'border-accent-fg text-fg'
+                'shrink-0 px-4 font-bold whitespace-nowrap border-y-2 border-transparent text-fg-muted hover:text-fg hover:bg-control',
+                id === active && 'border-b-accent-fg text-fg'
               )}
               data-testid={`tab-button-${id}`}
             >
