@@ -1,6 +1,6 @@
-import { useEffect } from "react"
+import { useEffect } from 'react'
 
-type Code = "ArrowDown" | "ArrowUp" | "Enter"
+type Code = 'ArrowDown' | 'ArrowUp' | 'Enter'
 
 export const useKeyDown = (code: Code, cb: (e: KeyboardEvent) => void) => {
   useEffect(() => {
@@ -9,10 +9,10 @@ export const useKeyDown = (code: Code, cb: (e: KeyboardEvent) => void) => {
         cb(event)
       }
     }
-    window.addEventListener("keydown", handleKeyPress)
+    window.addEventListener('keydown', handleKeyPress)
 
     return () => {
-      window.removeEventListener("keydown", handleKeyPress)
+      window.removeEventListener('keydown', handleKeyPress)
     }
   }, [code, cb])
 }

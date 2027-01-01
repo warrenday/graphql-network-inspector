@@ -1,9 +1,9 @@
-import { SVGAttributes } from "react"
+import { SVGAttributes } from 'react'
 
 interface ISearchIconProps extends SVGAttributes<{}> {}
 
 export const SearchIcon = (props: ISearchIconProps) => {
-  const { width = "1.5rem", height = "1.5rem" } = props
+  const { width = '1.5rem', height = '1.5rem' } = props
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

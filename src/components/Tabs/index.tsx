@@ -1,6 +1,6 @@
-import { cn } from '@/helpers/cn'
-import { ReactNode } from "react"
-import { Header } from "../Header"
+import { cn } from '@/lib/cn'
+import { ReactNode } from 'react'
+import { Header } from '@/components/Header'
 
 export type ITab = {
   id?: string
@@ -31,10 +31,10 @@ export const Tabs = (props: ITabsProps) => {
             <button
               key={i}
               className={cn(
-                "px-4 py-2 bg-none whitespace-nowrap dark:hover:bg-gray-700",
+                'px-4 py-2 bg-none whitespace-nowrap dark:hover:bg-gray-700',
                 isActive
-                  ? "bg-gray-300 dark:bg-gray-700"
-                  : "text-gray-500 dark:text-gray-400"
+                  ? 'bg-gray-300 dark:bg-gray-700'
+                  : 'text-gray-500 dark:text-gray-400'
               )}
               onClick={() => onTabClick(i)}
               role="tab"

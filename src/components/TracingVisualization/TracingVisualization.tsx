@@ -1,24 +1,19 @@
-import { IApolloServerTracing, Maybe } from "@/types"
-import { TracingVisualizationRow, useTracingVirtualization } from "."
+import { IApolloServerTracing } from '@/graphql/tracing'
+import { TracingVisualizationRow, useTracingVirtualization } from './index'
 
 interface ITracingVisualizationProps {
-  tracing: Maybe<IApolloServerTracing>;
+  tracing: IApolloServerTracing
 }
 
 export const TracingVisualization = (props: ITracingVisualizationProps) => {
   const { tracing } = props
-  const totalTimeNs = tracing?.duration || 0
-  const { ref, resolvers, totalSize, virtualItems } = useTracingVirtualization(tracing)
+  const totalTimeNs = tracing.duration
+  const { ref, resolvers, totalSize, virtualItems } =
+    useTracingVirtualization(tracing)
 
   return (
-    <div
-      ref={ref}
-      className="relative h-full overflow-y-auto p-4"
-    >
-      <div
-        className="relative w-full"
-        style={{ height: `${totalSize}px` }}
-      >
+    <div ref={ref} className="relative h-full overflow-y-auto p-4">
+      <div className="relative w-full" style={{ height: `${totalSize}px` }}>
         <TracingVisualizationRow
           type="total"
           name="Total"
@@ -27,12 +22,12 @@ export const TracingVisualization = (props: ITracingVisualizationProps) => {
         />
 
         {virtualItems.map(({ index, size, start }) => {
-          const { parentType, path, startOffset, duration } = resolvers[index];
+          const { parentType, path, startOffset, duration } = resolvers[index]
           return (
             <TracingVisualizationRow
               key={index}
               type={parentType}
-              name={path.join(".")}
+              name={path.join('.')}
               total={totalTimeNs}
               offset={startOffset}
               duration={duration}

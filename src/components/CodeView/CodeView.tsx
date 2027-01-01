@@ -1,8 +1,12 @@
 import React, { useEffect } from 'react'
 import { useHighlight } from '@/hooks/useHighlight'
-import { useByteSize } from '@/hooks/useBytes'
-import { useMarkSearch, useLocalMark } from '@/hooks/useMark'
-import { config } from '../../config'
+import { toMegabytes } from '@/lib/toMegabytes'
+import {
+  useMarkSearch,
+  useLocalMark,
+  type ISearchMatches,
+} from '@/hooks/useMark'
+import { config } from '@/lib/config'
 import classes from './CodeView.module.css'
 
 interface ICodeViewProps {
@@ -11,12 +15,7 @@ interface ICodeViewProps {
   autoFormat?: boolean
   className?: string
   searchQuery?: string
-  onSearchResults?: (results: {
-    matchCount: number
-    currentIndex: number
-    goToNext: () => void
-    goToPrevious: () => void
-  }) => void
+  onSearchResults?: (matches: ISearchMatches) => void
 }
 
 const CodeTooLargeMessage = () => {
@@ -31,34 +30,17 @@ const CodeRenderer = (props: ICodeViewProps) => {
   const { text, language, autoFormat, searchQuery, onSearchResults } = props
   const { markup } = useHighlight(language, text, autoFormat)
 
-  // TODO
-  // When mark returns results. Show a component to jump to the next/previous
-  // When the component renders also jump to the first result.
-
   // Use local search if searchQuery is provided, otherwise use global search
   const globalRef = useMarkSearch(markup)
-  const localMarkResult = useLocalMark(searchQuery || '', markup)
+  const localMark = useLocalMark(searchQuery || '', markup)
 
-  const ref = searchQuery ? localMarkResult.ref : globalRef
+  const ref = searchQuery ? localMark.ref : globalRef
 
   // Notify parent of search results if using local search
+  const { matches } = localMark
   useEffect(() => {
-    if (searchQuery && onSearchResults) {
-      onSearchResults({
-        matchCount: localMarkResult.matchCount,
-        currentIndex: localMarkResult.currentIndex,
-        goToNext: localMarkResult.goToNext,
-        goToPrevious: localMarkResult.goToPrevious,
-      })
-    }
-  }, [
-    searchQuery,
-    onSearchResults,
-    localMarkResult.matchCount,
-    localMarkResult.currentIndex,
-    localMarkResult.goToNext,
-    localMarkResult.goToPrevious,
-  ])
+    if (searchQuery) onSearchResults?.(matches)
+  }, [searchQuery, onSearchResults, matches])
 
   return (
     <pre>
@@ -80,7 +62,7 @@ export const CodeView = (props: ICodeViewProps) => {
     searchQuery,
     onSearchResults,
   } = props
-  const size = useByteSize(text.length, { unit: 'mb' })
+  const size = toMegabytes(text.length)
 
   return (
     <div className={className}>

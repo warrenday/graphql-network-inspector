@@ -1,0 +1,74 @@
+import type { Bytes } from '@/lib/decode'
+import type { IHeader } from '@/lib/headers'
+
+/**
+ * What capturing needs from the browser, as plain data. Only the files next to
+ * this one know which browser API it comes from.
+ */
+
+/** A request as it leaves. Its headers are reported separately, just after */
+export interface IStartedRequest {
+  /** Redirects report the same id again */
+  id: string
+  url: string
+  method: string
+  body?: Bytes
+}
+
+export interface IFinishedRequest {
+  url: string
+  method: string
+  headers: IHeader[]
+  headersSize: number
+  /** The text of the body, already decompressed */
+  body?: string
+  status: number
+  /** In milliseconds */
+  time: number
+  response: { headers: IHeader[]; headersSize: number; bodySize: number }
+  /** The text of the response. Read it only for requests worth showing */
+  getResponseBody(): Promise<string>
+}
+
+/** One thing happening on a WebSocket or EventSource connection */
+export type ConnectionEvent =
+  | {
+      type: 'opened'
+      id: string
+      url: string
+      method: string
+      status: number
+      requestHeaders: IHeader[]
+    }
+  | {
+      type: 'accepted'
+      id: string
+      status?: number
+      requestHeaders?: IHeader[]
+      responseHeaders: IHeader[]
+    }
+  | { type: 'message'; id: string; direction: 'send' | 'receive'; text: string }
+  | { type: 'closed'; id: string }
+
+export type Unsubscribe = () => void
+
+export interface ICapturePlatform {
+  /** Requests as they start. Panels in Firefox cannot see them */
+  requests: {
+    subscribe(handlers: {
+      onStarted: (request: IStartedRequest) => void
+      onHeaders: (id: string, headers: IHeader[]) => void
+    }): Unsubscribe
+  } | null
+  responses: {
+    subscribe(onFinished: (request: IFinishedRequest) => void): Unsubscribe
+    /** Requests that finished before the panel opened */
+    getHistory(): Promise<IFinishedRequest[]>
+  }
+  /** Live connections. Only available where extensions can use a debugger */
+  connections: {
+    subscribe(onEvent: (event: ConnectionEvent) => void): Unsubscribe
+  } | null
+  /** The inspected page went to another address */
+  onNavigated(callback: () => void): Unsubscribe
+}

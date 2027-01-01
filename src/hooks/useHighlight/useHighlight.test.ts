@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { useHighlight } from '.'
+import { useHighlight } from './index'
 
 describe('useHighlight', () => {
   it('shows escaped plain text until the markup is ready', async () => {

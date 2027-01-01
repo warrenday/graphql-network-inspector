@@ -1,5 +1,5 @@
 import ReactJson from '@microlink/react-json-view'
-import { useDarkTheme } from '../../hooks/useTheme'
+import { isDarkTheme } from '@/browser/theme'
 import { useState } from 'react'
 
 interface IJsonViewProps {
@@ -8,7 +8,6 @@ interface IJsonViewProps {
 }
 
 export const JsonView = (props: IJsonViewProps) => {
-  const isDarkTheme = useDarkTheme()
   const [expandAll, setExpandAll] = useState<boolean>(false)
 
   const handleClick = (e: React.MouseEvent) => {
@@ -22,7 +21,7 @@ export const JsonView = (props: IJsonViewProps) => {
       <ReactJson
         name={null}
         src={props.src}
-        theme={isDarkTheme ? 'tomorrow' : 'rjv-default'}
+        theme={isDarkTheme() ? 'tomorrow' : 'rjv-default'}
         style={{
           fontFamily:
             'Monaco, Menlo, Consolas, "Droid Sans Mono", "Inconsolata", "Courier New", monospace',

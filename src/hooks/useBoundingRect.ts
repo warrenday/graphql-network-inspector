@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState } from "react"
-import { debounce } from "@/helpers/debounce"
+import { useLayoutEffect, useRef, useState } from 'react'
+import { debounce } from '@/lib/debounce'
 
-interface Listener {
+interface IListener {
   (event?: UIEvent): void
 }
 
@@ -12,7 +12,7 @@ export const useBoundingRect = () => {
   const [height, setHeight] = useState(0)
 
   useLayoutEffect(() => {
-    const instantUpdate: Listener = () => {
+    const instantUpdate: IListener = () => {
       if (container.current) {
         const { width, height } = container.current.getBoundingClientRect()
         setWidth(width)
@@ -25,10 +25,10 @@ export const useBoundingRect = () => {
 
     // on resize
     const debouncedUpdate = debounce(instantUpdate, 600)
-    window.addEventListener("resize", debouncedUpdate)
+    window.addEventListener('resize', debouncedUpdate)
 
     return () => {
-      window.removeEventListener("resize", debouncedUpdate)
+      window.removeEventListener('resize', debouncedUpdate)
       debouncedUpdate.cancel()
     }
   }, [])

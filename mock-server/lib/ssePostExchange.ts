@@ -1,32 +1,33 @@
-'use client';
+'use client'
 
-import { Exchange, Operation, OperationResult } from 'urql';
-import { pipe, filter, merge, mergeMap, make, share, takeUntil } from 'wonka';
+import { Exchange, Operation, OperationResult } from 'urql'
+import { pipe, filter, merge, mergeMap, make, share, takeUntil } from 'wonka'
 
 interface SSEPayload {
   payload?: {
-    data?: unknown;
-    errors?: Array<{ message: string }>;
-  };
-  data?: unknown;
+    data?: unknown
+    errors?: Array<{ message: string }>
+  }
+  data?: unknown
 }
 
 function isSubscriptionOperation(operation: Operation): boolean {
-  return operation.kind === 'subscription';
+  return operation.kind === 'subscription'
 }
 
 function createSSEPostSource(operation: Operation) {
   return make<OperationResult>(({ next, complete }) => {
-    const { query, variables } = operation;
-    const queryString = typeof query === 'string' ? query : query.loc?.source.body;
+    const { query, variables } = operation
+    const queryString =
+      typeof query === 'string' ? query : query.loc?.source.body
 
-    const url = '/api/graphql/sse';
+    const url = '/api/graphql/sse'
     const body = JSON.stringify({
       query: queryString,
       variables: variables ?? undefined,
-    });
+    })
 
-    const controller = new AbortController();
+    const controller = new AbortController()
 
     fetch(url, {
       method: 'POST',
@@ -51,39 +52,39 @@ function createSSEPostSource(operation: Operation) {
             extensions: undefined,
             stale: false,
             hasNext: false,
-          });
-          complete();
-          return;
+          })
+          complete()
+          return
         }
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder();
-        let buffer = '';
+        const reader = response.body.getReader()
+        const decoder = new TextDecoder()
+        let buffer = ''
 
         try {
           while (true) {
-            const { done, value } = await reader.read();
-            if (done) break;
+            const { done, value } = await reader.read()
+            if (done) break
 
-            buffer += decoder.decode(value, { stream: true });
-            const events = buffer.split(/\n\n+/);
-            buffer = events.pop() ?? '';
+            buffer += decoder.decode(value, { stream: true })
+            const events = buffer.split(/\n\n+/)
+            buffer = events.pop() ?? ''
 
             for (const eventBlock of events) {
-              const dataLines: string[] = [];
+              const dataLines: string[] = []
               for (const line of eventBlock.split('\n')) {
                 if (line.startsWith('data:')) {
-                  dataLines.push(line.slice(5).trimStart());
+                  dataLines.push(line.slice(5).trimStart())
                 }
               }
-              const dataStr = dataLines.join('\n');
-              if (!dataStr) continue;
+              const dataStr = dataLines.join('\n')
+              if (!dataStr) continue
 
               try {
-                const parsed: SSEPayload = JSON.parse(dataStr);
-                const payload = parsed.payload ?? parsed;
-                const data = 'data' in payload ? payload.data : payload;
-                const errors = 'errors' in payload ? payload.errors : undefined;
+                const parsed: SSEPayload = JSON.parse(dataStr)
+                const payload = parsed.payload ?? parsed
+                const data = 'data' in payload ? payload.data : payload
+                const errors = 'errors' in payload ? payload.errors : undefined
 
                 next({
                   operation,
@@ -99,19 +100,19 @@ function createSSEPostSource(operation: Operation) {
                   extensions: undefined,
                   stale: false,
                   hasNext: true,
-                });
+                })
               } catch {
                 // Skip invalid JSON
               }
             }
           }
         } finally {
-          reader.releaseLock();
+          reader.releaseLock()
         }
-        complete();
+        complete()
       })
       .catch((err) => {
-        if (err.name === 'AbortError') return;
+        if (err.name === 'AbortError') return
         next({
           operation,
           data: undefined,
@@ -124,14 +125,14 @@ function createSSEPostSource(operation: Operation) {
           extensions: undefined,
           stale: false,
           hasNext: false,
-        });
-        complete();
-      });
+        })
+        complete()
+      })
 
     return () => {
-      controller.abort();
-    };
-  });
+      controller.abort()
+    }
+  })
 }
 
 /**
@@ -141,12 +142,12 @@ function createSSEPostSource(operation: Operation) {
  */
 export const ssePostExchange: Exchange = ({ forward }) => {
   return (ops$) => {
-    const sharedOps$ = share(ops$);
+    const sharedOps$ = share(ops$)
 
     const teardown$ = pipe(
       sharedOps$,
       filter((op: Operation) => op.kind === 'teardown')
-    );
+    )
 
     const subscriptionResults$ = pipe(
       sharedOps$,
@@ -160,9 +161,9 @@ export const ssePostExchange: Exchange = ({ forward }) => {
               filter((op: Operation) => op.key === operation.key)
             )
           )
-        );
+        )
       })
-    );
+    )
 
     const forward$ = pipe(
       sharedOps$,
@@ -171,8 +172,8 @@ export const ssePostExchange: Exchange = ({ forward }) => {
           !isSubscriptionOperation(op) && op.kind !== 'teardown'
       ),
       forward
-    );
+    )
 
-    return merge([subscriptionResults$, forward$]);
-  };
-};
+    return merge([subscriptionResults$, forward$])
+  }
+}

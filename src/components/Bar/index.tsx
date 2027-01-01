@@ -1,5 +1,5 @@
-import { cn } from '@/helpers/cn'
-import React from "react"
+import { cn } from '@/lib/cn'
+import React from 'react'
 
 interface IBarProps {
   children: React.ReactNode
@@ -12,7 +12,10 @@ export const Bar = (props: IBarProps) => {
 
   return (
     <div
-      className={cn('relative flex items-center w-full p-2 gap-6 dark:bg-gray-800 border-gray-300 dark:border-gray-600', className)}
+      className={cn(
+        'relative flex items-center w-full p-2 gap-6 dark:bg-gray-800 border-gray-300 dark:border-gray-600',
+        className
+      )}
       data-testid={testId}
     >
       {children}

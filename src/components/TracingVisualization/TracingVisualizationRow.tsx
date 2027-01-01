@@ -1,12 +1,11 @@
-import { cn } from '@/helpers/cn'
-import { useMemo, CSSProperties } from "react"
-import { nsToMs } from "@/helpers/nsToMs"
-import { useBoundingRect } from "@/hooks/useBoundingRect"
+import { cn } from '@/lib/cn'
+import { useMemo, CSSProperties } from 'react'
+import { nsToMs } from '@/lib/nsToMs'
+import { useBoundingRect } from '@/hooks/useBoundingRect'
 
 interface ITracingVisualizationRowProps {
   name?: string
   type?: string
-  color?: "green" | "purple" | "indigo"
   total: number
   offset?: number
   duration: number
@@ -16,9 +15,9 @@ interface ITracingVisualizationRowProps {
 export const TracingVisualizationRow = (
   props: ITracingVisualizationRowProps
 ) => {
-  const { name, total, offset, duration, type, color, style } = props
+  const { name, total, offset, duration, type, style } = props
 
-  const backgroundColorCss = getBackgroundColors(color || type)
+  const backgroundColorCss = getBackgroundColors(type)
 
   const { container, width } = useBoundingRect()
   const {
@@ -36,7 +35,7 @@ export const TracingVisualizationRow = (
       ? `calc(${marginLeftPercentage}% - 1px)`
       : `${marginLeftPercentage}%`
     const widthPercentageCss =
-      widthPercentage <= percentage ? "1px" : `${widthPercentage}%`
+      widthPercentage <= percentage ? '1px' : `${widthPercentage}%`
 
     const showBeforeDuration =
       widthPercentage <= 50 && marginLeftPercentage >= 50
@@ -63,7 +62,7 @@ export const TracingVisualizationRow = (
           className="inline-block text-right"
           style={{ width: marginLeftCss }}
         >
-          {showBeforeDuration && <span className="pr-2">{name || ""}</span>}
+          {showBeforeDuration && <span className="pr-2">{name || ''}</span>}
 
           {showAllBeforeDuration && (
             <span className="pr-2">{nsToMs(duration)} ms</span>
@@ -76,7 +75,7 @@ export const TracingVisualizationRow = (
         style={{ width: widthPercentageCss }}
       >
         <div className="flex justify-between">
-          {!showBeforeDuration && <span className="pl-2">{name || ""}</span>}
+          {!showBeforeDuration && <span className="pl-2">{name || ''}</span>}
 
           {showAllBeforeDuration ? (
             <>&nbsp;</>
@@ -89,18 +88,15 @@ export const TracingVisualizationRow = (
   )
 }
 
-const getBackgroundColors = (type: string = "") => {
+const getBackgroundColors = (type: string = '') => {
   switch (type.toUpperCase()) {
-    case "GREEN":
-    case "TOTAL":
-      return "bg-green-400 dark:bg-green-700"
-    case "PURPLE":
-    case "QUERY":
-    case "MUTATION":
-    case "SUBSCRIPTION":
-      return "bg-purple-400 dark:bg-purple-700"
+    case 'TOTAL':
+      return 'bg-green-400 dark:bg-green-700'
+    case 'QUERY':
+    case 'MUTATION':
+    case 'SUBSCRIPTION':
+      return 'bg-purple-400 dark:bg-purple-700'
     default:
-    case "INDIGO":
-      return "bg-indigo-400 dark:bg-indigo-700"
+      return 'bg-indigo-400 dark:bg-indigo-700'
   }
 }

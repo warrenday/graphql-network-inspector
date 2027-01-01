@@ -16,6 +16,8 @@
     "test:visual": "node e2e/visual.mjs",
     "test:server": "node e2e/server.mjs",
     "lint": "eslint --max-warnings=0 .",
+    "format": "prettier --write .",
+    "check-format": "prettier --check .",
     "lint:firefox": "pnpm dlx web-ext@10.10.0 lint -s .output/firefox-mv3",
     "check-types": "tsc --noEmit"
   },

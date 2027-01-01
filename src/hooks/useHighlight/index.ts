@@ -3,7 +3,7 @@ import {
   highlight,
   type HighlightLanguage,
   type IHighlightRequest,
-} from '@/helpers/highlight'
+} from '@/lib/highlight'
 
 /** Minimum code length before offloading to worker thread */
 const WORKER_THRESHOLD_CHARS = 500

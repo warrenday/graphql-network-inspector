@@ -3,7 +3,7 @@ import {
   type RenderOptions,
 } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { AppProviders } from '@/containers/App/AppProviders'
+import { AppProviders } from '@/app/AppProviders'
 
 export const render = (
   ui: ReactElement,

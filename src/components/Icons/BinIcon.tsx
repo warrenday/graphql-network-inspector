@@ -1,9 +1,9 @@
-import { SVGAttributes } from "react"
+import { SVGAttributes } from 'react'
 
 interface IBinIconProps extends SVGAttributes<{}> {}
 
 export const BinIcon = (props: IBinIconProps) => {
-  const { width = "1.5rem", height = "1.5rem" } = props
+  const { width = '1.5rem', height = '1.5rem' } = props
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"

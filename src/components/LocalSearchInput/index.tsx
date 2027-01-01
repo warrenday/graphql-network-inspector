@@ -1,16 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Textfield } from '../Textfield'
-import { SearchIcon } from '../Icons/SearchIcon'
-import { CloseIcon } from '../Icons/CloseIcon'
-import { ChevronIcon } from '../Icons/ChevronIcon'
+import type { ISearchMatches } from '@/hooks/useMark'
+import { Textfield } from '@/components/Textfield'
+import { SearchIcon } from '@/components/Icons/SearchIcon'
+import { CloseIcon } from '@/components/Icons/CloseIcon'
+import { ChevronIcon } from '@/components/Icons/ChevronIcon'
 
-interface ILocalSearchInputProps {
+interface ILocalSearchInputProps extends ISearchMatches {
   searchQuery: string
   onSearchChange: (query: string) => void
-  matchCount: number
-  currentIndex: number
-  onNext: () => void
-  onPrevious: () => void
   onClose: () => void
 }
 
@@ -20,8 +17,8 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
     onSearchChange,
     matchCount,
     currentIndex,
-    onNext,
-    onPrevious,
+    goToNext,
+    goToPrevious,
     onClose,
   } = props
   const [localValue, setLocalValue] = useState(searchQuery)
@@ -40,9 +37,9 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
     (event: React.KeyboardEvent<HTMLInputElement>) => {
       if (event.key === 'Enter') {
         if (event.shiftKey) {
-          onPrevious()
+          goToPrevious()
         } else {
-          onNext()
+          goToNext()
         }
         event.preventDefault()
       } else if (event.key === 'Escape') {
@@ -50,7 +47,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
         event.preventDefault()
       }
     },
-    [onNext, onPrevious, onClose]
+    [goToNext, goToPrevious, onClose]
   )
 
   const hasMatches = matchCount > 0
@@ -76,7 +73,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
         {searchQuery && displayCount}
       </div>
       <button
-        onClick={onPrevious}
+        onClick={goToPrevious}
         disabled={!hasMatches}
         className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed rotate-180"
         title="Previous match (Shift+Enter)"
@@ -85,7 +82,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
         <ChevronIcon width="1rem" height="1rem" />
       </button>
       <button
-        onClick={onNext}
+        onClick={goToNext}
         disabled={!hasMatches}
         className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
         title="Next match (Enter)"

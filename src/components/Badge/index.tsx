@@ -1,4 +1,4 @@
-import { PropsWithChildren } from "react"
+import { PropsWithChildren } from 'react'
 
 export const Badge = (props: PropsWithChildren) => {
   const { children } = props

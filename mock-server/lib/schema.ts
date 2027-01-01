@@ -1,4 +1,4 @@
-import { makeExecutableSchema } from '@graphql-tools/schema';
+import { makeExecutableSchema } from '@graphql-tools/schema'
 import {
   getAllPokemons,
   getPokemon,
@@ -7,8 +7,8 @@ import {
   clearAllPokemons,
   levelUpPokemon,
   generateWildPokemon,
-  Pokemon
-} from './store';
+  Pokemon,
+} from './store'
 
 const typeDefs = /* GraphQL */ `
   type Pokemon {
@@ -33,20 +33,24 @@ const typeDefs = /* GraphQL */ `
   type Subscription {
     pokemonAppeared: Pokemon!
   }
-`;
+`
 
 export interface Context {
-  userId: string;
+  userId: string
 }
 
 const resolvers = {
   Query: {
     pokemons: (_: unknown, __: unknown, context: Context): Pokemon[] => {
-      return getAllPokemons(context.userId);
+      return getAllPokemons(context.userId)
     },
-    pokemon: (_: unknown, { id }: { id: string }, context: Context): Pokemon | undefined => {
-      return getPokemon(context.userId, id);
-    }
+    pokemon: (
+      _: unknown,
+      { id }: { id: string },
+      context: Context
+    ): Pokemon | undefined => {
+      return getPokemon(context.userId, id)
+    },
   },
   Mutation: {
     catchPokemon: (
@@ -54,29 +58,37 @@ const resolvers = {
       { name, type, level }: { name: string; type: string; level: number },
       context: Context
     ): Pokemon => {
-      return addPokemon(context.userId, name, type, level);
+      return addPokemon(context.userId, name, type, level)
     },
-    releasePokemon: (_: unknown, { id }: { id: string }, context: Context): boolean => {
-      return removePokemon(context.userId, id);
+    releasePokemon: (
+      _: unknown,
+      { id }: { id: string },
+      context: Context
+    ): boolean => {
+      return removePokemon(context.userId, id)
     },
     releaseAllPokemon: (_: unknown, __: unknown, context: Context): boolean => {
-      return clearAllPokemons(context.userId);
+      return clearAllPokemons(context.userId)
     },
-    levelUp: (_: unknown, { id }: { id: string }, context: Context): Pokemon | undefined => {
-      return levelUpPokemon(context.userId, id);
-    }
+    levelUp: (
+      _: unknown,
+      { id }: { id: string },
+      context: Context
+    ): Pokemon | undefined => {
+      return levelUpPokemon(context.userId, id)
+    },
   },
   Subscription: {
     pokemonAppeared: {
       subscribe: async function* () {
         while (true) {
-          await new Promise((resolve) => setTimeout(resolve, 3000));
-          yield { pokemonAppeared: generateWildPokemon() };
+          await new Promise((resolve) => setTimeout(resolve, 3000))
+          yield { pokemonAppeared: generateWildPokemon() }
         }
-      }
-    }
-  }
-};
+      },
+    },
+  },
+}
 
 /** Shared by every transport: HTTP, WebSocket and SSE */
-export const schema = makeExecutableSchema({ typeDefs, resolvers });
+export const schema = makeExecutableSchema({ typeDefs, resolvers })

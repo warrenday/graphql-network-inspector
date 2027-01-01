@@ -1,8 +1,8 @@
-import { cn } from '@/helpers/cn'
-import React, { useEffect, useRef, useState } from "react"
-import { Button } from "../Button"
-import { ChevronIcon } from "../Icons/ChevronIcon"
-import { Popover } from "../Popover"
+import { cn } from '@/lib/cn'
+import React, { useEffect, useRef, useState } from 'react'
+import { Button } from '@/components/Button'
+import { ChevronIcon } from '@/components/Icons/ChevronIcon'
+import { Popover } from '@/components/Popover'
 
 interface IOverflowPopoverProps {
   className?: string
@@ -21,7 +21,7 @@ export const Item = React.forwardRef<HTMLDivElement, IItemProps>(
     return (
       <div
         ref={ref}
-        className={isVisible ? "" : "invisible pointer-events-none"}
+        className={isVisible ? '' : 'invisible pointer-events-none'}
       >
         {children}
       </div>
