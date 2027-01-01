@@ -17,6 +17,7 @@ Rule: no workarounds for temporary Chrome bugs. A bug that started with a Chrome
 ### 1. #205: log clears on client-side route changes
 - **Seen:** `history.pushState` empties the list with Preserve Log off.
 - **Cause:** `onNavigate` uses `devtools.network.onNavigated`. Since Chrome 153 that event also fires for same-document navigation. The upstream change (DevTools commit b20d97a5) was deliberate, to track URLs in single-page apps, and it is still there in 159.
+- **Same cause, also seen (phase 1):** in 4 of 20 reloads the event arrived after the new page's first request, and the panel dropped that request because it was still pending, even with Preserve Log on. Remove the `reload` wait in `e2e/smoke.test.mjs` once fixed.
 - **Fix:** detect real page loads instead. PR #208 listens for `main_frame` requests through `webRequest`. That PR has not been tested here, and it must go through the new capture layer because Firefox panels have no `webRequest`.
 - **Done when:** pushState, replaceState and hash changes keep the log; reload and full navigation clear it; Preserve Log still works; pending requests survive a pushState.
 

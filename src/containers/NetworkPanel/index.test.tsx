@@ -1,4 +1,4 @@
-import { fireEvent, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { NetworkPanel } from './index'
 import { render } from '../../test-utils'
 import useUserSettings from '@/hooks/useUserSettings'
@@ -16,7 +16,18 @@ jest.mock('@/services/userSettingsService', () => ({
   setUserSettings: jest.fn(),
 }))
 
-const createMockRequest = (overrides: Partial<ICompleteNetworkRequest> = {}): ICompleteNetworkRequest => ({
+let mockTriggerNavigate: () => void = () => {}
+
+jest.mock('@/services/networkMonitor', () => ({
+  onNavigate: (cb: () => void) => {
+    mockTriggerNavigate = cb
+    return () => {}
+  },
+}))
+
+const createMockRequest = (
+  overrides: Partial<ICompleteNetworkRequest> = {}
+): ICompleteNetworkRequest => ({
   id: '1',
   url: 'https://api.example.com/graphql',
   method: 'POST',
@@ -45,134 +56,132 @@ const createMockRequest = (overrides: Partial<ICompleteNetworkRequest> = {}): IC
   ...overrides,
 })
 
+const createNamedRequest = (operationName: string) =>
+  createMockRequest({
+    id: operationName,
+    request: {
+      ...createMockRequest().request,
+      primaryOperation: { operationName, operation: 'query' },
+    },
+  })
+
+const REGEX_ERROR = 'Invalid regular expression: /++/: Nothing to repeat'
+
 interface NetworkPanelContainerProps {
   networkRequests?: ICompleteNetworkRequest[]
-  selectedRowId?: string | number | null
-  onRowSelect?: (id: string | number | null) => void
+  setSelectedRowId?: (id: string | number | null) => void
+  clearWebRequests?: () => void
 }
 
 const NetworkPanelContainer = ({
   networkRequests = [],
-  selectedRowId = null,
-  onRowSelect = () => {},
+  setSelectedRowId = () => {},
+  clearWebRequests = () => {},
 }: NetworkPanelContainerProps) => {
-  const [userSettings, setUserSettings] = useUserSettings();
+  const [userSettings, setUserSettings] = useUserSettings()
 
-  return <NetworkPanel
-    userSettings={userSettings}
-    setUserSettings={setUserSettings}
-    selectedRowId={selectedRowId}
-    setSelectedRowId={onRowSelect}
-    networkRequests={networkRequests}
-    webSocketNetworkRequests={[]}
-    clearWebRequests={() => { }}
-  />
+  return (
+    <NetworkPanel
+      userSettings={userSettings}
+      setUserSettings={setUserSettings}
+      selectedRowId={null}
+      setSelectedRowId={setSelectedRowId}
+      networkRequests={networkRequests}
+      webSocketNetworkRequests={[]}
+      clearWebRequests={clearWebRequests}
+    />
+  )
 }
 
+const renderWithRequests = () =>
+  render(
+    <NetworkPanelContainer
+      networkRequests={[
+        createNamedRequest('GetUser'),
+        createNamedRequest('GetPosts'),
+      ]}
+    />
+  )
+
+const setFilter = (value: string) => {
+  fireEvent.change(screen.getByTestId('filter-input'), { target: { value } })
+}
+
+const getOperationNames = () =>
+  screen
+    .queryAllByTestId('column-operation')
+    .map((column) => column.textContent?.replace(/^Q/, ''))
+
 describe('NetworkPanel', () => {
-  it('invalid regex is provided, regex mode is on - error message is rendered', async () => {
-    const { getByTestId, findByText } = render(
-      <NetworkPanelContainer />
-    )
-    const filterInput = getByTestId('filter-input')
-    const regexCheckbox = getByTestId('regex-checkbox')
+  it('shows an error for an invalid regex when regex mode is on', async () => {
+    renderWithRequests()
 
-    // click the regex checkbox to turn the regex mode on
-    fireEvent.click(regexCheckbox)
+    fireEvent.click(screen.getByTestId('regex-checkbox'))
+    setFilter('++')
 
-    // enter an invalid regex into the filter input
-    fireEvent.change(filterInput, { target: { value: '++' } })
-
-    // ensure the error message related to the invalid regex was rendered (after debounce)
-    await waitFor(() => {
-      expect(findByText('Invalid regular expression: /++/: Nothing to repeat')).toBeTruthy()
-    }, { timeout: 500 })
+    expect(await screen.findByText(REGEX_ERROR)).toBeInTheDocument()
   })
 
-  it('invalid regex is provided, regex mode is off - error message is not rendered', () => {
-    const { getByTestId, queryByText } = render(
-      <NetworkPanelContainer />
-    )
-    const filterInput = getByTestId('filter-input')
+  it('treats the filter as plain text when regex mode is off', async () => {
+    renderWithRequests()
+    expect(getOperationNames()).toEqual(['GetUser', 'GetPosts'])
 
-    // enter an invalid regex into the filter input
-    fireEvent.change(filterInput, { target: { value: '++' } })
+    setFilter('++')
 
-    // ensure the error message related to the invalid regex was not rendered
-    expect(
-      queryByText('Invalid regular expression: /++/: Nothing to repeat')
-    ).not.toBeInTheDocument()
+    await waitFor(() => expect(getOperationNames()).toEqual([]))
+    expect(screen.queryByText(REGEX_ERROR)).not.toBeInTheDocument()
   })
 
   it('filters requests by operation name', async () => {
-    const requests = [
-      createMockRequest({ id: '1', request: { ...createMockRequest().request, primaryOperation: { operationName: 'GetUser', operation: 'query' } } }),
-      createMockRequest({ id: '2', request: { ...createMockRequest().request, primaryOperation: { operationName: 'GetPosts', operation: 'query' } } }),
-    ]
+    renderWithRequests()
 
-    const { getByTestId, queryByText, findByText } = render(
-      <NetworkPanelContainer networkRequests={requests} />
-    )
+    setFilter('getuser')
 
-    const filterInput = getByTestId('filter-input')
-
-    // Enter filter that matches only one request
-    fireEvent.change(filterInput, { target: { value: 'GetUser' } })
-
-    // Wait for debounce and verify filtering (after debounce)
-    await waitFor(() => {
-      expect(findByText('GetUser')).toBeTruthy()
-    }, { timeout: 500 })
+    await waitFor(() => expect(getOperationNames()).toEqual(['GetUser']))
   })
 
-  it('clears requests when clear button is clicked', () => {
-    const clearMock = jest.fn()
-    const { getByTestId } = render(
-      <NetworkPanelContainer />
-    )
+  it('hides matching requests when the filter is inverted', async () => {
+    renderWithRequests()
 
-    const clearButton = getByTestId('clear-network-table')
-    fireEvent.click(clearButton)
+    fireEvent.click(screen.getByTestId('inverted-checkbox'))
+    setFilter('GetUser')
 
-    // The clear function should have been called
-    // Note: In the container, clearWebRequests is mocked, but we can verify the button is clickable
-    expect(clearButton).toBeInTheDocument()
+    await waitFor(() => expect(getOperationNames()).toEqual(['GetPosts']))
   })
 
-  it('inverts filter when invert checkbox is clicked', async () => {
-    const requests = [
-      createMockRequest({ id: '1', request: { ...createMockRequest().request, primaryOperation: { operationName: 'GetUser', operation: 'query' } } }),
-      createMockRequest({ id: '2', request: { ...createMockRequest().request, primaryOperation: { operationName: 'GetPosts', operation: 'query' } } }),
-    ]
-
-    const { getByTestId, findByText, queryByText } = render(
-      <NetworkPanelContainer networkRequests={requests} />
+  it('clears requests and the selected row when clear is clicked', () => {
+    const clearWebRequests = jest.fn()
+    const setSelectedRowId = jest.fn()
+    render(
+      <NetworkPanelContainer
+        clearWebRequests={clearWebRequests}
+        setSelectedRowId={setSelectedRowId}
+      />
     )
 
-    const filterInput = getByTestId('filter-input')
-    const invertCheckbox = getByTestId('inverted-checkbox')
+    fireEvent.click(screen.getByTestId('clear-network-table'))
 
-    // Enter filter
-    fireEvent.change(filterInput, { target: { value: 'GetUser' } })
-
-    // Click invert
-    fireEvent.click(invertCheckbox)
-
-    // After debounce and invert, GetUser should be hidden and GetPosts should be visible
-    await waitFor(() => {
-      expect(findByText('GetPosts')).toBeTruthy()
-    }, { timeout: 500 })
+    expect(clearWebRequests).toHaveBeenCalledTimes(1)
+    // No options means everything is cleared, including pending requests
+    expect(clearWebRequests).toHaveBeenCalledWith()
+    expect(setSelectedRowId).toHaveBeenCalledWith(null)
   })
 
-  it('preserves log checkbox toggles preserve log setting', () => {
-    const { getByTestId } = render(
-      <NetworkPanelContainer />
-    )
+  it('clears only pending requests on navigation when preserve log is on', () => {
+    const clearWebRequests = jest.fn()
+    render(<NetworkPanelContainer clearWebRequests={clearWebRequests} />)
 
-    const preserveLogCheckbox = getByTestId('preserve-log-checkbox')
-    fireEvent.click(preserveLogCheckbox)
+    act(() => mockTriggerNavigate())
+    expect(clearWebRequests).toHaveBeenLastCalledWith({
+      clearPending: true,
+      clearAll: true,
+    })
 
-    // Checkbox should be in the document and clickable
-    expect(preserveLogCheckbox).toBeInTheDocument()
+    fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
+    act(() => mockTriggerNavigate())
+    expect(clearWebRequests).toHaveBeenLastCalledWith({
+      clearPending: true,
+      clearAll: false,
+    })
   })
 })

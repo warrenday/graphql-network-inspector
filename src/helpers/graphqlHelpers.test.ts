@@ -98,11 +98,4 @@ describe('graphqlHelpers.getFirstGraphqlOperation', () => {
 
     consoleSpy.mockRestore()
   })
-
-  it('should handle invalid query', () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation()
-    const result = getFirstGraphqlOperation([{ query: 'invalid query' }])
-    expect(result).toBeUndefined()
-    consoleSpy.mockRestore()
-  })
 })

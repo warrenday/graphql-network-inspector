@@ -15,6 +15,8 @@ yarn lint
 CI=true yarn test     # all tests, once (without CI=true, jest starts in watch mode)
 CI=true yarn test src/helpers/networkHelpers.test.ts   # single file
 CI=true yarn test -t "parses a single SSE event"       # by test name
+yarn build && yarn test:e2e      # loads build/ in a pinned Chrome and drives the real devtools panel
+yarn build && yarn test:visual   # compares screenshots with a baseline saved by --save
 yarn bundle           # build-chrome.zip and build-firefox.zip
 ```
 

@@ -1,0 +1,95 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  Browser,
+  computeExecutablePath,
+  detectBrowserPlatform,
+  install,
+} from '@puppeteer/browsers'
+import puppeteer from 'puppeteer-core'
+
+// Pinned so a new Chrome release can never fail unrelated work.
+const CHROME_VERSION = '159.0.8154.112'
+
+export const BUILD_DIR = fileURLToPath(new URL('../../build', import.meta.url))
+
+/** Download Chrome for Testing once, into the shared puppeteer cache */
+const getChromePath = async () => {
+  const options = {
+    browser: Browser.CHROME,
+    buildId: CHROME_VERSION,
+    platform: detectBrowserPlatform(),
+    cacheDir: path.join(os.homedir(), '.cache', 'puppeteer'),
+  }
+  const executablePath = computeExecutablePath(options)
+  if (!fs.existsSync(executablePath)) {
+    console.log(`Downloading Chrome ${CHROME_VERSION}...`)
+    await install(options)
+  }
+  return executablePath
+}
+
+export const launchChrome = async ({ withExtension = false } = {}) => {
+  if (!fs.existsSync(path.join(BUILD_DIR, 'manifest.json'))) {
+    throw new Error('No build found. Run "yarn build" first.')
+  }
+
+  return puppeteer.launch({
+    executablePath: await getChromePath(),
+    headless: true,
+    enableExtensions: withExtension ? [BUILD_DIR] : false,
+    pipe: withExtension,
+  })
+}
+
+/**
+ * Open devtools for the page and return the frame holding our panel.
+ *
+ * There is no public API to select a devtools tab, so this imports a private
+ * devtools module. If a Chrome update moves it, this is the only place to fix.
+ */
+export const openPanel = async (page) => {
+  const devtools = await page.openDevTools()
+
+  const showPanel = () =>
+    devtools.evaluate(async () => {
+      const UI = await import('devtools://devtools/bundled/ui/legacy/legacy.js')
+      const tabIds =
+        UI.InspectorView.InspectorView.instance().tabbedPane.tabIds()
+      const id = tabIds.find((tabId) => /GraphQL/.test(tabId))
+      if (id) await UI.ViewManager.ViewManager.instance().showView(id)
+      return Boolean(id)
+    })
+
+  // The extension adds its tab a moment after devtools opens. This has to be
+  // polled from here because waitForFunction cannot await the import.
+  const deadline = Date.now() + 15_000
+  let lastError
+  while (Date.now() < deadline) {
+    const isShown = await showPanel().catch((error) => {
+      lastError = error
+      return false
+    })
+    if (isShown) {
+      const panel = await devtools.waitForFrame((frame) =>
+        /^chrome-extension:.*index\.html/.test(frame.url())
+      )
+      await panel.waitForSelector('[data-testid="toolbar"]')
+      // The panel replaces its rows when its first history load returns, so
+      // queue behind that before sending anything (issue C4, phase 8).
+      await panel.evaluate(
+        () =>
+          new Promise((resolve) =>
+            chrome.devtools.network.getHAR(() => setTimeout(resolve, 50))
+          )
+      )
+      return panel
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  }
+  throw new Error('The GraphQL panel never appeared in devtools', {
+    cause: lastError,
+  })
+}
