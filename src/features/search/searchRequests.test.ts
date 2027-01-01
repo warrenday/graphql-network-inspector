@@ -100,6 +100,37 @@ describe('searchService', () => {
       expect(results[0].matches.response).toBe(false)
     })
 
+    it.each([
+      ['its name', 'GetCheckout'],
+      ['its document ID', 'abc123'],
+      ['its hash', 'f00d'],
+    ])('finds a persisted query by %s', (_, query) => {
+      const request = createMockRequest({
+        request: {
+          body: [
+            {
+              documentId: 'abc123',
+              operationName: 'GetCheckout',
+              extensions: { persistedQuery: { sha256Hash: 'f00d' } },
+            },
+          ],
+        },
+      })
+      const results = getSearchResults(query, [request])
+      expect(results).toHaveLength(1)
+      expect(results[0].matches.request).toBe(true)
+    })
+
+    it('does not find what a request leaves out', () => {
+      const request = createMockRequest({
+        request: {
+          headers: [{ name: 'x-empty' }],
+          body: [{ documentId: 'abc123', operationName: 'GetCheckout' }],
+        },
+      })
+      expect(getSearchResults('undefined', [request])).toEqual([])
+    })
+
     it('handles requests with empty body array', () => {
       const request = createMockRequest({
         request: {

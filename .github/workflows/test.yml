@@ -26,7 +26,8 @@ jobs:
       - run: pnpm check-types
       - run: pnpm lint
       - run: pnpm check-format
-      - run: pnpm test
+      - name: Unit tests, which also fail when too little is covered
+        run: pnpm test:coverage
 
   build:
     runs-on: ubuntu-latest
