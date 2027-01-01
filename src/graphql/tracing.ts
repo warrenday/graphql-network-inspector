@@ -1,4 +1,5 @@
 import { isRecord } from '@/lib/safeJson'
+import { decodeFtv1 } from './ftv1'
 
 export interface IApolloServerTracing {
   version: number
@@ -22,5 +23,7 @@ export interface IApolloServerTracingResolvers {
 /** Apollo Server's timings, when a response has them */
 export const getTracing = (data: unknown): IApolloServerTracing | undefined => {
   if (!isRecord(data) || !isRecord(data.extensions)) return undefined
-  return data.extensions.tracing as IApolloServerTracing | undefined
+  const { tracing, ftv1 } = data.extensions
+  if (typeof ftv1 === 'string') return decodeFtv1(ftv1)
+  return tracing as IApolloServerTracing | undefined
 }

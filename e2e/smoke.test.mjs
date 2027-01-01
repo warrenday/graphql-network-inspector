@@ -11,10 +11,24 @@ const testId = (id) => `[data-testid="${id}"]`
 const longValue = 'lorem ipsum '.repeat(100)
 const HUNDRED_KB = 100_000
 
+let sendSecond
+
 const server = http.createServer((request, response) => {
   if (request.url !== '/graphql') {
     response.setHeader('content-type', 'text/html')
     response.end('<title>Smoke test</title>')
+    return
+  }
+  // Sends one message at once, and the other when the test asks for it
+  if (request.headers.accept === 'text/event-stream') {
+    const send = (tick) =>
+      response.write(`event: next\ndata: {"data":{"tick":"${tick}"}}\n\n`)
+    response.setHeader('content-type', 'text/event-stream')
+    send('first é')
+    sendSecond = () => {
+      send('second')
+      response.end('event: complete\ndata: \n\n')
+    }
     return
   }
   let body = ''
@@ -109,25 +123,6 @@ const waitForRowCount = (count) =>
     String(count + 1) // The header is a row too
   )
 
-/**
- * Reload, and wait until the panel has been told about it. Chrome can report
- * the navigation after the new page's first request, and the panel then drops
- * that request (#205, phase 8). Remove the wait once that is fixed.
- */
-const reload = async () => {
-  await panel.evaluate(() => {
-    window.navigated = new Promise((resolve) => {
-      const listener = () => {
-        chrome.devtools.network.onNavigated.removeListener(listener)
-        resolve()
-      }
-      chrome.devtools.network.onNavigated.addListener(listener)
-    })
-  })
-  await page.reload()
-  await panel.evaluate(() => window.navigated)
-}
-
 const waitForText = (text) =>
   panel.waitForFunction(
     (value) => document.body.textContent.includes(value),
@@ -141,11 +136,7 @@ before(async () => {
   browser = await launchChrome({
     withExtension: true,
     acceptInsecureCerts: true,
-    args: [
-      `--host-resolver-rules=MAP www.graphdev.app 127.0.0.1:${
-        shareServer.address().port
-      }`,
-    ],
+    hosts: [`MAP www.graphdev.app 127.0.0.1:${shareServer.address().port}`],
   })
 })
 
@@ -162,6 +153,8 @@ beforeEach(async () => {
 })
 
 afterEach(async () => {
+  // Settings are kept from one page to the next
+  await panel?.evaluate(() => chrome.storage.local.clear())
   await page?.close()
 })
 
@@ -241,15 +234,76 @@ test('follows new requests, and stays put when one is opened', async () => {
 test('clears on reload unless preserve log is on', async () => {
   await sendQuery('BeforeReload')
   await waitForRows(['QBeforeReload 200'])
-  await reload()
+  await page.reload()
   await waitForRows([])
 
   await sendQuery('KeepMe')
   await waitForRows(['QKeepMe 200'])
   await click(`${testId('preserve-log-checkbox')} input`)
-  await reload()
+  await page.reload()
   await sendQuery('AfterReload')
   await waitForRows(['QKeepMe 200', 'QAfterReload 200'])
+})
+
+test('keeps the log when the page only changes its address', async () => {
+  await sendQuery('BeforeRoute')
+  await waitForRows(['QBeforeRoute 200'])
+
+  await page.evaluate(() => {
+    history.pushState({}, '', '/pushed')
+    history.replaceState({}, '', '/replaced')
+    location.hash = 'hash'
+  })
+  await sendQuery('AfterRoute')
+
+  await waitForRows(['QBeforeRoute 200', 'QAfterRoute 200'])
+})
+
+test('never loses the first request of a new page', async () => {
+  for (let round = 0; round < 10; round++) {
+    const name = `Round${round}`
+    await page.reload()
+    await sendQuery(name)
+    await waitForRows([`Q${name} 200`])
+  }
+})
+
+test('shows requests that failed', async () => {
+  await page.evaluate(async () => {
+    await fetch('http://127.0.0.1:9/graphql', {
+      method: 'POST',
+      body: '{"query":"query Refused { a }"}',
+    }).catch(() => {})
+  })
+
+  await waitForRows(['QRefused (failed)'])
+})
+
+test('shows the messages of a fetch-based subscription as they arrive', async () => {
+  await panel.evaluate(async () => {
+    await chrome.storage.local.set({ operationFilters: { subscription: true } })
+    location.reload()
+  })
+  await panel.waitForSelector(testId('toolbar-websocket'))
+  // Attaching the debugger takes a moment, and nothing shows when it is done
+  await new Promise((resolve) => setTimeout(resolve, 500))
+
+  await page.evaluate(() => {
+    fetch('/graphql', {
+      method: 'POST',
+      headers: { accept: 'text/event-stream' },
+      body: '{"query":"subscription OnTick { tick }"}',
+    })
+  })
+  await waitForRows(['SOnTick 200'])
+  await click(testId('column-operation'))
+  await waitForText('first é')
+
+  sendSecond()
+  await waitForText('second')
+  // Finished requests are reported too, which must not add another row
+  await new Promise((resolve) => setTimeout(resolve, 200))
+  await waitForRows(['SOnTick 200'])
 })
 
 test('keeps every request in a burst without holding extra copies', async () => {

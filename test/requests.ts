@@ -27,6 +27,12 @@ export const aCompleteRequest = ({
     primaryOperation: { operationName: 'GetUser', operation: 'query' },
     headers: [],
     headersSize: 0,
+    operations: [
+      request?.primaryOperation ?? {
+        operationName: 'GetUser',
+        operation: 'query',
+      },
+    ],
     body: [{ query: 'query GetUser { user { id } }' }],
     bodySize: 0,
     ...request,

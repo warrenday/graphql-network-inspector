@@ -15,20 +15,35 @@ import type {
 import type { IClearOptions, INetworkRequest } from './types'
 
 interface IEntry {
-  started?: IStartedRequest
-  /** What to match a finished request with, until one has been found */
-  operationsText?: string
-  /** Only once this is known to be a GraphQL request */
+  /** The same for the start and the end of one request, and for its repeats */
+  key: string
+  operationsText: string
+  startedAt: number
+  /** The browser's id. Only the start of a request has one */
+  requestId?: string
+  finished?: IFinishedRequest
+  /** Made by, or answered by, a service worker, and already paired */
+  isPaired?: boolean
+  /** Not there until the response has been read, if the start was not seen */
   row?: INetworkRequest
 }
 
+/** Different browser APIs were seen to disagree by 3 ms. This leaves room */
+const CLOCK_MARGIN_MS = 10
+
+const createKey = (
+  { method, url }: Pick<IStartedRequest, 'method' | 'url'>,
+  operationsText: string
+) => [method, url.split('#')[0], operationsText].join(' ')
+
 const describeRequest = (
-  { primaryOperation, operations }: IGraphqlRequest,
+  { primaryOperation, operations, details }: IGraphqlRequest,
   text: string,
   headers: IHeader[],
   headersSize: number
 ): INetworkRequest['request'] => ({
   primaryOperation,
+  operations: details,
   body: operations,
   bodySize: text.length,
   headers,
@@ -45,12 +60,39 @@ const describeFinished = (finished: IFinishedRequest, body: string) => ({
   sent: { headers: finished.headers, body: finished.body },
 })
 
+/** Whether the browser goes on to send the same operation somewhere else */
+const isRedirect = ({ status, method }: IFinishedRequest) =>
+  [307, 308].includes(status) ||
+  (method === 'GET' && [301, 302, 303].includes(status))
+
+/** Whether a service worker made this request while it answered another */
+const isMadeFor = (inner: IFinishedRequest, outer: IFinishedRequest) =>
+  !inner.isFromServiceWorker &&
+  outer.isFromServiceWorker &&
+  inner.startedAt >= outer.startedAt - CLOCK_MARGIN_MS &&
+  inner.startedAt + inner.time <= outer.startedAt + outer.time + CLOCK_MARGIN_MS
+
+/** What the page received, with what only the real request can tell */
+const joinWorkerRequest = (
+  inner: IFinishedRequest,
+  outer: IFinishedRequest
+): IFinishedRequest => ({
+  ...outer,
+  headers: inner.headers,
+  headersSize: inner.headersSize,
+  response: { ...outer.response, bodySize: inner.response.bodySize },
+})
+
 /**
  * Collects the GraphQL requests of the inspected page.
  *
  * No single browser API reports everything, so each row is put together from
  * three events: the start of a request, its headers and, some time later, its
- * end. The start and the end come from different APIs that share no ID.
+ * end. The start and the end come from different APIs that share no ID, so they
+ * are matched by what was sent, and then by the nearest time.
+ *
+ * The start can be missing, such as when a service worker answers, or its body
+ * unreadable. The end has everything, so it then makes a row by itself.
  *
  * Any other request is forgotten as soon as it is recognised, and only a change
  * to a row reaches the listeners.
@@ -58,100 +100,163 @@ const describeFinished = (finished: IFinishedRequest, body: string) => ({
 export const createRequestStore = (platform: ICapturePlatform) => {
   let entries: IEntry[] = []
   let rowCount = 0
+  // Whatever started before these must not come back when it finishes
+  let clearedAt = -Infinity
+  let pendingClearedAt = -Infinity
+  /** Requests waiting for their headers, by the browser's id */
+  const starting = new Map<string, IStartedRequest>()
   const decoding = new Set<Promise<void>>()
 
-  const rows = createSnapshot(() => entries.flatMap(({ row }) => row ?? []))
+  const rows = createSnapshot(() =>
+    entries
+      .flatMap(({ row }) => row ?? [])
+      .sort((a, b) => a.startedAt - b.startedAt)
+  )
   const createId = () => `request-${++rowCount}`
-  const forget = (entry: IEntry) => {
-    entries = entries.filter((other) => other !== entry)
-  }
 
-  const handleStarted = (started: IStartedRequest) => {
-    const isGraphqlPossible =
-      started.method !== 'GET' ||
-      getOperationsText({ ...started, headers: [], body: undefined })
-    if (isGraphqlPossible) entries = [...entries, { started }]
-  }
-
-  const readOperations = async (entry: IEntry, headers: IHeader[]) => {
-    const { startedAt, url, method, body } = entry.started!
-    // Not needed any more, and an upload can be large
-    entry.started = undefined
-
+  const readOperations = async (
+    started: IStartedRequest,
+    headers: IHeader[]
+  ) => {
+    const { id: requestId, startedAt, url, method, body } = started
     // Fails when the body is not compressed the way its headers say
     const bodyText = body && (await decodeBody(body, headers).catch(() => ''))
     const text = getOperationsText({ url, method, headers, body: bodyText })
     const graphql = text ? parseGraphqlRequest(text) : null
-    if (!text || !graphql) return forget(entry)
+    if (!text || !graphql || startedAt <= pendingClearedAt) return
 
+    const key = createKey(started, text)
     const headersSize = headers.reduce(
       (total, { name, value = '' }) => total + name.length + value.length,
       0
     )
-    entry.operationsText = text
-    entry.row = {
-      id: createId(),
-      startedAt,
-      url,
-      method,
-      status: -1,
-      time: 0,
-      request: describeRequest(graphql, text, headers, headersSize),
+    const request = describeRequest(graphql, text, headers, headersSize)
+    const pending = { url, method, status: -1, time: 0, request }
+
+    const redirected = entries.find(
+      (entry) => entry.requestId === requestId && entry.operationsText === text
+    )
+    if (redirected?.row) {
+      const { id, startedAt } = redirected.row
+      Object.assign(redirected, { key, finished: undefined })
+      redirected.row = { id, startedAt, ...pending }
+      return rows.update()
     }
-    // It may have been cleared in the meantime
-    if (entries.includes(entry)) rows.update()
+
+    // The end can be reported first when the answer is very quick
+    const early = entries.find(
+      (entry) =>
+        !entry.requestId &&
+        entry.key === key &&
+        !entry.finished?.isFromServiceWorker &&
+        Math.abs(entry.startedAt - startedAt) <= CLOCK_MARGIN_MS
+    )
+    if (early) {
+      early.requestId = requestId
+      return
+    }
+
+    const row = { id: createId(), startedAt, ...pending }
+    entries = [
+      ...entries,
+      { key, operationsText: text, startedAt, requestId, row },
+    ]
+    rows.update()
   }
 
   const handleHeaders = (id: string, headers: IHeader[]) => {
-    const entry = entries.find(({ started }) => started?.id === id)
-    if (!entry) return
-    const reading = readOperations(entry, headers).finally(() =>
+    const started = starting.get(id)
+    if (!started) return
+    // Not needed any more, and an upload can be large
+    starting.delete(id)
+    const reading = readOperations(started, headers).finally(() =>
       decoding.delete(reading)
     )
     decoding.add(reading)
   }
 
-  const handleFinished = async (finished: IFinishedRequest) => {
-    const text = getOperationsText(finished)
-    if (!text) return
+  const findPending = (key: string, { startedAt, time }: IFinishedRequest) => {
+    const endedAt = startedAt + time + CLOCK_MARGIN_MS
+    const getDistance = (entry: IEntry) => Math.abs(entry.startedAt - startedAt)
+    return entries
+      .filter(
+        (entry) =>
+          entry.key === key && !entry.finished && entry.startedAt <= endedAt
+      )
+      .sort((a, b) => getDistance(a) - getDistance(b))
+      .at(0)
+  }
 
-    await Promise.all(decoding)
-    const entry = entries.find(
-      ({ row, operationsText }) =>
-        operationsText === text &&
-        row?.method === finished.method &&
-        row.url === finished.url
-    )
-    if (!entry?.row) return
-    entry.operationsText = undefined
-
+  /** Fill in an entry, once its response has been read */
+  const finish = async (
+    entry: IEntry,
+    finished: IFinishedRequest,
+    createRequest: () => INetworkRequest['request']
+  ) => {
+    entry.finished = finished
     const body = await finished.getResponseBody()
-    if (!entries.includes(entry)) return
-    entry.row = { ...entry.row, ...describeFinished(finished, body) }
+    // It may have been cleared, or something better may have been found
+    if (!entries.includes(entry) || entry.finished !== finished) return
+    entry.row = {
+      id: entry.row?.id ?? createId(),
+      request: entry.row?.request ?? createRequest(),
+      ...describeFinished(finished, body),
+    }
     rows.update()
   }
 
-  const readFinished = async (
-    finished: IFinishedRequest
-  ): Promise<IEntry | null> => {
+  const handleFinished = async (finished: IFinishedRequest) => {
     const text = getOperationsText(finished)
     const graphql = text ? parseGraphqlRequest(text) : null
-    if (!text || !graphql) return null
+    if (!text || !graphql) return
 
-    const { headers, headersSize } = finished
-    return {
-      row: {
-        id: createId(),
-        ...describeFinished(finished, await finished.getResponseBody()),
-        request: describeRequest(graphql, text, headers, headersSize),
-      },
+    await Promise.all(decoding)
+    const key = createKey(finished, text)
+    const { headers, headersSize, isFromServiceWorker } = finished
+    const createRequest = () =>
+      describeRequest(graphql, text, headers, headersSize)
+
+    // Nothing announces the start of what a service worker answers
+    const pending = isFromServiceWorker ? undefined : findPending(key, finished)
+    if (pending) return finish(pending, finished, createRequest)
+
+    if (isRedirect(finished) || finished.startedAt <= clearedAt) return
+
+    // A service worker that passes a request on makes the browser report two
+    for (const entry of entries) {
+      const other = entry.finished
+      if (!other || entry.isPaired || entry.key !== key) continue
+      const isInner = isMadeFor(finished, other)
+      if (!isInner && !isMadeFor(other, finished)) continue
+      entry.isPaired = true
+      const joined = isInner
+        ? joinWorkerRequest(finished, other)
+        : joinWorkerRequest(other, finished)
+      return finish(entry, joined, createRequest)
     }
+
+    const { startedAt } = finished
+    const entry: IEntry = { key, operationsText: text, startedAt }
+    entries = [...entries, entry]
+    return finish(entry, finished, createRequest)
   }
 
-  const loadHistory = async () => {
+  const loadHistory = async (getIsStopped: () => boolean) => {
     const history = await platform.responses.getHistory()
-    const finished = await Promise.all(history.map(readFinished))
-    return finished.filter((entry) => entry !== null)
+    if (getIsStopped()) return
+    // Some may have been reported as they happened as well
+    const known = entries.flatMap(({ finished }) => finished ?? [])
+    for (const finished of history) {
+      const index = known.findIndex(
+        ({ url, method, body, startedAt }) =>
+          url === finished.url &&
+          method === finished.method &&
+          body === finished.body &&
+          startedAt === finished.startedAt
+      )
+      if (index === -1) void handleFinished(finished)
+      else known.splice(index, 1)
+    }
   }
 
   return {
@@ -163,16 +268,12 @@ export const createRequestStore = (platform: ICapturePlatform) => {
       let isStopped = false
       const unsubscribers = [
         platform.requests?.subscribe({
-          onStarted: handleStarted,
+          onStarted: (started) => starting.set(started.id, started),
           onHeaders: handleHeaders,
         }),
         platform.responses.subscribe(handleFinished),
       ]
-      void loadHistory().then((history) => {
-        if (isStopped) return
-        entries = history
-        rows.update()
-      })
+      void loadHistory(() => isStopped)
 
       return () => {
         isStopped = true
@@ -180,8 +281,19 @@ export const createRequestStore = (platform: ICapturePlatform) => {
       }
     },
 
-    clear: ({ keepFinished = false }: IClearOptions = {}) => {
-      entries = keepFinished ? entries.filter(({ row }) => row?.response) : []
+    clear: ({
+      keepFinished = false,
+      before = Date.now(),
+    }: IClearOptions = {}) => {
+      pendingClearedAt = before
+      if (!keepFinished) clearedAt = before
+      entries = entries.filter(
+        ({ startedAt, finished }) =>
+          startedAt > before || (keepFinished && finished)
+      )
+      for (const [id, { startedAt }] of starting) {
+        if (startedAt <= before) starting.delete(id)
+      }
       rows.update()
     },
   }

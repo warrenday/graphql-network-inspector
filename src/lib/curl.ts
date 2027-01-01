@@ -1,47 +1,30 @@
 import type { INetworkRequest } from '@/capture/types'
 
-const toBase64 = (text: string) => {
-  const bytes = Array.from(new TextEncoder().encode(text))
-  return btoa(bytes.map((byte) => String.fromCharCode(byte)).join(''))
-}
+// eslint-disable-next-line no-control-regex
+const CONTROL_CHARACTERS = /[\x00-\x1f\x7f]/g
 
 /**
- * Formats request body with proper escaping and unicode handling
- * @param text - Raw request body text
- * @returns Formatted body string with proper escaping
+ * Text as one argument for a shell. Line breaks and other control characters
+ * would not survive being pasted, so text with those is written as $'…', which
+ * Bash and Zsh understand.
  */
-const formatBody = (text: string): string => {
-  // Handle multipart form data
-  if (text.includes('Content-Type: multipart/form-data')) {
-    return text
-      .split('\r\n')
-      .map((line) => line.replace(/'/g, "'\\''"))
-      .join('\\r\\n')
+const quote = (text: string) => {
+  if (text.search(CONTROL_CHARACTERS) === -1) {
+    return `'${text.replaceAll("'", `'\\''`)}'`
   }
-
-  // Handle binary data using character codes
-  const hasBinaryData = Array.from(text).some((char) => {
-    const code = char.charCodeAt(0)
-    return code <= 8 || (code >= 14 && code <= 31)
-  })
-
-  if (hasBinaryData) {
-    return toBase64(text)
-  }
-
-  // Normal JSON handling
-  try {
-    const body = JSON.parse(text)
-    return JSON.stringify(body).replace(
-      /[^\x20-\x7E]/g,
-      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`
+  const escaped = text
+    .replace(/[\\']/g, '\\$&')
+    .replaceAll('\r', '\\r')
+    .replaceAll('\n', '\\n')
+    .replace(
+      CONTROL_CHARACTERS,
+      (character) =>
+        `\\x${character.charCodeAt(0).toString(16).padStart(2, '0')}`
     )
-  } catch {
-    return text
-  }
+  return `$'${escaped}'`
 }
 
-/** Chrome's devtools leave these out, as curl works them out itself */
+/** Worked out by curl itself, or untrue as the body is not compressed here */
 const EXCLUDED_HEADERS = [
   ':authority',
   ':method',
@@ -49,6 +32,7 @@ const EXCLUDED_HEADERS = [
   ':scheme',
   'content-length',
   'accept-encoding',
+  'content-encoding',
 ]
 
 /**
@@ -69,9 +53,11 @@ export const toCurl = (request: INetworkRequest): string => {
     ({ name }) => !EXCLUDED_HEADERS.includes(name.toLowerCase())
   )
   return [
-    `curl '${url}'`,
-    ...headers.map(({ name, value }) => `-H '${name}: ${value}'`),
+    `curl ${quote(url)}`,
+    // Brackets have a meaning to curl, and GraphQL in an address has many
+    ...(/[[\]{}]/.test(url) ? ['--globoff'] : []),
+    ...headers.map(({ name, value }) => `-H ${quote(`${name}: ${value}`)}`),
     ...(method === 'GET' ? [] : [`-X ${method}`]),
-    ...(sent.body ? [`--data-raw '${formatBody(sent.body)}'`] : []),
+    ...(sent.body ? [`--data-raw ${quote(sent.body)}`] : []),
   ].join(' \\\n  ')
 }

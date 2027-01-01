@@ -1,3 +1,4 @@
+import type { IHeader } from '@/lib/headers'
 import { getOperationsText, parseGraphqlRequest } from './parseRequest'
 
 const query = `
@@ -48,7 +49,7 @@ describe('getOperationsText', () => {
           variables: JSON.stringify(variables),
           extensions: JSON.stringify(extensions),
         })
-      ).toEqual({ query: '', operationName: 'GetUser', variables, extensions })
+      ).toEqual({ operationName: 'GetUser', variables, extensions })
     })
 
     it('finds nothing in any other address', () => {
@@ -89,6 +90,7 @@ describe('parseGraphqlRequest', () => {
     expect(parseGraphqlRequest(JSON.stringify(operation))).toEqual({
       primaryOperation: { operationName: 'GetUser', operation: 'query' },
       operations: [operation],
+      details: [{ operationName: 'GetUser', operation: 'query' }],
     })
   })
 
@@ -98,6 +100,10 @@ describe('parseGraphqlRequest', () => {
     expect(parseGraphqlRequest(JSON.stringify(batch))).toEqual({
       primaryOperation: { operationName: 'one', operation: 'query' },
       operations: batch,
+      details: [
+        { operationName: 'one', operation: 'query' },
+        { operationName: 'two', operation: 'mutation' },
+      ],
     })
   })
 
@@ -133,9 +139,24 @@ describe('parseGraphqlRequest', () => {
     expect(describeFirst({ extensions })?.operationName).toBe('Persisted Query')
   })
 
+  it('recognises a persisted query by its document id', () => {
+    expect(
+      describeFirst({ documentId: 'app~1', operationName: 'Saved' })
+    ).toEqual({ operationName: 'Saved', operation: 'persisted' })
+  })
+
+  it.each([
+    ['query { ...F } fragment F on Query { a }', 'F'],
+    ['query { ... on Query { a } }', 'Unnamed query'],
+  ])('finds a name for %s', (query, operationName) => {
+    expect(describeFirst({ query })?.operationName).toBe(operationName)
+  })
+
   it.each([
     'not JSON',
     'null',
+    '{"documentId":"1"}',
+    '{"documentId":1,"variables":{}}',
     '1',
     '[]',
     '[1]',
@@ -147,5 +168,47 @@ describe('parseGraphqlRequest', () => {
     '{"query":"fragment F on User { id }"}',
   ])('is not GraphQL: %s', (text) => {
     expect(parseGraphqlRequest(text)).toBeNull()
+  })
+})
+
+describe('persisted operations in the address', () => {
+  const accept = { name: 'Accept', value: 'application/graphql-response+json' }
+  const read = (
+    path: string,
+    { method = 'GET', body, headers = [] as IHeader[] } = {} as {
+      method?: string
+      body?: string
+      headers?: IHeader[]
+    }
+  ) => {
+    const url = `https://example.com${path}`
+    const text = getOperationsText({ method, url, headers, body })
+    return text && parseGraphqlRequest(text)?.operations[0]
+  }
+  const HASH = '3f2a9c1e'.repeat(8)
+
+  it.each([
+    [`/graphql/${HASH}/GetUser?variables={"a":1}`, {}],
+    [`/api/${HASH}/GetUser?variables={"a":1}`, { headers: [accept] }],
+    [
+      `/graphql/${HASH}/GetUser`,
+      { method: 'POST', body: '{"variables":{"a":1}}', headers: [accept] },
+    ],
+  ])('finds the operation in %s', (path, options) => {
+    expect(read(path, options)).toEqual({
+      documentId: HASH,
+      operationName: 'GetUser',
+      variables: { a: 1 },
+    })
+  })
+
+  it.each([
+    [`/images/${HASH}/logo`, {}],
+    [`/graphql/${HASH}/logo`, {}],
+    [`/api/${HASH}/logo?variables={"a":1}`, {}],
+    ['/graphql/users/GetUser?variables={"a":1}', { headers: [accept] }],
+    [`/files/${HASH}/upload`, { method: 'POST', body: '{"variables":{}}' }],
+  ])('leaves an ordinary request alone: %s', (path, options) => {
+    expect(read(path, options)).toBeFalsy()
   })
 })

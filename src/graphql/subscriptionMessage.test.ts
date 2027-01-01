@@ -7,7 +7,25 @@ describe('parseSubscriptionMessage', () => {
 
     expect(
       parseSubscriptionMessage(JSON.stringify(message), 'receive')
-    ).toEqual({ message, payload })
+    ).toEqual({ id: '1', message, payload })
+  })
+
+  it('names the operation that a message starts', () => {
+    const payload = { query: 'subscription OnTick { tick }' }
+
+    expect(
+      parseSubscriptionMessage(JSON.stringify({ id: 7, payload }), 'send')
+    ).toMatchObject({ id: '7', name: 'OnTick' })
+  })
+
+  it('finds a result by itself only in an event stream', () => {
+    const read = (value: object, isEvent = true) =>
+      parseSubscriptionMessage(JSON.stringify(value), 'receive', { isEvent })
+    const result = { data: { tick: 1 } }
+
+    expect(read(result)).toEqual({ message: result, payload: result })
+    expect(read(result, false)).toBeNull()
+    expect(read({ data: 'token', model: 'chat' })).toBeNull()
   })
 
   // 2 is a ping in engine.io

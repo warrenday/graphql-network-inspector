@@ -2,7 +2,10 @@ import type { IChromeApi } from '@/browser/chromeProvider'
 import { binaryStringToBytes, decodeText } from '@/lib/decode'
 import type { ICapturePlatform, IFinishedRequest } from './types'
 
-type Entry = chrome.devtools.network.Request
+type Entry = chrome.devtools.network.Request & {
+  /** Only Chrome says this */
+  response: { _fetchedViaServiceWorker?: boolean }
+}
 
 const getResponseBody = (entry: Entry): Promise<string> =>
   new Promise((resolve) => {
@@ -29,6 +32,7 @@ const toFinishedRequest = (entry: Entry): IFinishedRequest => {
     status: response.status,
     // -1 when the browser does not know
     time: time > 0 ? time : 0,
+    isFromServiceWorker: Boolean(response._fetchedViaServiceWorker),
     response: {
       headers: response.headers,
       headersSize: response.headersSize,
@@ -54,7 +58,7 @@ export const createFinishedRequests = ({
     new Promise((resolve) => {
       network.getHAR(({ entries }) =>
         resolve(
-          (entries as Entry[])
+          (entries as unknown as Entry[])
             .filter((entry) => 'getContent' in entry)
             .map(toFinishedRequest)
         )

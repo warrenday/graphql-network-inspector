@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useState } from 'react'
 import { SplitPaneLayout } from '@/components/Layout'
 import { createCapturePlatform } from '@/capture/platform'
 import type { IClearOptions } from '@/capture/types'
@@ -35,14 +35,13 @@ export const Main = () => {
     [clearWebRequests, clearSubscriptions]
   )
 
-  const { isPreserveLogsActive } = userSettings
+  // Pending requests go either way, as the old page can no longer finish them
+  const handleNavigated = useEffectEvent((before: number) =>
+    clearRequests({ keepFinished: userSettings.isPreserveLogsActive, before })
+  )
   useEffect(
-    () =>
-      // Pending requests go either way, as the old page can no longer finish them
-      platform.onNavigated(() =>
-        clearRequests({ keepFinished: isPreserveLogsActive })
-      ),
-    [platform, clearRequests, isPreserveLogsActive]
+    () => platform.onNavigated((before) => handleNavigated(before)),
+    [platform]
   )
 
   return (

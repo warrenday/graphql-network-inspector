@@ -29,12 +29,14 @@ export interface IFinishedRequest {
   status: number
   /** In milliseconds */
   time: number
+  /** Answered by a service worker. It may have made a request of its own */
+  isFromServiceWorker: boolean
   response: { headers: IHeader[]; headersSize: number; bodySize: number }
   /** The text of the response. Read it only for requests worth showing */
   getResponseBody(): Promise<string>
 }
 
-/** One thing happening on a WebSocket or EventSource connection */
+/** One thing happening on a WebSocket or an event stream */
 export type ConnectionEvent =
   | {
       type: 'opened'
@@ -42,7 +44,12 @@ export type ConnectionEvent =
       url: string
       method: string
       status: number
+      /** In milliseconds, as from Date.now() */
+      startedAt: number
       requestHeaders: IHeader[]
+      body?: string
+      /** Also reported as an ordinary request */
+      isRequest: boolean
     }
   | {
       type: 'accepted'
@@ -50,8 +57,17 @@ export type ConnectionEvent =
       status?: number
       requestHeaders?: IHeader[]
       responseHeaders: IHeader[]
+      /** False for an ordinary response, which carries no messages */
+      isStream: boolean
     }
-  | { type: 'message'; id: string; direction: 'send' | 'receive'; text: string }
+  | {
+      type: 'message'
+      id: string
+      direction: 'send' | 'receive'
+      text: string
+      /** From an event stream, rather than a WebSocket */
+      isEvent: boolean
+    }
   | { type: 'closed'; id: string }
 
 export type Unsubscribe = () => void
@@ -73,6 +89,9 @@ export interface ICapturePlatform {
   connections: {
     subscribe(onEvent: (event: ConnectionEvent) => void): Unsubscribe
   } | null
-  /** The inspected page went to another address */
-  onNavigated(callback: () => void): Unsubscribe
+  /**
+   * The inspected page was replaced or reloaded, and when that began. Not
+   * called when a page only changes its own address.
+   */
+  onNavigated(callback: (startedAt: number) => void): Unsubscribe
 }

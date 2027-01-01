@@ -122,6 +122,7 @@ export const toBrowserEvents = (
     'x-request-id': 'f94bd6d9-8d7a',
     ...scenario.headers,
   })
+  const startedAt = Date.now()
   const urls = [path, redirectTo]
     .filter((part) => part !== undefined)
     .map((part) => origin + part)
@@ -137,7 +138,7 @@ export const toBrowserEvents = (
       frameId: 0,
       parentFrameId: -1,
       type: 'xmlhttprequest',
-      timeStamp: Date.now(),
+      timeStamp: startedAt,
     } as const
     return [
       [
@@ -158,14 +159,14 @@ export const toBrowserEvents = (
   })
 
   const createEntry = (url: string, overrides: object = {}): BrowserEvent => {
-    const { time, status, headers, bodySize, getContent } = {
+    const { time, status, headers, bodySize, getContent, ...rest } = {
       ...createResponse(scenario),
       ...overrides,
     }
     return [
       'onRequestFinished',
       {
-        startedDateTime: '2026-01-01T00:00:00.000Z',
+        startedDateTime: new Date(startedAt).toISOString(),
         time,
         request: {
           url,
@@ -175,7 +176,14 @@ export const toBrowserEvents = (
           bodySize: 100,
           postData: getPostData(scenario),
         },
-        response: { status, headers, headersSize: 100, bodySize },
+        response: {
+          status,
+          headers,
+          headersSize: 100,
+          bodySize,
+          _fetchedViaServiceWorker: false,
+          ...rest,
+        },
         getContent,
       } as unknown as chrome.devtools.network.Request,
     ]
@@ -190,7 +198,12 @@ export const toBrowserEvents = (
 
   if (scenario.response === 'hangs') return started
   if (via === 'service-worker-mock') {
-    return [createEntry(finalUrl, { bodySize: -1 })]
+    return [
+      createEntry(finalUrl, {
+        bodySize: -1,
+        _fetchedViaServiceWorker: true,
+      }),
+    ]
   }
   // Once for the worker's own request, without its body, and once for the page
   if (via === 'service-worker') {
@@ -200,7 +213,10 @@ export const toBrowserEvents = (
         getContent: (callback: (content: string, encoding: string) => void) =>
           callback('', ''),
       }),
-      createEntry(finalUrl, { bodySize: -1 }),
+      createEntry(finalUrl, {
+        bodySize: -1,
+        _fetchedViaServiceWorker: true,
+      }),
     ]
   }
   if (redirectTo) {
@@ -259,6 +275,7 @@ export const toEventSourceEvents = (
         method: 'GET',
         headers: { Accept: 'text/event-stream' },
       },
+      type: 'EventSource',
     },
   ],
   [

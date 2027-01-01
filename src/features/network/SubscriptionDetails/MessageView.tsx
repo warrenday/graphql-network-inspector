@@ -2,6 +2,7 @@ import { memo } from 'react'
 import type { ISubscriptionMessage } from '@/capture/types'
 import { CodeView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
+import { EmptyState } from '@/components/EmptyState'
 import { DetailsLayout } from '@/features/network/DetailsLayout'
 
 interface IMessageViewProps {
@@ -31,6 +32,10 @@ export const MessageView = memo((props: IMessageViewProps) => {
     index,
   }))
   if (newestFirst) orderedMessages.reverse()
+
+  if (messages.length === 0) {
+    return <EmptyState message="Waiting for the first message" />
+  }
 
   return (
     <DetailsLayout>

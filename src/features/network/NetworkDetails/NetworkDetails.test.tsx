@@ -84,6 +84,12 @@ describe('NetworkDetails', () => {
     })
   })
 
+  it('waits for the response before it can be shared', () => {
+    renderDetails({ response: null })
+
+    expect(screen.getByText(/export \/ share/i)).toBeDisabled()
+  })
+
   it('does not offer to share a persisted query', () => {
     renderDetails({
       request: {

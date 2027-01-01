@@ -52,11 +52,13 @@ Only `browser/`, `capture/platform/` and `entrypoints/` may use the extension AP
 2. `requests.onHeaders` gives the headers, which are needed to decode compressed or multipart bodies. The body is parsed as GraphQL here, and the row appears as pending.
 3. `responses` (`devtools.network`) gives the status, timing and response body.
 
-The first two share an ID, but the third has none, so it is paired by method, URL and operations text. A request that is not GraphQL is forgotten as soon as that is known, along with its body. Requests made before the panel opened come from `getHistory`.
+The first two share an ID, but the third has none, so it is paired by method, URL and operations text, then by the nearest start time. Some requests have no usable start (service workers, `fetch(new Request())`, history), so the third event can also make a row alone. A service worker that passes a request on causes two of them, in either order, which are joined. A request that is not GraphQL is forgotten as soon as that is known, along with its body. Requests made before the panel opened come from `getHistory`.
 
-**Subscriptions: `subscriptionStore.ts`.** Uses `chrome.debugger` for WebSocket and `EventSource` messages. It only attaches when the subscription operation filter is on, because the browser then shows a debugging banner. That filter is off by default.
+**Navigation: `platform/navigation.ts`.** `onNavigated` also fires for `pushState`, so the page is asked for its `performance.timeOrigin`. The log is cleared of what started before the new document, as the event can arrive after its first requests.
 
-SSE therefore appears in both: `connections` for live `EventSource` messages, and `graphql/sse.ts` for finished `text/event-stream` responses to ordinary requests.
+**Subscriptions: `subscriptionStore.ts`.** Uses `chrome.debugger` for WebSocket, `EventSource` and streamed `fetch` messages. There is a row for each subscription, not for each connection. It only attaches when the subscription operation filter is on, because the browser then shows a debugging banner. That filter is off by default.
+
+SSE therefore appears in both: `connections` for live messages, and `requestStore` for finished `text/event-stream` responses. `withoutStreams` (`features/network/tableRows.ts`) hides the second while the first is listed.
 
 ### Batching and incremental responses
 

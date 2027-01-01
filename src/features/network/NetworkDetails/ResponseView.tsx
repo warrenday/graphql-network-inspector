@@ -30,6 +30,9 @@ export const ResponseView = (props: IResponseViewProps) => {
     [response]
   )
 
+  const isEvents = response?.stream?.kind === 'events'
+  const partName = isEvents ? 'Event' : 'Chunk'
+
   if (!response) return <EmptyState message="Waiting for the response" />
   if (!response.body) return <EmptyState message="The response is empty" />
   if (typeof data !== 'object' || data === null) {
@@ -53,14 +56,14 @@ export const ResponseView = (props: IResponseViewProps) => {
                   isPressed={!isTimeline}
                   onClick={() => setIsTimeline(false)}
                 >
-                  Merged
+                  {isEvents ? 'All' : 'Merged'}
                 </Button>
                 <Button
                   variant="ghost"
                   isPressed={isTimeline}
                   onClick={() => setIsTimeline(true)}
                 >
-                  Timeline ({parts.length} chunks)
+                  Timeline ({parts.length} {partName.toLowerCase()}s)
                 </Button>
               </>
             )}
@@ -78,9 +81,9 @@ export const ResponseView = (props: IResponseViewProps) => {
           {parts.map((part, index) => (
             <li key={index}>
               <div className="flex items-center justify-between pt-2 pl-4 pr-2 font-semibold text-fg-muted">
-                Chunk {index + 1}
+                {partName} {index + 1}
                 <CopyButton
-                  description={`Copy chunk ${index + 1}`}
+                  description={`Copy ${partName.toLowerCase()} ${index + 1}`}
                   textToCopy={() => safeJson.stringify(part, 2)}
                 />
               </div>
