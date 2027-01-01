@@ -50,7 +50,7 @@ export const MessageView = memo((props: IMessageViewProps) => {
 
           return (
             <li key={index} className="pb-3">
-              <div className="flex items-center gap-2 pt-2 pl-4 pr-2 text-fg-muted">
+              <div className="flex items-center gap-2 pt-2 px-2 text-fg-muted">
                 <span aria-hidden>{arrow}</span>
                 <span className="font-semibold">{name}</span>
                 <time>{formatTime(time)}</time>

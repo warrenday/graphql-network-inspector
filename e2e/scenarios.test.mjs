@@ -273,7 +273,9 @@ test('the panel has one row for each request, live or loaded later', async () =>
 
   await panel.evaluate(() => location.reload())
   const loaded = await getRows()
-  assert.deepEqual(loaded, live)
+  // What a service worker answers is live only once finished, so it can be
+  // listed after a request that started later
+  assert.deepEqual(loaded.toSorted(), live.toSorted())
 })
 
 const conversations = [

@@ -49,7 +49,7 @@ export const TracingView = ({ tracing }: ITracingViewProps) => {
     <div
       ref={scrollRef}
       tabIndex={0}
-      className="h-full overflow-y-auto bg-surface"
+      className="h-full overflow-y-auto py-2 bg-surface"
     >
       <ul className="relative" style={{ height: virtualizer.getTotalSize() }}>
         {virtualizer.getVirtualItems().map(({ index, start, size }) => {
@@ -59,7 +59,7 @@ export const TracingView = ({ tracing }: ITracingViewProps) => {
             <li
               key={index}
               title={`${name}: ${nsToMs(duration)} ms`}
-              className="absolute inset-x-0 flex items-center gap-4 px-4 hover:bg-surface-hover"
+              className="absolute inset-x-0 flex items-center gap-4 px-2 hover:bg-surface-hover"
               style={{ height: size, top: start }}
             >
               <span className="w-2/5 max-w-160 truncate">{name}</span>

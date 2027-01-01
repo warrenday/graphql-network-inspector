@@ -74,6 +74,22 @@ export const launchChrome = async ({
   })
 }
 
+/** Devtools loses clicks on a panel for a moment after showing it */
+const waitForMouse = async (panel) => {
+  await panel.evaluate(() => {
+    const onMouse = () => (window.hasMouse = true)
+    window.addEventListener('mousemove', onMouse, { once: true })
+  })
+  const toolbar = await panel.$('[data-testid="toolbar"]')
+  const deadline = Date.now() + 15_000
+  while (Date.now() < deadline) {
+    await toolbar.hover()
+    if (await panel.evaluate(() => window.hasMouse)) return
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  throw new Error('The GraphQL panel never noticed the mouse')
+}
+
 /**
  * Open devtools for the page and return the frame holding our panel.
  *
@@ -109,6 +125,7 @@ export const openPanel = async (page) => {
       await panel.waitForSelector('[data-testid="toolbar"]')
       // It has no size at first, and then nothing in it can be clicked
       await panel.waitForFunction(() => window.innerHeight > 0)
+      await waitForMouse(panel)
       return panel
     }
     await new Promise((resolve) => setTimeout(resolve, 100))

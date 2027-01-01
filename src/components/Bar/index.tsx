@@ -11,7 +11,7 @@ interface IBarProps {
 export const Bar = ({ children, className, testId }: IBarProps) => (
   <div
     className={cn(
-      'flex shrink-0 items-center gap-2 min-h-14 px-2 bg-surface-raised border-line',
+      'flex shrink-0 items-center gap-2 min-h-[36px] px-2 bg-surface-raised border-line',
       className
     )}
     data-testid={testId}
