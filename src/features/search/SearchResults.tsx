@@ -1,110 +1,79 @@
-import { PropsWithChildren } from 'react'
+import type { INetworkRequest } from '@/capture/types'
 import { HighlightedText } from '@/components/HighlightedText'
-import { ISearchResult } from './searchRequests'
+import type { NetworkTab } from '@/features/network/useNetworkTabs'
 import {
   getHeaderSearchContent,
   getRequestSearchContent,
   getResponseSearchContent,
 } from './getSearchContent'
-import { NetworkTabs } from '@/features/network/useNetworkTabs'
+import type { ISearchResult } from './searchRequests'
+
+/** Where a match can be, and the tab that shows it */
+const PLACES: {
+  key: keyof ISearchResult['matches']
+  title: string
+  tab: NetworkTab
+  getContent: (networkRequest: INetworkRequest) => string
+}[] = [
+  {
+    key: 'headers',
+    title: 'Header',
+    tab: 'headers',
+    getContent: getHeaderSearchContent,
+  },
+  {
+    key: 'request',
+    title: 'Request',
+    tab: 'request',
+    getContent: getRequestSearchContent,
+  },
+  {
+    key: 'response',
+    title: 'Response',
+    tab: 'response-raw',
+    getContent: getResponseSearchContent,
+  },
+]
 
 interface ISearchResultsProps {
   searchQuery: string
   searchResults: ISearchResult[]
-  onResultClick: (
-    searchResult: ISearchResult,
-    searchResultType: NetworkTabs
-  ) => void
-}
-
-interface ISearchResultEntryProps {
-  searchQuery: string
-  searchResult: ISearchResult
-  onResultClick: (searchResultType: NetworkTabs) => void
-  index: number
-}
-
-interface ISearchResultEntryRowProps {
-  title: string
-  onClick: () => void
-}
-
-const SearchResultEntryRow = ({
-  title,
-  children,
-  onClick,
-}: PropsWithChildren<ISearchResultEntryRowProps>) => {
-  return (
-    <div
-      className="flex dark:hover:bg-gray-700 hover:bg-gray-300 cursor-pointer -ml-2 -mr-2 px-2"
-      onClick={onClick}
-    >
-      <div className="mr-3 opacity-70">{title}</div>
-      <div className="whitespace-nowrap">{children}</div>
-    </div>
-  )
-}
-
-const SearchResultEntry = (props: ISearchResultEntryProps) => {
-  const { searchQuery, searchResult, onResultClick, index } = props
-  const { matches, networkRequest } = searchResult
-  const { operationName } = networkRequest.request.primaryOperation
-
-  return (
-    <div data-testid={`search-results-${index}`}>
-      <div className="font-bold mb-1">{operationName}</div>
-      {matches.headers && (
-        <SearchResultEntryRow
-          title="Header"
-          onClick={() => onResultClick(NetworkTabs.HEADER)}
-        >
-          <HighlightedText
-            text={getHeaderSearchContent(networkRequest)}
-            highlight={searchQuery}
-          />
-        </SearchResultEntryRow>
-      )}
-      {matches.request && (
-        <SearchResultEntryRow
-          title="Request"
-          onClick={() => onResultClick(NetworkTabs.REQUEST)}
-        >
-          <HighlightedText
-            text={getRequestSearchContent(networkRequest)}
-            highlight={searchQuery}
-          />
-        </SearchResultEntryRow>
-      )}
-      {matches.response && (
-        <SearchResultEntryRow
-          title="Response"
-          onClick={() => onResultClick(NetworkTabs.RESPONSE_RAW)}
-        >
-          <HighlightedText
-            text={getResponseSearchContent(networkRequest)}
-            highlight={searchQuery}
-          />
-        </SearchResultEntryRow>
-      )}
-    </div>
-  )
+  onResultClick: (searchResult: ISearchResult, tab: NetworkTab) => void
 }
 
 export const SearchResults = (props: ISearchResultsProps) => {
   const { searchQuery, searchResults, onResultClick } = props
+
   return (
-    <div className="pt-0 p-2 space-y-2">
-      {searchResults.map((searchResult, index) => (
-        <SearchResultEntry
-          key={searchResult.networkRequest.id}
-          index={index}
-          searchQuery={searchQuery}
-          searchResult={searchResult}
-          onResultClick={(searchResultType) => {
-            onResultClick(searchResult, searchResultType)
-          }}
-        />
-      ))}
-    </div>
+    <ul className="py-2 space-y-2">
+      {searchResults.map((searchResult, index) => {
+        const { networkRequest, matches } = searchResult
+        const { operationName } = networkRequest.request.primaryOperation
+
+        return (
+          <li key={networkRequest.id} data-testid={`search-results-${index}`}>
+            <h3 className="px-2 py-0.5 font-bold truncate">{operationName}</h3>
+            {PLACES.filter(({ key }) => matches[key]).map(
+              ({ key, title, tab, getContent }) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => onResultClick(searchResult, tab)}
+                  className="flex w-full gap-3 px-2 py-0.5 text-left hover:bg-surface-hover"
+                >
+                  <span className="shrink-0 text-fg-muted">{title}</span>
+                  <span className="truncate">
+                    <HighlightedText
+                      text={getContent(networkRequest)}
+                      highlight={searchQuery}
+                    />
+                  </span>
+                </button>
+              )
+            )}
+          </li>
+        )
+      })}
+    </ul>
   )
 }

@@ -1,8 +1,8 @@
-import React from 'react'
+import { memo } from 'react'
+import type { ISubscriptionMessage } from '@/capture/types'
 import { CodeView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
-import type { ISubscriptionMessage } from '@/capture/types'
-import { PanelSection, Panels } from '@/features/network/PanelSection'
+import { DetailsLayout } from '@/features/network/DetailsLayout'
 
 interface IMessageViewProps {
   messages: ISubscriptionMessage[]
@@ -10,44 +10,56 @@ interface IMessageViewProps {
   newestFirst: boolean
 }
 
-/**
- * Returns the time the message was sent in a human readable format
- *
- * @param time time in milliseconds
- * @returns
- */
-const getReadableTime = (time: number): string => {
-  const date = new Date(time * 1000)
-  return date.toLocaleTimeString()
+const DIRECTIONS = {
+  send: { arrow: '↑', name: 'Sent' },
+  receive: { arrow: '↓', name: 'Received' },
 }
 
-export const MessageView = React.memo((props: IMessageViewProps) => {
+/** To the millisecond, as messages often arrive within the same second */
+const formatTime = (time: number) =>
+  new Date(time).toLocaleTimeString([], {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    fractionalSecondDigits: 3,
+  })
+
+export const MessageView = memo((props: IMessageViewProps) => {
   const { messages, showFullMessage, newestFirst } = props
-  const orderedMessages = newestFirst ? [...messages].reverse() : messages
+  const orderedMessages = messages.map((message, index) => ({
+    ...message,
+    index,
+  }))
+  if (newestFirst) orderedMessages.reverse()
 
   return (
-    <Panels>
-      {orderedMessages.map((message, i) => {
-        const text = JSON.stringify(
-          showFullMessage ? message.message : message.payload,
-          null,
-          2
-        )
+    <DetailsLayout>
+      <ol className="divide-y divide-line">
+        {orderedMessages.map(({ index, type, time, message, payload }) => {
+          const { arrow, name } = DIRECTIONS[type]
+          const text = JSON.stringify(
+            showFullMessage ? message : payload,
+            null,
+            2
+          )
 
-        return (
-          <PanelSection key={i} className="relative p-4">
-            <CopyButton
-              textToCopy={text}
-              className="absolute right-3 top-3 z-10"
-            />
-            <div className="text-gray-500 dark:text-gray-400">
-              {getReadableTime(message.time)} | {message.type}
-            </div>
-
-            <CodeView text={text} language="json" className="p-4" />
-          </PanelSection>
-        )
-      })}
-    </Panels>
+          return (
+            <li key={index} className="pb-3">
+              <div className="flex items-center gap-2 pt-2 pl-4 pr-2 text-fg-muted">
+                <span aria-hidden>{arrow}</span>
+                <span className="font-semibold">{name}</span>
+                <time>{formatTime(time)}</time>
+                <CopyButton
+                  description="Copy message"
+                  textToCopy={text}
+                  className="ml-auto"
+                />
+              </div>
+              <CodeView text={text} language="json" className="px-8" />
+            </li>
+          )
+        })}
+      </ol>
+    </DetailsLayout>
   )
 })

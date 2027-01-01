@@ -11,7 +11,12 @@ type Debugger = typeof chrome.debugger
 export interface IChromeApi {
   devtools: {
     inspectedWindow: Pick<typeof chrome.devtools.inspectedWindow, 'tabId'>
-    panels: Pick<typeof chrome.devtools.panels, 'themeName'>
+    panels: Pick<typeof chrome.devtools.panels, 'themeName'> & {
+      /** Only in Chrome */
+      setThemeChangeHandler?: typeof chrome.devtools.panels.setThemeChangeHandler
+      /** Only in Firefox */
+      onThemeChanged?: { addListener(callback: (theme: string) => void): void }
+    }
     network: Pick<Network, 'getHAR'> & {
       onRequestFinished: Listenable<Network['onRequestFinished']>
       onNavigated: Listenable<Network['onNavigated']>

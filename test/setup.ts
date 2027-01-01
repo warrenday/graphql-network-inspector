@@ -9,6 +9,12 @@ window.ResizeObserver = class {
   disconnect() {}
 }
 window.HTMLElement.prototype.scrollIntoView = function () {}
+window.HTMLElement.prototype.scrollTo = function () {}
+// Long lists only draw the rows that fit
+Object.defineProperty(window.HTMLElement.prototype, 'clientHeight', {
+  configurable: true,
+  get: () => 1000,
+})
 
 let messages: unknown[][]
 

@@ -1,28 +1,29 @@
+import type { ComponentPropsWithRef } from 'react'
 import { cn } from '@/lib/cn'
-import React from 'react'
 
-type ITextfieldProps = React.DetailedHTMLProps<
-  React.InputHTMLAttributes<HTMLInputElement>,
-  HTMLInputElement
-> & {
+interface ITextfieldProps extends ComponentPropsWithRef<'input'> {
+  /** Read out by screen readers, as a placeholder goes away */
+  label: string
+  isInvalid?: boolean
   testId?: string
 }
 
-const baseStyle =
-  'dark:bg-gray-900 border border-gray-300 dark:border-gray-600 focus:border-blue-600 dark:focus:border-gray-600 px-3 py-1 leading-7 rounded-lg'
+export const Textfield = (props: ITextfieldProps) => {
+  const { label, isInvalid, testId, className, ...rest } = props
 
-export const Textfield = React.forwardRef<HTMLInputElement, ITextfieldProps>(
-  (props, ref) => {
-    const { testId, className, ...rest } = props
-
-    return (
-      <input
-        type="text"
-        {...rest}
-        ref={ref}
-        className={cn(baseStyle, className)}
-        data-testid={testId}
-      />
-    )
-  }
-)
+  return (
+    <input
+      type="text"
+      {...rest}
+      aria-label={label}
+      aria-invalid={isInvalid}
+      className={cn(
+        'min-w-0 px-2.5 py-1 leading-8 text-body rounded-control bg-surface text-fg placeholder:text-fg-muted border-pending focus:border-accent focus:ring-accent',
+        isInvalid &&
+          'border-danger-fg focus:border-danger-fg focus:ring-danger-fg',
+        className
+      )}
+      data-testid={testId}
+    />
+  )
+}

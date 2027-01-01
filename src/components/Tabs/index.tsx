@@ -1,59 +1,68 @@
+import { Tab, TabGroup, TabList, TabPanel, TabPanels } from '@headlessui/react'
+import type { ReactNode } from 'react'
+import { Bar } from '@/components/Bar'
 import { cn } from '@/lib/cn'
-import { ReactNode } from 'react'
-import { Header } from '@/components/Header'
 
-export type ITab = {
-  id?: string
+export interface ITab {
+  id: string
   title: string
-  component: ReactNode
-  bottomComponent?: ReactNode
+  content: ReactNode
 }
 
-export interface ITabsProps {
+interface ITabsProps {
+  /** What the tabs are about, for screen readers */
+  label: string
   tabs: ITab[]
+  activeTab: string
+  /** Shown while there is no tab called activeTab */
+  defaultTab?: string
+  onTabChange: (id: string) => void
   leftContent?: ReactNode
-  rightContent?: ReactNode
-  activeTab: number
-  onTabClick: (activeTab: number) => void
   testId?: string
 }
 
 export const Tabs = (props: ITabsProps) => {
-  const { tabs, leftContent, rightContent, activeTab, onTabClick, testId } =
-    props
+  const { label, tabs, activeTab, defaultTab, onTabChange } = props
+  const { leftContent, testId } = props
+  const ids = tabs.map(({ id }) => id)
+  const active = [activeTab, defaultTab, ids[0]].find(
+    (id) => id !== undefined && ids.includes(id)
+  )
 
   return (
-    <div className="flex flex-col h-full" data-testid={testId}>
-      <Header leftContent={leftContent} rightContent={rightContent}>
-        {tabs.map((tab, i) => {
-          const isActive = i === activeTab
-          return (
-            <button
-              key={i}
+    <TabGroup
+      selectedIndex={ids.indexOf(active!)}
+      onChange={(index) => onTabChange(ids[index])}
+      className="flex flex-col h-full"
+      data-testid={testId}
+    >
+      <Bar className="gap-0 min-h-12 border-b">
+        {leftContent}
+        <TabList
+          aria-label={label}
+          className="flex self-stretch overflow-x-auto [scrollbar-width:none]"
+        >
+          {tabs.map(({ id, title }) => (
+            <Tab
+              key={id}
               className={cn(
-                'px-4 py-2 bg-none whitespace-nowrap dark:hover:bg-gray-700',
-                isActive
-                  ? 'bg-gray-300 dark:bg-gray-700'
-                  : 'text-gray-500 dark:text-gray-400'
+                'shrink-0 px-4 font-bold whitespace-nowrap border-b-2 border-transparent text-fg-muted hover:text-fg hover:bg-control',
+                id === active && 'border-accent-fg text-fg'
               )}
-              onClick={() => onTabClick(i)}
-              role="tab"
-              aria-selected={isActive}
-              data-testid={`tab-button-${tab.id || tab.title}`}
+              data-testid={`tab-button-${id}`}
             >
-              <h2 className="font-bold">{tab.title}</h2>
-            </button>
-          )
-        })}
-      </Header>
-      <div className="h-full overflow-y-auto dark:bg-gray-900">
-        {tabs[activeTab]?.component}
-      </div>
-      {tabs[activeTab]?.bottomComponent && (
-        <div className="bottom-0 w-full">
-          {tabs[activeTab]?.bottomComponent}
-        </div>
-      )}
-    </div>
+              {title}
+            </Tab>
+          ))}
+        </TabList>
+      </Bar>
+      <TabPanels className="flex-1 min-h-0">
+        {tabs.map(({ id, content }) => (
+          <TabPanel key={id} tabIndex={-1} className="h-full">
+            {content}
+          </TabPanel>
+        ))}
+      </TabPanels>
+    </TabGroup>
   )
 }

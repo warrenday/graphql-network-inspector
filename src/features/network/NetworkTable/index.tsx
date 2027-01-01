@@ -1,215 +1,145 @@
-import { useMemo, useRef } from 'react'
 import prettyBytes from 'pretty-bytes'
 import prettyMs from 'pretty-ms'
-import { Table, type ITableColumn } from '@/components/Table'
-import { Dot } from '@/components/Dot'
+import type { ReactNode } from 'react'
 import { Badge } from '@/components/Badge'
-import { getStatusColor } from '@/lib/getStatusColor'
-import { useKeyDown } from '@/hooks/useKeyDown'
-import type { OperationType } from '@/graphql/parseRequest'
-import { QuickFilters } from '@/features/network/QuickFilters'
+import { ErrorCount } from '@/components/ErrorCount'
+import { StatusDot } from '@/components/StatusDot'
+import { Table, type ITableColumn } from '@/components/Table'
 import { operationColors } from '@/features/network/operationColors'
+import type { OperationType } from '@/graphql/parseRequest'
+import { cn } from '@/lib/cn'
 
-const OperationAliases: Record<OperationType, string> = {
-  query: 'Q',
-  mutation: 'M',
-  subscription: 'S',
-  persisted: 'P',
+const OPERATIONS: Record<OperationType, { letter: string; name: string }> = {
+  query: { letter: 'Q', name: 'Query' },
+  mutation: { letter: 'M', name: 'Mutation' },
+  subscription: { letter: 'S', name: 'Subscription' },
+  persisted: { letter: 'P', name: 'Persisted query' },
 }
+
+/** For values that are not known, or not known yet */
+const UNKNOWN = '–'
 
 export interface INetworkTableDataRow {
   id: string
   type: OperationType
   name: string
   total: number
+  /** -1 while pending, and 0 when the request failed */
   status: number
-  size: number
-  time: number
+  size?: number
+  time?: number
   url: string
   errors: string[]
 }
 
-export interface INetworkTableProps {
+interface INetworkTableProps {
   data: INetworkTableDataRow[]
-  error?: string
-  onRowClick: (rowId: string | number, row: INetworkTableDataRow) => void
-  onRowSelect: (rowId: string | number) => void
-  selectedRowId?: string | number | null
+  emptyState: ReactNode
+  onRowSelect: (rowId: string | null) => void
+  selectedRowId?: string | null
 }
 
-interface IOperationProps {
-  type: OperationType
-  name: string
-  total: number
-  errors: string[]
-}
-
-const Operation = (props: IOperationProps) => {
+const Operation = (props: INetworkTableDataRow) => {
   const { type, name, total, errors } = props
+  const { letter, name: typeName } = OPERATIONS[type]
+
   return (
     <div className="flex items-center gap-2" data-testid="column-operation">
-      <Badge>
-        <span
-          className={
-            errors.length > 0 ? 'text-red-500' : operationColors[type].text
-          }
-        >
-          {OperationAliases[type]}
-        </span>
+      <Badge
+        title={typeName}
+        className={
+          errors.length > 0 ? 'text-danger-fg' : operationColors[type].text
+        }
+      >
+        {letter}
       </Badge>
-
-      <span className="font-bold">{name}</span>
-
-      <div>
-        {total > 1 && (
-          <span className="font-bold opacity-75 mr-2">+{total - 1}</span>
-        )}
-      </div>
-      <div className="ml-auto mr-1">
-        {errors.length > 0 && (
-          <Dot title={errors.join('\n')}>{errors.length}</Dot>
-        )}
-      </div>
+      <span className="font-bold truncate" title={name}>
+        {name}
+      </span>
+      {total > 1 && (
+        <span className="font-bold shrink-0" title={`${total} operations`}>
+          +{total - 1}
+        </span>
+      )}
+      <ErrorCount errors={errors} />
     </div>
   )
 }
 
-const Status = ({ status }: { status?: number }) => {
-  const statusColor = getStatusColor(status)
-
-  const statusText = useMemo(() => {
-    if (status === -1) {
-      return '(pending)'
-    }
-
-    if (status === 0) {
-      return '(cancelled)'
-    }
-
-    return status
-  }, [status])
-
-  return (
-    <div
-      className="flex items-center w-20 min-w-[80px]"
-      data-testid="column-status"
-    >
-      <div
-        className="w-3 h-3 rounded-full mr-2"
-        style={{
-          backgroundColor: statusColor,
-          transform: 'rotate(0.1deg)',
-          marginTop: '-1px',
-        }}
-      />
-      {statusText}
-    </div>
-  )
+const getStatusColor = (status: number) => {
+  if (status === -1) return 'bg-pending'
+  if (status >= 100 && status < 300) return 'bg-ok'
+  if (status >= 300 && status < 400) return 'bg-warn'
+  return 'bg-danger-fg'
 }
 
-const ByteSize = ({ byteSize }: { byteSize: number }) => {
-  const prettyByteSize = useMemo(() => prettyBytes(byteSize), [byteSize])
-  return (
-    <div data-testid="column-size" className="w-20">
-      {prettyByteSize}
-    </div>
-  )
+const getStatusText = (status: number) => {
+  if (status === -1) return '(pending)'
+  if (status === 0) return '(cancelled)'
+  return status
 }
 
-const Time = ({ ms }: { ms: number }) => {
-  const prettyTimeValue = useMemo(() => prettyMs(ms), [ms])
-  return (
-    <div data-testid="column-time" className="w-20">
-      {prettyTimeValue}
-    </div>
-  )
-}
+const Status = ({ status }: { status: number }) => (
+  <div className="flex items-center gap-2" data-testid="column-status">
+    <StatusDot
+      className={cn(
+        getStatusColor(status),
+        // Stands out from the blue of the selected row
+        'group-aria-selected:ring-1 group-aria-selected:ring-on-accent'
+      )}
+    />
+    {getStatusText(status)}
+  </div>
+)
 
+// Columns appear one by one as the table gets wider. The name always shows
 const COLUMNS: ITableColumn<INetworkTableDataRow>[] = [
-  {
-    id: 'query',
-    header: 'Query / Mutation',
-    cell: (row) => (
-      <Operation
-        type={row.type}
-        name={row.name}
-        total={row.total}
-        errors={row.errors}
-      />
-    ),
-  },
+  { id: 'operation', header: 'Operation', cell: Operation },
   {
     id: 'status',
     header: 'Status',
-    cell: (row) => <Status status={row.status} />,
+    className: 'w-38 hidden @min-[290px]:table-cell',
+    cell: Status,
   },
   {
     id: 'size',
     header: 'Size',
-    cell: (row) => <ByteSize byteSize={row.size || 0} />,
+    className: 'w-32 hidden @min-[460px]:table-cell',
+    cell: ({ size }) => (
+      <span data-testid="column-size">
+        {size === undefined ? UNKNOWN : prettyBytes(size)}
+      </span>
+    ),
   },
   {
     id: 'time',
     header: 'Time',
-    cell: (row) => <Time ms={row.time} />,
+    className: 'w-32 hidden @min-[460px]:table-cell',
+    cell: ({ time }) => (
+      <span data-testid="column-time">
+        {time === undefined ? UNKNOWN : prettyMs(time)}
+      </span>
+    ),
   },
   {
     id: 'url',
     header: 'URL',
-    cell: (row) => <div data-testid="column-url">{row.url}</div>,
+    className: 'w-2/5 hidden @min-[640px]:table-cell',
+    cell: ({ url }) => (
+      <span data-testid="column-url" title={url}>
+        {url}
+      </span>
+    ),
   },
 ]
 
-export const NetworkTable = (props: INetworkTableProps) => {
-  const { data, error, onRowClick, onRowSelect, selectedRowId } = props
-
-  const ref = useRef<HTMLDivElement>(null)
-
-  const selectNextRow = (direction: 'up' | 'down') => {
-    const directionCount = direction === 'up' ? -1 : 1
-    const selectedRowIndex = data.findIndex((row) => row.id === selectedRowId)
-    const nextRow = data[selectedRowIndex + directionCount]
-    if (nextRow) {
-      onRowSelect(nextRow.id)
-    }
-  }
-
-  function scrollSelectedIntoView() {
-    ref.current
-      ?.querySelector<HTMLElement>("[aria-selected='true']")
-      ?.scrollIntoView({ block: 'nearest' })
-  }
-
-  useKeyDown('ArrowUp', (e) => {
-    e.preventDefault()
-    selectNextRow('up')
-    setTimeout(scrollSelectedIntoView, 0)
-  })
-
-  useKeyDown('ArrowDown', (e) => {
-    e.preventDefault()
-    selectNextRow('down')
-    setTimeout(scrollSelectedIntoView, 0)
-  })
-
-  return (
-    <div
-      ref={ref}
-      className="w-full h-full flex flex-col relative dark:bg-gray-900"
-      data-testid="network-table"
-    >
-      <Table
-        columns={COLUMNS}
-        data={data}
-        error={error}
-        onRowClick={onRowClick}
-        selectedRowId={selectedRowId}
-        isScollBottomMaintained
-      />
-
-      <div className="overflow-hidden">
-        <QuickFilters />
-      </div>
-    </div>
-  )
-}
+export const NetworkTable = (props: INetworkTableProps) => (
+  <div className="h-full bg-surface" data-testid="network-table">
+    <Table
+      {...props}
+      label="Requests"
+      columns={COLUMNS}
+      isScrollBottomMaintained
+    />
+  </div>
+)

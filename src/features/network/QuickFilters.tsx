@@ -1,18 +1,9 @@
-import { cn } from '@/lib/cn'
-import { Button } from '@/components/Button'
-import type { OperationType } from '@/graphql/parseRequest'
 import { Bar } from '@/components/Bar'
-import { operationColors } from './operationColors'
+import { Button } from '@/components/Button'
+import { StatusDot } from '@/components/StatusDot'
 import { useOperationFilters } from '@/features/settings/useOperationFilters'
-
-interface IPillProps {
-  className: string
-}
-
-const Pill = (props: IPillProps) => {
-  const { className } = props
-  return <div className={cn('h-3 w-3 rounded-full', className)} />
-}
+import type { OperationType } from '@/graphql/parseRequest'
+import { operationColors } from './operationColors'
 
 const FILTERS: { type: OperationType; label: string }[] = [
   { type: 'query', label: 'Queries' },
@@ -25,27 +16,33 @@ export const QuickFilters = () => {
   const { operationFilters, setOperationFilters } = useOperationFilters()
 
   return (
-    <Bar className="border-t pb-3">
-      <div className="flex gap-2">
+    <div className="@container">
+      <Bar className="flex-wrap gap-2 py-1.5 border-t">
         {FILTERS.map(({ type, label }) => {
           const isActive = operationFilters[type]
-          const color = isActive ? operationColors[type].bg : 'bg-gray-400'
 
           return (
             <Button
               key={type}
-              variant={isActive ? 'primary' : 'ghost'}
+              variant="ghost"
+              isPressed={isActive}
+              icon={
+                <StatusDot
+                  className={isActive ? operationColors[type].bg : 'bg-pending'}
+                />
+              }
               onClick={() =>
                 setOperationFilters((filters) => ({ [type]: !filters[type] }))
               }
-              icon={<Pill className={color} />}
-              className="whitespace-nowrap"
             >
               {label}
             </Button>
           )
         })}
-      </div>
-    </Bar>
+        <span className="ml-auto hidden @min-[460px]:inline text-fg-muted">
+          v{__APP_VERSION__}
+        </span>
+      </Bar>
+    </div>
   )
 }

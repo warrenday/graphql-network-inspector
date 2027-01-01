@@ -1,6 +1,6 @@
 import { cn } from '@/lib/cn'
+
 interface ICheckboxProps {
-  id?: string
   label: string
   className?: string
   checked: boolean
@@ -9,32 +9,23 @@ interface ICheckboxProps {
 }
 
 export const Checkbox = (props: ICheckboxProps) => {
-  const { id, label, className, onChange, checked, testId } = props
-
-  const toggleChecked = () => {
-    onChange(!checked)
-  }
+  const { label, className, onChange, checked, testId } = props
 
   return (
     <label
-      htmlFor={id}
       className={cn(
-        'flex items-center whitespace-nowrap cursor-pointer',
+        'flex items-center gap-2.5 whitespace-nowrap cursor-pointer font-semibold text-fg-muted hover:text-fg',
         className
       )}
       data-testid={testId}
     >
       <input
-        id={id}
         type="checkbox"
         checked={checked}
-        onChange={toggleChecked}
-        onKeyPress={(e) => e.key === 'Enter' && toggleChecked()}
-        className="dark:bg-gray-900 rounded-md w-5 h-5"
+        onChange={(event) => onChange(event.target.checked)}
+        className="size-5 rounded-control border-pending bg-surface text-accent checked:border-accent checked:bg-accent"
       />
-      <span className="pl-3 text-gray-500 dark:text-gray-400 font-bold">
-        {label}
-      </span>
+      {label}
     </label>
   )
 }

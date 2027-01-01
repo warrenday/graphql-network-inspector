@@ -59,7 +59,7 @@ describe('Main', () => {
     await renderMain()
     const row = getRows()[displayScenarios.indexOf('GetUserWithErrors')]
 
-    const dot = within(row).getByTestId('dot')
+    const dot = within(row).getByTestId('error-count')
 
     expect(dot).toHaveTextContent('12')
     expect(dot.title).toContain('Field error 0\nField error 1')

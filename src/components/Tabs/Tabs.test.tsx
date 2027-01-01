@@ -1,39 +1,41 @@
+import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { render, fireEvent } from '@testing-library/react'
-import { Tabs, ITab } from './index'
+import { Tabs, type ITab } from './index'
 
 const tabs: ITab[] = [
-  {
-    title: 'Tab One',
-    component: <div>I am tab one</div>,
-  },
-  {
-    title: 'Tab Two',
-    component: <div>I am tab two</div>,
-  },
+  { id: 'one', title: 'Tab One', content: <div>I am tab one</div> },
+  { id: 'two', title: 'Tab Two', content: <div>I am tab two</div> },
 ]
 
-const ControlledTabs = (props: { tabs: ITab[] }) => {
-  const [activeTab, setActiveTab] = useState(0)
+const ControlledTabs = ({ initialTab }: { initialTab: string }) => {
+  const [activeTab, setActiveTab] = useState(initialTab)
   return (
-    <Tabs tabs={props.tabs} activeTab={activeTab} onTabClick={setActiveTab} />
+    <Tabs
+      label="Test"
+      tabs={tabs}
+      activeTab={activeTab}
+      defaultTab="two"
+      onTabChange={setActiveTab}
+    />
   )
 }
 
 describe('Tabs', () => {
-  it('renders the first tab as the default active tab', () => {
-    const { queryByText } = render(<ControlledTabs tabs={tabs} />)
+  it('shows only the active tab, and changes it with a click', () => {
+    render(<ControlledTabs initialTab="one" />)
+    expect(screen.getByText('I am tab one')).toBeInTheDocument()
+    expect(screen.queryByText('I am tab two')).not.toBeInTheDocument()
 
-    expect(queryByText(/I am tab one/)).toBeInTheDocument()
-    expect(queryByText(/I am tab two/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByText('Tab Two'))
+
+    expect(screen.queryByText('I am tab one')).not.toBeInTheDocument()
+    expect(screen.getByText('I am tab two')).toBeInTheDocument()
   })
 
-  it('changes the active tab when button clicked', () => {
-    const { getByText, queryByText } = render(<ControlledTabs tabs={tabs} />)
+  it('falls back to the default when the active tab is not there', () => {
+    render(<ControlledTabs initialTab="tracing" />)
 
-    fireEvent.click(getByText(/Tab Two/))
-
-    expect(queryByText(/I am tab one/)).not.toBeInTheDocument()
-    expect(queryByText(/I am tab two/)).toBeInTheDocument()
+    expect(screen.getByText('I am tab two')).toBeInTheDocument()
+    expect(screen.getByText('Tab Two')).toHaveAttribute('aria-selected', 'true')
   })
 })

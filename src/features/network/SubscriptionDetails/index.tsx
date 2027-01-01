@@ -1,9 +1,11 @@
-import { useEffect } from 'react'
-import { CloseButton } from '@/components/CloseButton'
-import { Tabs } from '@/components/Tabs'
-import { NetworkTabs, useNetworkTabs } from '@/features/network/useNetworkTabs'
 import type { ISubscription } from '@/capture/types'
+import { IconButton } from '@/components/IconButton'
+import { Tabs } from '@/components/Tabs'
 import { HeaderView } from '@/features/network/HeaderView'
+import {
+  useNetworkTabs,
+  type NetworkTab,
+} from '@/features/network/useNetworkTabs'
 import { MessageView } from './MessageView'
 
 interface ISubscriptionDetailsProps {
@@ -16,42 +18,37 @@ interface ISubscriptionDetailsProps {
 export const SubscriptionDetails = (props: ISubscriptionDetailsProps) => {
   const { data, onClose, showFullMessage, newestFirst } = props
   const { activeTab, setActiveTab } = useNetworkTabs()
-  const requestHeaders = data.request.headers
-  const responseHeaders = data.response?.headers || []
-
-  // Ensure we reset tab position if out of range for
-  // websocket view.
-  useEffect(() => {
-    if (activeTab !== NetworkTabs.HEADER && activeTab !== NetworkTabs.REQUEST) {
-      setActiveTab(NetworkTabs.REQUEST)
-    }
-  }, [activeTab, setActiveTab])
 
   return (
     <Tabs
+      label="Subscription details"
       testId="websocket-network-tabs"
       activeTab={activeTab}
-      onTabClick={setActiveTab}
+      defaultTab="messages"
+      onTabChange={(id) => setActiveTab(id as NetworkTab)}
       leftContent={
-        <div className="flex mr-1 h-full">
-          <CloseButton onClick={onClose} testId="close-side-panel" />
-        </div>
+        <IconButton
+          icon="close"
+          label="Close details (Esc)"
+          onClick={onClose}
+          testId="close-side-panel"
+        />
       }
       tabs={[
         {
           id: 'headers',
           title: 'Headers',
-          component: (
+          content: (
             <HeaderView
-              requestHeaders={requestHeaders}
-              responseHeaders={responseHeaders}
+              requestHeaders={data.request.headers}
+              responseHeaders={data.response.headers}
             />
           ),
         },
         {
           id: 'messages',
           title: 'Messages',
-          component: (
+          content: (
             <MessageView
               showFullMessage={showFullMessage}
               newestFirst={newestFirst}

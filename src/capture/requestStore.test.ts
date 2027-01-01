@@ -66,6 +66,7 @@ describe('createRequestStore', () => {
     let finish: (request: IFinishedRequest) => void = () => {}
     let respond: (body: string) => void = () => {}
     const request = {
+      startedAt: 0,
       url: 'https://api.example.com/graphql?query={user}',
       method: 'GET',
       headers: [],

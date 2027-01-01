@@ -1,40 +1,32 @@
-import { PropsWithChildren, useState, createContext, useContext } from 'react'
+import {
+  createContext,
+  useContext,
+  useState,
+  type PropsWithChildren,
+} from 'react'
 
-export enum NetworkTabs {
-  HEADER,
-  REQUEST,
-  RESPONSE,
-  RESPONSE_RAW,
+/** Requests and subscriptions share these. Not every one has every tab */
+export type NetworkTab =
+  'headers' | 'request' | 'response' | 'response-raw' | 'tracing' | 'messages'
+
+interface INetworkTabsContext {
+  activeTab: NetworkTab
+  setActiveTab: (tab: NetworkTab) => void
 }
 
-const NetworkTabsContext = createContext<{
-  activeTab: number
-  setActiveTab: React.Dispatch<React.SetStateAction<number>>
-}>({
-  activeTab: NetworkTabs.REQUEST,
-  setActiveTab: () => null,
+const NetworkTabsContext = createContext<INetworkTabsContext>({
+  activeTab: 'request',
+  setActiveTab: () => {},
 })
 
 export const NetworkTabsProvider = ({ children }: PropsWithChildren) => {
-  const [activeTab, setActiveTab] = useState(NetworkTabs.REQUEST)
+  const [activeTab, setActiveTab] = useState<NetworkTab>('request')
 
   return (
-    <NetworkTabsContext.Provider
-      value={{
-        activeTab,
-        setActiveTab,
-      }}
-    >
+    <NetworkTabsContext.Provider value={{ activeTab, setActiveTab }}>
       {children}
     </NetworkTabsContext.Provider>
   )
 }
 
-export const useNetworkTabs = () => {
-  const { activeTab, setActiveTab } = useContext(NetworkTabsContext)
-
-  return {
-    activeTab,
-    setActiveTab,
-  }
-}
+export const useNetworkTabs = () => useContext(NetworkTabsContext)

@@ -8,80 +8,141 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* Our gray is Tailwind's neutral, and our yellow is its amber */
-@theme inline {
-  --color-gray-50: var(--color-neutral-50);
-  --color-gray-100: var(--color-neutral-100);
-  --color-gray-200: var(--color-neutral-200);
-  --color-gray-300: var(--color-neutral-300);
-  --color-gray-400: var(--color-neutral-400);
-  --color-gray-500: var(--color-neutral-500);
-  --color-gray-600: var(--color-neutral-600);
-  --color-gray-700: var(--color-neutral-700);
-  --color-gray-800: var(--color-neutral-800);
-  --color-gray-900: var(--color-neutral-900);
-  --color-yellow-50: var(--color-amber-50);
-  --color-yellow-100: var(--color-amber-100);
-  --color-yellow-200: var(--color-amber-200);
-  --color-yellow-300: var(--color-amber-300);
-  --color-yellow-400: var(--color-amber-400);
-  --color-yellow-500: var(--color-amber-500);
-  --color-yellow-600: var(--color-amber-600);
-  --color-yellow-700: var(--color-amber-700);
-  --color-yellow-800: var(--color-amber-800);
-  --color-yellow-900: var(--color-amber-900);
+/*
+ * Every colour, once per theme. Text and icons on these surfaces have a contrast
+ * of at least 4.5, and status dots at least 3.
+ */
+:root {
+  color-scheme: light;
+
+  --surface: #ffffff;
+  --surface-raised: #f5f5f5;
+  --surface-hover: #e5edff;
+  --control: #e5e5e5;
+  --control-hover: #d4d4d4;
+  --line: #d4d4d4;
+
+  --fg: #171717;
+  --fg-muted: #525252;
+
+  --accent: #155dfc;
+  --accent-soft: #dbe7ff;
+  --accent-fg: #1447c4;
+
+  --ok: #008236;
+  --warn: #a65f00;
+  --danger: #d4111a;
+  --danger-fg: #b91c1c;
+  --pending: #737373;
+
+  --op-query: #008236;
+  --op-mutation: #4f39f6;
+  --op-subscription: #1447c4;
+  --op-persisted: #973c00;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --surface: #171717;
+  --surface-raised: #262626;
+  --surface-hover: #25304a;
+  --control: #404040;
+  --control-hover: #525252;
+  --line: #454545;
+
+  --fg: #ffffff;
+  --fg-muted: #b4b4b4;
+
+  --accent-soft: #1d3461;
+  --accent-fg: #a8c7ff;
+
+  --ok: #05df72;
+  --warn: #fbbf24;
+  --danger-fg: #ff8a8a;
+  --pending: #a3a3a3;
+
+  --op-query: #05df72;
+  --op-mutation: #a3b3ff;
+  --op-subscription: #8ec5ff;
+  --op-persisted: #ffb900;
+}
+
+/* The only colours, text sizes and corners there are. Tailwind's own are off, so
+   a class outside this list does nothing. */
+@theme inline static {
+  --color-*: initial;
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-hover: var(--surface-hover);
+  --color-control: var(--control);
+  --color-control-hover: var(--control-hover);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-on-accent: #ffffff;
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-danger-fg: var(--danger-fg);
+  --color-pending: var(--pending);
+  --color-op-query: var(--op-query);
+  --color-op-mutation: var(--op-mutation);
+  --color-op-subscription: var(--op-subscription);
+  --color-op-persisted: var(--op-persisted);
+
+  --text-*: initial;
+  --text-body: 12px;
+  --text-small: 11px;
+
+  --radius-*: initial;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+
+  --spacing: 2.5px;
+
+  --font-sans:
+    -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
+    'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  --font-mono:
+    Monaco, Menlo, Consolas, 'Droid Sans Mono', 'Inconsolata', 'Courier New',
+    monospace;
 }
 
 /* Outside the layers, because Chrome adds its own body font to devtools panels
    and would otherwise win */
 body {
   margin: 0;
-  font-size: 1.2rem;
+  font-size: 12px;
   font-family:
     -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu',
     'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+  color: var(--fg);
+  background: var(--surface);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 @layer base {
-  [data-color-scheme='dark'] {
-    color-scheme: dark;
-  }
-
-  [data-color-scheme='light'] {
-    color-scheme: light;
-  }
-
-  html {
-    font-size: 10px;
-  }
-
-  code {
-    font-family:
-      source-code-pro, Menlo, Monaco, Consolas, 'Courier New', monospace;
-  }
-
-  h2 {
-    font-size: 1.2rem;
-  }
-
-  input {
-    font-size: 1.2rem !important;
-  }
-
   button {
     cursor: pointer;
   }
 
-  /* Scroll */
-
-  .scroll {
-    -ms-overflow-style: none;
-    overflow: -moz-scrollbars-none;
+  :focus-visible {
+    outline: 2px solid var(--accent-fg);
+    outline-offset: -2px;
   }
-  .scroll::-webkit-scrollbar {
-    width: 0 !important;
+
+  mark {
+    color: #171717;
+    background: #ffe08a;
+  }
+
+  mark.is-current {
+    background: #ff9f1c;
   }
 }
 
@@ -93,11 +154,6 @@ body {
 
 .react-json-view *:focus {
   border-radius: 3px;
-  outline: 2px solid #d4d4d4;
-  background-color: #d4d4d4;
-}
-
-.dark .react-json-view *:focus {
-  outline: 2px solid #3a4351;
-  background-color: #3a4351;
+  outline: 2px solid var(--control);
+  background-color: var(--control);
 }

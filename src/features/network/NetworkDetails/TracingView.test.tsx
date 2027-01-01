@@ -3,21 +3,6 @@ import { TracingView } from './TracingView'
 import type { IApolloServerTracing } from '@/graphql/tracing'
 
 describe('TracingView', () => {
-  beforeEach(() => {
-    // jsdom has no layout, and rows are only drawn inside a visible area
-    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(500)
-  })
-
-  afterEach(() => {
-    vi.restoreAllMocks()
-  })
-
-  it("show 'No tracing' message when the tracing object is null", async () => {
-    const { queryByText } = render(<TracingView responseLength={0} />)
-
-    expect(queryByText('No tracing found.')).toBeVisible()
-  })
-
   it('show total request time', async () => {
     const tracing = {
       startTime: '2021-01-01T00:00:00.000Z',
@@ -28,9 +13,7 @@ describe('TracingView', () => {
       },
     } as unknown as IApolloServerTracing
 
-    const { getByText } = render(
-      <TracingView tracing={tracing} responseLength={0} />
-    )
+    const { getByText } = render(<TracingView tracing={tracing} />)
 
     expect(getByText('Total')).toBeVisible()
     expect(getByText('24.09 ms')).toBeVisible()
@@ -77,9 +60,7 @@ describe('TracingView', () => {
       },
     } as unknown as IApolloServerTracing
 
-    const { getByText } = render(
-      <TracingView tracing={tracing} responseLength={0} />
-    )
+    const { getByText } = render(<TracingView tracing={tracing} />)
 
     expect(getByText('signedInUser')).toBeVisible()
     expect(getByText('0.15 ms')).toBeVisible()

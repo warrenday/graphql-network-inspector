@@ -1,81 +1,97 @@
 import { useCallback, useMemo, useState } from 'react'
-import * as safeJson from '@/lib/safeJson'
-import { CopyButton } from '@/components/CopyButton'
+import { Button } from '@/components/Button'
 import { CodeView } from '@/components/CodeView'
-import { ShareButton } from '@/components/ShareButton'
+import { CopyButton } from '@/components/CopyButton'
+import { EmptyState } from '@/components/EmptyState'
+import { LocalSearchInput } from '@/components/LocalSearchInput'
+import { DetailsLayout } from '@/features/network/DetailsLayout'
 import { useFindShortcut } from '@/hooks/useFindShortcut'
 import type { ISearchMatches } from '@/hooks/useMark'
-import { LocalSearchInput } from '@/components/LocalSearchInput'
+import * as safeJson from '@/lib/safeJson'
+import { ShareButton } from './ShareButton'
 
 interface IResponseRawViewProps {
+  /** The text as it was received. Undefined until it arrives */
   response?: string
+  autoFormat: boolean
+  onAutoFormatChange: (autoFormat: boolean) => void
   onShare?: () => void
 }
 
-const useFormatResponse = (response?: string): string => {
-  return useMemo(() => {
-    if (!response) {
-      return '{}'
-    }
-
-    // Shown as it was sent when it is not JSON, such as an HTML error page
-    const parsedResponse = safeJson.parse<unknown>(response)
-    if (!safeJson.isRecord(parsedResponse)) {
-      return safeJson.stringify(parsedResponse, 2) || response
-    }
-
-    // Extensions are only meta data, such as tracing, and can be huge
-    const { extensions, ...rest } = parsedResponse
-    return safeJson.stringify(rest, 2)
-  }, [response])
+const NO_MATCHES: ISearchMatches = {
+  matchCount: 0,
+  currentIndex: 0,
+  goToNext: () => {},
+  goToPrevious: () => {},
 }
 
 export const ResponseRawView = (props: IResponseRawViewProps) => {
-  const { response, onShare } = props
-  const formattedJson = useFormatResponse(response)
+  const { response, autoFormat, onAutoFormatChange, onShare } = props
   const [isSearchOpen, setIsSearchOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState<ISearchMatches>({
-    matchCount: 0,
-    currentIndex: 0,
-    goToNext: () => {},
-    goToPrevious: () => {},
-  })
+  const [searchResults, setSearchResults] = useState(NO_MATCHES)
+
+  // Undefined when it is not JSON, such as an HTML error page
+  const formatted = useMemo(
+    () => safeJson.stringify(safeJson.parse(response), 2) || undefined,
+    [response]
+  )
+  const isFormatted = autoFormat && formatted !== undefined
+  const text = isFormatted ? formatted : response
 
   // First, because this searches the response and not every request
   const handleSearchOpen = useCallback(() => setIsSearchOpen(true), [])
   useFindShortcut(handleSearchOpen, { isFirst: true })
 
-  const handleSearchClose = useCallback(() => {
+  const handleSearchClose = () => {
     setIsSearchOpen(false)
     setSearchQuery('')
-  }, [])
+  }
+
+  if (text === undefined) {
+    return <EmptyState message="Waiting for the response" />
+  }
+  if (!text) return <EmptyState message="The response is empty" />
 
   return (
-    <>
-      <div className="relative p-4">
-        <div className="absolute right-3 top-3 z-10 flex gap-2">
-          {onShare && <ShareButton onClick={onShare} />}
-          <CopyButton textToCopy={formattedJson} />
-        </div>
-        <CodeView
-          text={formattedJson}
-          language={'json'}
-          className="p-4"
-          searchQuery={isSearchOpen ? searchQuery : undefined}
-          onSearchResults={setSearchResults}
-        />
-      </div>
-      {isSearchOpen && (
-        <div className="absolute left-0 bottom-0 z-10 w-full">
+    <DetailsLayout
+      toolbar={
+        <>
+          <div className="mr-auto">
+            {formatted !== undefined && (
+              <Button
+                variant="ghost"
+                icon="code"
+                isPressed={autoFormat}
+                onClick={() => onAutoFormatChange(!autoFormat)}
+              >
+                Auto Format
+              </Button>
+            )}
+          </div>
+          <CopyButton description="Copy raw response" textToCopy={text} />
+          <ShareButton onShare={onShare} />
+        </>
+      }
+      footer={
+        isSearchOpen && (
           <LocalSearchInput
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             {...searchResults}
             onClose={handleSearchClose}
           />
-        </div>
-      )}
-    </>
+        )
+      }
+    >
+      <CodeView
+        text={text}
+        language="json"
+        isWrapped={!isFormatted}
+        className="p-4"
+        searchQuery={isSearchOpen ? searchQuery : undefined}
+        onSearchResults={setSearchResults}
+      />
+    </DetailsLayout>
   )
 }

@@ -1,83 +1,52 @@
-import { useMarkSearch } from '@/hooks/useMark'
-import { useCopy } from '@/hooks/useCopy'
-import { parseAuthHeader } from './parseAuthHeader'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
+import { Button } from '@/components/Button'
+import { CopyButton } from '@/components/CopyButton'
+import { useSearch } from '@/features/search/useSearch'
+import { useMark } from '@/hooks/useMark'
 import type { IHeader } from '@/lib/headers'
+import { parseAuthHeader } from './parseAuthHeader'
 
-interface IHeadersProps {
-  headers: IHeader[]
-}
-
-const HeaderListItem = (props: { header: IHeader }) => {
-  const { header } = props
-  const { isCopied, copy } = useCopy()
-  const [parsedValue, setParsedValue] = useState<string | null>(null)
-
-  /**
-   * Copy the header value as-is to the clipboard
-   *
-   */
-  const copyHeader = (header: IHeader) => {
-    copy(`"${header.name}": "${header.value}"`)
-  }
-
-  /**
-   * To automatically parse JWTs the user can double click.
-   *
-   * If the header is a valid JWT the value will be parsed
-   * and copied. Double clicking again will reverse this action.
-   *
-   */
-  const parseAndCopyHeader = (header: IHeader) => {
-    if (!header.value) {
-      return
-    }
-
-    // If value already parsed, double click will clear it.
-    if (parsedValue) {
-      setParsedValue(null)
-      copy(header.value)
-      return
-    }
-
-    // Parse the header and copy the parsed value
-    const parsed = parseAuthHeader(header)
-    if (parsed) {
-      setParsedValue(parsed)
-      copy(parsed)
-    }
-  }
+const HeaderListItem = ({ header }: { header: IHeader }) => {
+  const { name, value = '' } = header
+  const [isDecoded, setIsDecoded] = useState(false)
+  const token = useMemo(() => parseAuthHeader(header), [header])
 
   return (
-    <li className="p-0 m-0 w-fit relative">
-      <button
-        onClick={() => copyHeader(header)}
-        onDoubleClick={() => parseAndCopyHeader(header)}
-        className="text-left dark:text-gray-300 px-3 py-0.5 rounded-md w-fit cursor-pointer hover:bg-gray-300 dark:hover:bg-gray-700"
-      >
-        <span className="font-bold">{header.name}: </span>
-        <span className="break-all">{parsedValue || header.value}</span>
-      </button>
-      {isCopied && (
-        <div className="rounded-md px-1.5 py-0.5 font-bold text-white bg-blue-400 dark:bg-blue-600 absolute left-2 -top-4">
-          Copied!
-        </div>
+    <li className="group flex items-start gap-2 pl-8 pr-2 py-0.5 hover:bg-surface-hover">
+      <div className="flex-1 min-w-0 py-1 leading-7 wrap-anywhere">
+        <span className="font-bold">{name}: </span>
+        {isDecoded ? (
+          <pre className="font-mono whitespace-pre-wrap">{token}</pre>
+        ) : (
+          value
+        )}
+      </div>
+      {token && (
+        <Button
+          isPressed={isDecoded}
+          className="py-0.5"
+          onClick={() => setIsDecoded(!isDecoded)}
+        >
+          Decode
+        </Button>
       )}
+      <CopyButton
+        description={`Copy the value of ${name}`}
+        textToCopy={isDecoded && token ? token : value}
+        className="py-0.5 opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+      />
     </li>
   )
 }
 
-export const HeaderList = (props: IHeadersProps) => {
-  const { headers } = props
-  const ref = useMarkSearch()
+export const HeaderList = ({ headers }: { headers: IHeader[] }) => {
+  const { activeSearchQuery } = useSearch()
+  const ref = useMark<HTMLUListElement>(activeSearchQuery)
 
   return (
-    <ul className="list-none m-0" ref={ref}>
-      {headers.map((header) => (
-        <HeaderListItem
-          key={`${header.name}:${header.value}`}
-          header={header}
-        />
+    <ul ref={ref}>
+      {headers.map((header, index) => (
+        <HeaderListItem key={index} header={header} />
       ))}
     </ul>
   )

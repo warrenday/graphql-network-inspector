@@ -30,8 +30,8 @@ describe('MessageView', () => {
 
     expect(JSON.parse(first!)).toMatchObject({ id: '1', type: 'subscribe' })
     expect(JSON.parse(second!)).toMatchObject({ id: '1', type: 'next' })
-    expect(screen.getAllByText(/\| send$/)).toHaveLength(1)
-    expect(screen.getAllByText(/\| receive$/)).toHaveLength(4)
+    expect(screen.getAllByText('Sent')).toHaveLength(1)
+    expect(screen.getAllByText('Received')).toHaveLength(4)
   })
 
   it('can show only the payload, newest first', () => {

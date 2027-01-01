@@ -1,88 +1,96 @@
 import { useMemo, useState } from 'react'
-import * as safeJson from '@/lib/safeJson'
+import type { INetworkResponse } from '@/capture/types'
 import { Button } from '@/components/Button'
 import { JsonView } from '@/components/CodeView'
 import { CopyButton } from '@/components/CopyButton'
-import { ShareButton } from '@/components/ShareButton'
-import type { IResponseStream } from '@/capture/types'
+import { EmptyState } from '@/components/EmptyState'
+import { DetailsLayout } from '@/features/network/DetailsLayout'
+import * as safeJson from '@/lib/safeJson'
+import { ShareButton } from './ShareButton'
 
 interface IResponseViewProps {
+  /** Undefined until it arrives */
+  response?: INetworkResponse
   /** The response as one value, or null when it is not JSON */
   data: unknown
+  /** How many levels of the tree to open */
   collapsed?: number
   onShare?: () => void
-  stream?: IResponseStream
+  onShowRaw: () => void
 }
 
 export const ResponseView = (props: IResponseViewProps) => {
-  const { data, collapsed, onShare, stream } = props
-  const [viewMode, setViewMode] = useState<'merged' | 'timeline'>('merged')
-
-  const parsedResponse = data || {}
-  const formattedJson = useMemo(() => safeJson.stringify(data || {}, 2), [data])
-  const timeline = useMemo(
-    () => stream?.parts.map((part) => safeJson.parse<object>(part) ?? {}) ?? [],
-    [stream]
+  const { response, data, collapsed, onShare, onShowRaw } = props
+  const [isTimeline, setIsTimeline] = useState(false)
+  const parts = useMemo(
+    () =>
+      response?.stream?.parts.map(
+        (part) => safeJson.parse<object>(part) ?? {}
+      ) ?? [],
+    [response]
   )
 
+  if (!response) return <EmptyState message="Waiting for the response" />
+  if (!response.body) return <EmptyState message="The response is empty" />
+  if (typeof data !== 'object' || data === null) {
+    return (
+      <EmptyState
+        message="The response is not a JSON object"
+        action={<Button onClick={onShowRaw}>Show raw response</Button>}
+      />
+    )
+  }
+
   return (
-    <div className="relative p-4">
-      <div className="absolute right-3 top-3 z-10 flex gap-2">
-        {timeline.length > 1 && (
-          <>
-            <Button
-              onClick={() => setViewMode('merged')}
-              variant={viewMode === 'merged' ? 'active' : 'primary'}
-            >
-              Merged
-            </Button>
-            <Button
-              onClick={() => setViewMode('timeline')}
-              variant={viewMode === 'timeline' ? 'active' : 'primary'}
-            >
-              Timeline ({timeline.length} chunks)
-            </Button>
-          </>
-        )}
-        {onShare && <ShareButton onClick={onShare} />}
-        <CopyButton textToCopy={formattedJson} />
-      </div>
-
-      {stream && (
-        <div className="mb-3 px-2 py-1 bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-700 rounded-sm text-xs text-blue-800 dark:text-blue-200 w-fit z-10 relative">
-          Incremental Response (@defer/@stream) - {timeline.length} chunk(s)
-        </div>
-      )}
-
-      {viewMode === 'merged' ? (
-        <JsonView src={parsedResponse} collapsed={collapsed} />
-      ) : (
-        <div className="space-y-4">
-          {timeline.map((item, index) => (
-            <div
-              key={index}
-              className="border border-gray-200 dark:border-gray-700 rounded-sm p-3"
-            >
-              <div className="flex justify-between items-center mb-2 text-xs text-gray-600 dark:text-gray-400">
-                <span className="font-semibold">
-                  Chunk {index + 1}
-                  {index > 0 && (
-                    <span className="ml-2 px-2 py-0.5 bg-purple-100 dark:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-sm">
-                      Incremental
-                    </span>
-                  )}
-                </span>
+    <DetailsLayout
+      toolbar={
+        <>
+          <div className="flex gap-2 mr-auto">
+            {parts.length > 1 && (
+              <>
+                <Button
+                  variant="ghost"
+                  isPressed={!isTimeline}
+                  onClick={() => setIsTimeline(false)}
+                >
+                  Merged
+                </Button>
+                <Button
+                  variant="ghost"
+                  isPressed={isTimeline}
+                  onClick={() => setIsTimeline(true)}
+                >
+                  Timeline ({parts.length} chunks)
+                </Button>
+              </>
+            )}
+          </div>
+          <CopyButton
+            description="Copy response"
+            textToCopy={() => safeJson.stringify(data, 2)}
+          />
+          <ShareButton onShare={onShare} />
+        </>
+      }
+    >
+      {isTimeline ? (
+        <ol className="divide-y divide-line">
+          {parts.map((part, index) => (
+            <li key={index}>
+              <div className="flex items-center justify-between pt-2 pl-4 pr-2 font-semibold text-fg-muted">
+                Chunk {index + 1}
                 <CopyButton
-                  textToCopy={safeJson.stringify(item, 2)}
-                  label="Copy"
-                  className="shrink-0"
+                  description={`Copy chunk ${index + 1}`}
+                  textToCopy={() => safeJson.stringify(part, 2)}
                 />
               </div>
-              <JsonView src={item} collapsed={1} />
-            </div>
+              <JsonView src={part} collapsed={1} />
+            </li>
           ))}
-        </div>
+        </ol>
+      ) : (
+        <JsonView src={data} collapsed={collapsed} />
       )}
-    </div>
+    </DetailsLayout>
   )
 }

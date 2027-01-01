@@ -18,8 +18,9 @@ const getResponseBody = (entry: Entry): Promise<string> =>
   })
 
 const toFinishedRequest = (entry: Entry): IFinishedRequest => {
-  const { request, response, time } = entry
+  const { startedDateTime, request, response, time } = entry
   return {
+    startedAt: Date.parse(startedDateTime),
     url: request.url,
     method: request.method,
     headers: request.headers,

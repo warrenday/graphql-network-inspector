@@ -36,6 +36,7 @@ const describeRequest = (
 })
 
 const describeFinished = (finished: IFinishedRequest, body: string) => ({
+  startedAt: finished.startedAt,
   url: finished.url,
   method: finished.method,
   status: finished.status,
@@ -73,7 +74,7 @@ export const createRequestStore = (platform: ICapturePlatform) => {
   }
 
   const readOperations = async (entry: IEntry, headers: IHeader[]) => {
-    const { url, method, body } = entry.started!
+    const { startedAt, url, method, body } = entry.started!
     // Not needed any more, and an upload can be large
     entry.started = undefined
 
@@ -90,6 +91,7 @@ export const createRequestStore = (platform: ICapturePlatform) => {
     entry.operationsText = text
     entry.row = {
       id: createId(),
+      startedAt,
       url,
       method,
       status: -1,

@@ -10,12 +10,9 @@ import { NetworkPanel } from '@/features/network/NetworkPanel'
 import { SearchPanel } from '@/features/search/SearchPanel'
 import { useOperationFilters } from '@/features/settings/useOperationFilters'
 import { useUserSettings } from '@/features/settings/useUserSettings'
-import { VersionNumber } from '@/components/VersionNumber'
 
 export const Main = () => {
-  const [selectedRowId, setSelectedRowId] = useState<string | number | null>(
-    null
-  )
+  const [selectedRowId, setSelectedRowId] = useState<string | null>(null)
   const [platform] = useState(createCapturePlatform)
   const { operationFilters } = useOperationFilters()
   const [userSettings, setUserSettings] = useUserSettings()
@@ -49,32 +46,29 @@ export const Main = () => {
   )
 
   return (
-    <>
-      <VersionNumber />
-      <SplitPaneLayout
-        leftPane={
-          isSearchOpen ? (
-            <SearchPanel
-              networkRequests={networkRequests}
-              onResultClick={(searchResult, networkTab) => {
-                setSelectedRowId(searchResult.networkRequest.id)
-                setActiveTab(networkTab)
-              }}
-            />
-          ) : undefined
-        }
-        rightPane={
-          <NetworkPanel
+    <SplitPaneLayout
+      leftPane={
+        isSearchOpen ? (
+          <SearchPanel
             networkRequests={networkRequests}
-            subscriptions={subscriptions}
-            clearWebRequests={clearRequests}
-            selectedRowId={selectedRowId}
-            setSelectedRowId={setSelectedRowId}
-            userSettings={userSettings}
-            setUserSettings={setUserSettings}
+            onResultClick={(searchResult, networkTab) => {
+              setSelectedRowId(searchResult.networkRequest.id)
+              setActiveTab(networkTab)
+            }}
           />
-        }
-      />
-    </>
+        ) : undefined
+      }
+      rightPane={
+        <NetworkPanel
+          networkRequests={networkRequests}
+          subscriptions={subscriptions}
+          clearWebRequests={clearRequests}
+          selectedRowId={selectedRowId}
+          setSelectedRowId={setSelectedRowId}
+          userSettings={userSettings}
+          setUserSettings={setUserSettings}
+        />
+      }
+    />
   )
 }

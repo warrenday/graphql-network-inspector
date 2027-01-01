@@ -16,7 +16,7 @@ export const HighlightedText = (props: IHighlightedTextProps) => {
   return (
     <>
       {start}
-      <span className="dark:bg-blue-600 bg-blue-200 font-bold">{match}</span>
+      <mark className="font-bold">{match}</mark>
       {end}
     </>
   )

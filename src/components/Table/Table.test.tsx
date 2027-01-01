@@ -1,80 +1,100 @@
-import { fireEvent, render } from '@testing-library/react'
-import { Table, ITableProps } from './index'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { Table } from './index'
 
-const data = [
-  {
-    id: 1,
-    title: 'Batman Begins',
-    year: 2005,
-    rating: 4,
-  },
-  {
-    id: 2,
-    title: 'Get Out',
-    year: 2017,
-    rating: 5,
-  },
-  {
-    id: 3,
-    title: 'George of the Jungle',
-    year: 1997,
-    rating: 3,
-  },
+interface IFilm {
+  id: string
+  title: string
+}
+
+const films: IFilm[] = [
+  { id: '1', title: 'Batman Begins' },
+  { id: '2', title: 'Get Out' },
+  { id: '3', title: 'George of the Jungle' },
 ]
 
-const columns: ITableProps<(typeof data)[0]>['columns'] = [
-  {
-    id: 'title',
-    header: 'Title',
-    cell: (row) => row.title,
-  },
-  {
-    id: 'year',
-    header: 'Year',
-    cell: (row) => row.year,
-  },
-  {
-    id: 'rating',
-    header: 'Rating',
-    cell: (row) => row.rating,
-  },
-]
+const renderTable = (props?: Partial<ComponentProps<typeof Table<IFilm>>>) => {
+  const onRowSelect = vi.fn()
+  render(
+    <>
+      <Table
+        label="Films"
+        columns={[{ id: 'title', header: 'Title', cell: (film) => film.title }]}
+        data={films}
+        emptyState="No films"
+        onRowSelect={onRowSelect}
+        {...props}
+      />
+      <input />
+    </>
+  )
+  return { onRowSelect, grid: screen.getByRole('grid') }
+}
 
 describe('Table', () => {
-  it('outputs correct row index and data when a row is clicked', () => {
-    const mockOnRowClick = vi.fn()
-    const { getByText } = render(
-      <Table columns={columns} data={data} onRowClick={mockOnRowClick} />
-    )
+  it('selects a row when it is clicked', () => {
+    const { onRowSelect } = renderTable()
 
-    fireEvent.click(getByText(/Get Out/i))
+    fireEvent.click(screen.getByText('Get Out'))
 
-    expect(mockOnRowClick).toHaveBeenCalledWith(2, {
-      id: 2,
-      title: 'Get Out',
-      year: 2017,
-      rating: 5,
-    })
+    expect(onRowSelect).toHaveBeenCalledExactlyOnceWith('2')
   })
 
-  it('data is empty - empty table message is rendered', () => {
-    const { getByText } = render(<Table columns={columns} data={[]} />)
+  it('says when there is nothing to show', () => {
+    renderTable({ data: [] })
 
-    // ensure the empty table message was rendered
-    expect(getByText('No requests have been detected')).toBeInTheDocument()
+    expect(screen.getByText('No films')).toBeInTheDocument()
   })
 
-  it('data is empty and an error message is provided - error message is rendered', () => {
-    const { getByText, queryByText } = render(
-      <Table columns={columns} data={[]} error={'someErrorMessage'} />
+  it.each([
+    ['ArrowDown', '2', '3'],
+    ['ArrowUp', '2', '1'],
+    ['Home', '2', '1'],
+    ['End', '2', '3'],
+    ['Escape', '2', null],
+    ['ArrowDown', '3', undefined],
+    ['ArrowUp', '1', undefined],
+    ['ArrowDown', null, '1'],
+    ['ArrowUp', null, undefined],
+    ['Escape', null, undefined],
+  ])('answers %s with row %s selected', (key, selectedRowId, expected) => {
+    const { onRowSelect, grid } = renderTable({ selectedRowId })
+
+    fireEvent.keyDown(grid, { key })
+
+    expect(onRowSelect.mock.calls).toEqual(
+      expected === undefined ? [] : [[expected]]
     )
+  })
 
-    // ensure the empty table message was not rendered
-    expect(
-      queryByText('No requests have been detected')
-    ).not.toBeInTheDocument()
+  it('answers keys when nothing has focus, but not when something else has', () => {
+    const { onRowSelect } = renderTable()
 
-    // ensure the error message was rendered
-    expect(getByText('someErrorMessage')).toBeInTheDocument()
+    fireEvent.keyDown(screen.getByRole('textbox'), { key: 'ArrowDown' })
+    fireEvent.keyDown(document.body, { key: 'ArrowDown', metaKey: true })
+    expect(onRowSelect).not.toHaveBeenCalled()
+
+    fireEvent.keyDown(document.body, { key: 'ArrowDown' })
+    expect(onRowSelect).toHaveBeenCalledWith('1')
+  })
+
+  it('names the selected row for screen readers', () => {
+    const { grid } = renderTable({ selectedRowId: '2' })
+
+    const row = screen.getByRole('row', { selected: true })
+    expect(row).toHaveTextContent('Get Out')
+    expect(grid).toHaveAttribute('aria-activedescendant', row.id)
+  })
+
+  it('only draws the rows that fit', () => {
+    const data = Array.from({ length: 1000 }, (_, index) => ({
+      id: String(index),
+      title: `Film ${index}`,
+    }))
+    const { grid } = renderTable({ data })
+
+    expect(screen.getByText('Film 0')).toBeInTheDocument()
+    expect(screen.getAllByRole('row').length).toBeLessThan(100)
+    expect(grid).toHaveAttribute('aria-rowcount', '1001')
   })
 })

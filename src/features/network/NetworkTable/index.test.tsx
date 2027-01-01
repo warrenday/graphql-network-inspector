@@ -1,38 +1,55 @@
-import { fireEvent, screen } from '@testing-library/react'
-import { render } from '@test/render'
+import { render, screen } from '@testing-library/react'
 import { NetworkTable, type INetworkTableDataRow } from './index'
 
-const data = ['1', '2', '3'].map((id): INetworkTableDataRow => ({
-  id,
-  type: 'query',
-  name: `Query${id}`,
-  total: 1,
-  status: 200,
-  size: 100,
-  time: 1000,
-  url: 'https://api.example.com/graphql',
-  errors: [],
-}))
+const renderRow = (row: Partial<INetworkTableDataRow>) =>
+  render(
+    <NetworkTable
+      data={[
+        {
+          id: '1',
+          type: 'query',
+          name: 'GetUser',
+          total: 1,
+          status: 200,
+          url: 'https://api.example.com/graphql',
+          errors: [],
+          ...row,
+        },
+      ]}
+      emptyState={null}
+      onRowSelect={() => {}}
+    />
+  )
 
 describe('NetworkTable', () => {
   it.each([
-    ['next', 'ArrowDown', '2', '3'],
-    ['previous', 'ArrowUp', '2', '1'],
-    ['same, at the bottom', 'ArrowDown', '3', undefined],
-    ['same, at the top', 'ArrowUp', '1', undefined],
-  ])('selects the %s row with %s', (_, code, selectedRowId, expected) => {
-    const onRowSelect = vi.fn()
-    render(
-      <NetworkTable
-        data={data}
-        onRowClick={() => {}}
-        onRowSelect={onRowSelect}
-        selectedRowId={selectedRowId}
-      />
+    [-1, 'bg-pending', '(pending)'],
+    [0, 'bg-danger-fg', '(cancelled)'],
+    [101, 'bg-ok', '101'],
+    [204, 'bg-ok', '204'],
+    [304, 'bg-warn', '304'],
+    [404, 'bg-danger-fg', '404'],
+    [502, 'bg-danger-fg', '502'],
+  ])('shows status %i as %s', (status, color, text) => {
+    renderRow({ status })
+
+    const cell = screen.getByTestId('column-status')
+    expect(cell).toHaveTextContent(text)
+    expect(cell.firstElementChild).toHaveClass(color)
+  })
+
+  it('shows a dash for a size and time that are not known', () => {
+    renderRow({})
+
+    expect(screen.getByTestId('column-size')).toHaveTextContent('–')
+    expect(screen.getByTestId('column-time')).toHaveTextContent('–')
+  })
+
+  it('counts the other operations of a batch', () => {
+    renderRow({ total: 3 })
+
+    expect(screen.getByTestId('column-operation')).toHaveTextContent(
+      'QGetUser+2'
     )
-
-    fireEvent.keyDown(screen.getByTestId('network-table'), { code })
-
-    expect(onRowSelect.mock.calls).toEqual(expected ? [[expected]] : [])
   })
 })

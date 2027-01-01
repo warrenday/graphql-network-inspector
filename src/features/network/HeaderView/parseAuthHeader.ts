@@ -26,6 +26,6 @@ export const parseAuthHeader = (header: IHeader) => {
 
   const decodedValue = decodeHeaderValue(header.value)
   if (decodedValue) {
-    return safeJson.stringify(decodedValue)
+    return safeJson.stringify(decodedValue, 2)
   }
 }
