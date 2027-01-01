@@ -1,5 +1,5 @@
 import { Bar } from '@/components/Bar'
-import { Button } from '@/components/Button'
+import { Button, LinkButton } from '@/components/Button'
 import { StatusDot } from '@/components/StatusDot'
 import { useOperationFilters } from '@/features/settings/useOperationFilters'
 import type { OperationType } from '@/graphql/parseRequest'
@@ -46,9 +46,20 @@ export const QuickFilters = ({ hasConnections }: IQuickFiltersProps) => {
             </Button>
           )
         })}
-        <span className="ml-auto hidden @min-[460px]:inline text-fg-muted">
-          v{__APP_VERSION__}
-        </span>
+        <div className="ml-auto hidden @min-[460px]:flex items-center gap-2 text-fg-muted">
+          <LinkButton
+            variant="ghost"
+            icon="star"
+            href="https://github.com/warrenday/graphql-network-inspector"
+            aria-label="Star us on GitHub"
+            title="Star us on GitHub"
+          >
+            <span className="hidden @min-[620px]:inline">
+              Star us on GitHub
+            </span>
+          </LinkButton>
+          <span>v{__APP_VERSION__}</span>
+        </div>
       </Bar>
     </div>
   )
