@@ -5,7 +5,7 @@ import type { IHeader } from '@/lib/headers'
 const stringifyHeaders = (headers: IHeader[] = []) => {
   return headers
     .map((header) => {
-      return `${header.name}: ${header.value}`
+      return `${header.name}: ${header.value ?? ''}`
     })
     .join(', ')
 }
@@ -22,8 +22,17 @@ export const getRequestSearchContent = (
   networkRequest: INetworkRequest
 ): string => {
   return networkRequest.request.body
-    .map((body) => {
-      return body.query + ' ' + stringify(body.variables)
+    .map(({ query, variables, operationName, documentId, extensions }) => {
+      // A persisted query has no text, only what identifies it
+      return [
+        query,
+        stringify(variables),
+        operationName,
+        documentId,
+        stringify(extensions),
+      ]
+        .filter(Boolean)
+        .join(' ')
     })
     .join(', ')
 }
