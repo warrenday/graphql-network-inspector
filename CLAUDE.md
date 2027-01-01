@@ -14,8 +14,9 @@ pnpm check-types
 pnpm lint
 pnpm format           # CI fails on unformatted files
 pnpm test             # all unit tests, once
-pnpm test src/helpers/networkHelpers.test.ts   # single file
+pnpm test src/graphql/sse.test.ts   # single file
 pnpm test -t "parses a single SSE event"       # by test name
+pnpm test:coverage    # all unit tests, and fails below the minimums in vitest.config.mts
 pnpm build            # .output/chrome-mv3 (build:firefox for .output/firefox-mv3)
 pnpm test:e2e         # drives both builds (build and build:firefox first) in pinned browsers
 pnpm test:visual      # compares the build's screenshots with a baseline saved by --save

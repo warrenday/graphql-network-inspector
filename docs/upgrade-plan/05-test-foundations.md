@@ -23,7 +23,7 @@
 - [x] **5.10 `mock-server` clean-up.** The same schema exists four times; keep one. Delete `ws-server.ts` and the committed `tsconfig.tsbuildinfo`.
 - [x] **5.11 End-to-end in CI.** Chrome on every PR. Firefox reporting only until phase 9. A weekly run against beta browsers gives early warning, not a reason to add workarounds. Linux has not been tried yet.
 
-No overall coverage target. If a gate is wanted, set floors for the capture and GraphQL parsing files only.
+Changed after phase 10: CI now fails below 90% of lines, statements and functions, or 85% of branches. The original advice was: no overall coverage target. If a gate is wanted, set floors for the capture and GraphQL parsing files only.
 
 **Done when:** no fixture is defined twice, no fixture ships, and each scenario can be run in all three places.
 

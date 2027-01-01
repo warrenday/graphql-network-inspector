@@ -88,6 +88,7 @@ pnpm check-types
 pnpm lint
 pnpm format
 pnpm test
+pnpm test:coverage # fails when too little of the code is tested
 
 pnpm build
 pnpm test:e2e      # drives the built extension in a real Chrome
