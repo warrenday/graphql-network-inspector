@@ -377,9 +377,12 @@ export const getRequestBody = async <
 
   try {
     if (isNetworkRequest(details)) {
-      return getRequestBodyFromNetworkRequest(details)
+      return await getRequestBodyFromNetworkRequest(details)
     } else {
-      return getRequestBodyFromWebRequestBodyDetails(details, headers[0] || [])
+      return await getRequestBodyFromWebRequestBodyDetails(
+        details,
+        headers[0] || []
+      )
     }
   } catch (e) {
     return undefined

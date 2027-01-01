@@ -2,37 +2,15 @@ import { createServer, IncomingMessage, ServerResponse } from 'http';
 import next from 'next';
 import { WebSocketServer } from 'ws';
 import { useServer } from 'graphql-ws/use/ws';
-import { makeExecutableSchema } from '@graphql-tools/schema';
 import crypto from 'crypto';
-import {
-  generateWildPokemon,
-  getAllPokemons,
-  getPokemon,
-  addPokemon,
-  removePokemon,
-  clearAllPokemons,
-  levelUpPokemon,
-  Pokemon,
-} from './lib/store';
+import { parseCookies } from './lib/cookies';
+import { schema } from './lib/schema';
 
 const dev = process.env.NODE_ENV !== 'production';
 const hostname = '0.0.0.0';
 const port = parseInt(process.env.PORT || '3000', 10);
 
 const COOKIE_NAME = 'userId';
-
-function parseCookies(cookieHeader: string | undefined): Record<string, string> {
-  const cookies: Record<string, string> = {};
-  if (!cookieHeader) return cookies;
-
-  cookieHeader.split(';').forEach((cookie) => {
-    const [name, ...rest] = cookie.split('=');
-    if (name && rest.length > 0) {
-      cookies[name.trim()] = rest.join('=').trim();
-    }
-  });
-  return cookies;
-}
 
 function generateUserId(): string {
   return crypto.randomUUID();
@@ -50,88 +28,6 @@ function setUserIdCookie(res: ServerResponse, userId: string): void {
 
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
-
-const typeDefs = /* GraphQL */ `
-  type Pokemon {
-    id: ID!
-    name: String!
-    type: String!
-    level: Int!
-  }
-
-  type Query {
-    pokemons: [Pokemon!]!
-    pokemon(id: ID!): Pokemon
-  }
-
-  type Mutation {
-    catchPokemon(name: String!, type: String!, level: Int!): Pokemon!
-    releasePokemon(id: ID!): Boolean!
-    releaseAllPokemon: Boolean!
-    levelUp(id: ID!): Pokemon
-  }
-
-  type Subscription {
-    pokemonAppeared: Pokemon!
-  }
-`;
-
-interface Context {
-  userId: string;
-}
-
-const resolvers = {
-  Query: {
-    pokemons: (_: unknown, __: unknown, context: Context): Pokemon[] => {
-      return getAllPokemons(context.userId);
-    },
-    pokemon: (
-      _: unknown,
-      { id }: { id: string },
-      context: Context
-    ): Pokemon | undefined => {
-      return getPokemon(context.userId, id);
-    },
-  },
-  Mutation: {
-    catchPokemon: (
-      _: unknown,
-      { name, type, level }: { name: string; type: string; level: number },
-      context: Context
-    ): Pokemon => {
-      return addPokemon(context.userId, name, type, level);
-    },
-    releasePokemon: (
-      _: unknown,
-      { id }: { id: string },
-      context: Context
-    ): boolean => {
-      return removePokemon(context.userId, id);
-    },
-    releaseAllPokemon: (_: unknown, __: unknown, context: Context): boolean => {
-      return clearAllPokemons(context.userId);
-    },
-    levelUp: (
-      _: unknown,
-      { id }: { id: string },
-      context: Context
-    ): Pokemon | undefined => {
-      return levelUpPokemon(context.userId, id);
-    },
-  },
-  Subscription: {
-    pokemonAppeared: {
-      subscribe: async function* () {
-        while (true) {
-          await new Promise((resolve) => setTimeout(resolve, 3000));
-          yield { pokemonAppeared: generateWildPokemon() };
-        }
-      },
-    },
-  },
-};
-
-const schema = makeExecutableSchema({ typeDefs, resolvers });
 
 app.prepare().then(() => {
   const server = createServer((req, res) => {

@@ -197,9 +197,6 @@ importers:
       copy-to-clipboard:
         specifier: 4.0.2
         version: 4.0.2
-      eventemitter3:
-        specifier: 5.0.4
-        version: 5.0.4
       graphql:
         specifier: 16.16.0
         version: 16.16.0
@@ -297,15 +294,15 @@ importers:
       typescript-eslint:
         specifier: 8.79.0
         version: 8.79.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-      utility-types:
-        specifier: 3.11.0
-        version: 3.11.0
       vite:
         specifier: 8.4.6
         version: 8.4.6(jiti@2.7.0)
       vitest:
         specifier: 5.1.2
         version: 5.1.2(jsdom@31.3.0)(vite@8.4.6(jiti@2.7.0))
+      ws:
+        specifier: 8.23.4
+        version: 8.23.4
       wxt:
         specifier: 0.21.5
         version: 0.21.5(eslint@10.17.0(jiti@2.7.0))(rolldown@1.6.0)(typescript@6.0.3)(vite@8.4.6(jiti@2.7.0))
@@ -1370,9 +1367,6 @@ packages:
     resolution: {integrity: sha512-kVscqXk4OCp68SZ0dkgEKVi6/8ij300KBWTJq32P/dYeWTSwK41WyTxalN1eRmA5Z9UU/LX9D7FWSmV9SAYx6g==}
     engines: {node: '>=0.10.0'}
 
-  eventemitter3@5.0.4:
-    resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
-
   expect-type@1.4.0:
     resolution: {integrity: sha512-KfYbmpRm0VbLjEvVa9yGwCi9GI34xvi7A/HXYWQO65CSD2u3MczUJSuwXKFIxlGsgBQizV9q5J9NHj4VG0n+pA==}
     engines: {node: '>=12.0.0'}
@@ -2182,10 +2176,6 @@ packages:
     resolution: {integrity: sha512-6L+EeigHMQhdaIPNIFUKwfWJSwWFQ8gJbJ2DLOs5sDIegTwR9fRxvnM3uciHKjIZhFz+KAv2emhWMRvDmMcY8A==}
     peerDependencies:
       react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-
-  utility-types@3.11.0:
-    resolution: {integrity: sha512-6Z7Ma2aVEWisaL6TvBCy7P8rm2LQoPv6dJ7ecIaIixHcwfbJ0x7mWdbcwlIM5IGQxPZSFYeqRCqlOOeKoJYMkw==}
-    engines: {node: '>= 4'}
 
   vite@8.4.6:
     resolution: {integrity: sha512-b1z0zEJbkB03Zew5iB1JBhEDjfukt/W8pSMyfe+nkXt6H5Etws8QMNrupnu2+sbvy8zwHmW7He47DrYXSgpdAw==}
@@ -3392,8 +3382,6 @@ snapshots:
 
   esutils@2.0.3: {}
 
-  eventemitter3@5.0.4: {}
-
   expect-type@1.4.0: {}
 
   exsolve@1.3.1: {}
@@ -4113,8 +4101,6 @@ snapshots:
   use-sync-external-store@1.7.0(react@19.3.1):
     dependencies:
       react: 19.3.1
-
-  utility-types@3.11.0: {}
 
   vite@8.4.6(jiti@2.7.0):
     dependencies:

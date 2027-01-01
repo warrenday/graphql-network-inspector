@@ -9,9 +9,10 @@
     "skipLibCheck": true,
     "isolatedModules": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "noFallthroughCasesInSwitch": true,
     "types": ["chrome", "vite/client", "vitest/globals"],
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"], "@test/*": ["./test/*"] }
   },
-  "include": ["src"]
+  "include": ["src", "test"]
 }

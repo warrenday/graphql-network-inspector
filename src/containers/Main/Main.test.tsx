@@ -1,327 +1,146 @@
-import type { Mock } from 'vitest'
-import { act, fireEvent, within, waitFor } from '@testing-library/react'
-import { render } from '../../test-utils'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { installFakeChrome, type FakeChrome } from '@test/fakeChrome'
+import { render } from '@test/render'
+import { displayScenarios } from '@test/scenarios'
 import { Main } from './index'
-import { chromeProvider } from '../../services/chromeProvider'
-import { mockChrome } from '../../mocks/mock-chrome'
 
-vi.mock('../../services/chromeProvider')
+let fake: FakeChrome
 
-vi.mock('@/hooks/useHighlight', () => ({
-  useHighlight: () => ({
-    markup: '<div>hi</div>',
-    loading: false,
-  }),
-}))
+const getRows = () =>
+  within(screen.getByTestId('network-table')).getAllByRole('row').slice(1)
 
-vi.mock('@/services/userSettingsService', () => ({
-  getUserSettings: vi.fn(),
-  setUserSettings: vi.fn(),
-}))
+const getNames = () =>
+  screen
+    .queryAllByTestId('column-operation')
+    // Drop the badge in front and the number of errors behind
+    .map((cell) => cell.textContent?.replace(/^(Q|M|S|P)/, ''))
 
-vi.mock('@/services/operationFiltersService', () => ({
-  getOperationFilters: (cb: (f: object) => void) =>
-    cb({
-      query: true,
-      mutation: true,
-      subscription: false,
-      persisted: true,
-    }),
-  setOperationFilters: vi.fn(),
-}))
-
-const mockChromeProvider = chromeProvider as Mock
-
-const mockOnNavigated = () => {
-  let triggerOnNavigated: () => void
-  mockChromeProvider.mockReturnValue({
-    ...mockChrome,
-    devtools: {
-      ...mockChrome.devtools,
-      network: {
-        ...mockChrome.devtools.network,
-        onNavigated: {
-          addListener: (cb: any) => {
-            triggerOnNavigated = cb
-          },
-          removeListener: () => {},
-        },
-      },
-    },
-  })
-
-  return () => {
-    triggerOnNavigated()
-  }
+const renderMain = async (
+  options?: Parameters<typeof installFakeChrome>[0]
+) => {
+  fake = installFakeChrome({ history: displayScenarios, ...options })
+  const view = render(<Main />)
+  await screen.findByText('GetUser')
+  return view
 }
 
+const setFilter = (value: string) =>
+  fireEvent.change(screen.getByTestId('filter-input'), { target: { value } })
+
 describe('Main', () => {
-  beforeEach(() => {
-    mockChromeProvider.mockReturnValue(mockChrome)
+  it('opens a request in the side panel, and closes it again', async () => {
+    await renderMain()
+    expect(screen.queryByTestId('network-tabs')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByText('GetUser'))
+    expect(screen.getByTestId('network-tabs')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByTestId('close-side-panel'))
+    expect(screen.queryByTestId('network-tabs')).not.toBeInTheDocument()
   })
 
-  it('renders the table only by default', async () => {
-    const { queryByTestId, getByText } = render(<Main />)
+  it('shows every request with its details', async () => {
+    await renderMain()
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    expect(queryByTestId('network-table')).toBeInTheDocument()
-    expect(queryByTestId('network-tabs')).not.toBeInTheDocument()
-  })
-
-  it('opens the side panel when clicking a table row', async () => {
-    const { getByText, getByTestId } = render(<Main />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByText(/getMovie/i))
-
-    expect(getByTestId('network-tabs')).toBeInTheDocument()
-  })
-
-  it("closes the side panel when clicking the 'x' button", async () => {
-    const { queryByTestId, getByTestId, getByText } = render(<Main />)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    fireEvent.click(getByText(/getMovie/i))
-    fireEvent.click(getByTestId('close-side-panel'))
-
-    expect(queryByTestId('network-tabs')).not.toBeInTheDocument()
-  })
-
-  it('renders all network data within the table', async () => {
-    const { queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    if (!table) {
-      throw new Error('Table not found in dom')
-    }
-    const { queryAllByRole, getByText } = within(table)
-
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    expect(queryAllByRole('row')).toHaveLength(9)
-  })
-
-  it('renders correct values for each column within the table', async () => {
-    const { queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    if (!table) {
-      throw new Error('Table not found in dom')
-    }
-    const {
-      queryAllByRole: queryAllByRoleWithinTable,
-      getByText: getByTextWithinTable,
-    } = within(table)
-
-    await waitFor(() => {
-      expect(getByTextWithinTable(/getMovie/i)).toBeInTheDocument()
-    })
-
-    const rows = queryAllByRoleWithinTable('row')
-
-    const firstRow = rows[1]
-    const { queryByTestId: queryByTestIdWithinRow } = within(firstRow)
-
-    expect(queryByTestIdWithinRow('column-operation')).toHaveTextContent(
-      'QgetMovie'
+    expect(getRows()).toHaveLength(displayScenarios.length)
+    const row = within(getRows()[1])
+    expect(row.getByTestId('column-operation')).toHaveTextContent(
+      'MUpdateProfile'
     )
-    expect(queryByTestIdWithinRow('column-url')).toHaveTextContent(
-      'http://graphql-network-monitor.com/graphql'
-    )
-    expect(queryByTestIdWithinRow('column-time')).toHaveTextContent('1s')
-    expect(queryByTestIdWithinRow('column-size')).toHaveTextContent('3.36 kB')
-    expect(queryByTestIdWithinRow('column-status')).toHaveTextContent('200')
-
-    const errorRow = rows[rows.length - 2]
-    const operationColumn = within(errorRow).queryByTestId('column-operation')
-    expect(operationColumn).not.toBeNull()
-
-    const errorDot = within(operationColumn!).queryByTestId('dot')
-    expect(errorDot).not.toBeNull()
-    expect(errorDot).toHaveTextContent('1')
-    expect(errorDot).toHaveProperty(
-      'title',
-      'Details for actor with ID 3 could not be fetched'
+    expect(row.getByTestId('column-status')).toHaveTextContent('201')
+    expect(row.getByTestId('column-time')).toHaveTextContent('1.2s')
+    expect(row.getByTestId('column-size')).toHaveTextContent('20 B')
+    expect(row.getByTestId('column-url')).toHaveTextContent(
+      'https://api.example.com/graphql'
     )
   })
 
-  it('clears the table of all network data when clicking the clear button', async () => {
-    const { queryByTestId, getByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
+  it('counts and lists the GraphQL errors of a request', async () => {
+    await renderMain()
+    const row = getRows()[displayScenarios.indexOf('GetUserWithErrors')]
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    const dot = within(row).getByTestId('dot')
 
-    fireEvent.click(getByTestId('clear-network-table'))
-
-    expect(queryAllByRole('row')).toHaveLength(1)
+    expect(dot).toHaveTextContent('12')
+    expect(dot.title).toContain('Field error 0\nField error 1')
   })
 
-  it('clears the table of all network data when reloading', async () => {
-    const triggerOnNavigated = mockOnNavigated()
+  it('adds a request made while the panel is open', async () => {
+    await renderMain()
 
-    const { queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
+    await act(async () => fake.start('Anonymous').finish())
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    act(() => {
-      triggerOnNavigated()
-    })
-
-    expect(queryAllByRole('row')).toHaveLength(1)
+    await waitFor(() => expect(getNames()).toContain('viewer'))
   })
 
-  it('does not clear the table of all network data when reloading and preserve log checked', async () => {
-    const triggerOnNavigated = mockOnNavigated()
+  it('clears the table with the clear button', async () => {
+    await renderMain()
 
-    const { getByTestId, queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
+    fireEvent.click(screen.getByTestId('clear-network-table'))
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
-
-    act(() => {
-      fireEvent.click(getByTestId('preserve-log-checkbox'))
-    })
-
-    act(() => {
-      triggerOnNavigated()
-    })
-
-    expect(queryAllByRole('row')).toHaveLength(9)
+    expect(getNames()).toEqual([])
   })
 
-  it('filters network data with the given search query', async () => {
-    const { getByTestId, queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
-    const filterInput = getByTestId('filter-input') as HTMLInputElement
+  it('clears the table when the page changes, unless told to preserve it', async () => {
+    await renderMain()
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
+    act(() => void fake.navigate())
+    expect(getRows()).toHaveLength(displayScenarios.length)
 
-    act(() => {
-      fireEvent.change(filterInput, {
-        target: { value: 'getmovie' },
-      })
-    })
-
-    expect(filterInput.value).toBe('getmovie')
-
-    // Wait for debounce to apply filter
-    await waitFor(() => {
-      expect(queryAllByRole('row')).toHaveLength(2)
-    })
-
-    queryAllByRole('row').forEach((row, i) => {
-      // First row is header
-      if (i !== 0) {
-        expect(row).toHaveTextContent('getMovie')
-      }
-    })
+    fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
+    act(() => void fake.navigate())
+    expect(getNames()).toEqual([])
   })
 
-  it('filters network data with the given search query inverted', async () => {
-    const { getByTestId, queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
-    const filterInput = getByTestId('filter-input') as HTMLInputElement
+  it('filters by name, inverted, and by regular expression', async () => {
+    await renderMain()
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    setFilter('getuser')
+    await waitFor(() => expect(getNames()).toHaveLength(2))
+    expect(getNames()[0]).toBe('GetUser')
 
-    act(() => {
-      fireEvent.click(getByTestId('inverted-checkbox'))
-    })
+    fireEvent.click(screen.getByTestId('inverted-checkbox'))
+    await waitFor(() =>
+      expect(getNames()).toHaveLength(displayScenarios.length - 2)
+    )
+    expect(getNames()).not.toContain('GetUser')
 
-    act(() => {
-      fireEvent.change(filterInput, {
-        target: { value: 'getmovie' },
-      })
-    })
-
-    expect(filterInput.value).toBe('getmovie')
-
-    // Wait for debounce to apply filter
-    await waitFor(() => {
-      expect(queryAllByRole('row')).toHaveLength(8)
-    })
-
-    queryAllByRole('row').forEach((row, i) => {
-      // First row is header
-      if (i !== 0) {
-        expect(row).not.toHaveTextContent('getMovie')
-      }
-    })
+    fireEvent.click(screen.getByTestId('inverted-checkbox'))
+    fireEvent.click(screen.getByTestId('regex-checkbox'))
+    setFilter('/^GetUser$/')
+    await waitFor(() => expect(getNames()).toEqual(['GetUser']))
   })
 
-  it('filters network data with the given regex query', async () => {
-    const { getByTestId, queryByTestId } = render(<Main />)
-    const table = queryByTestId('network-table')
-    const { queryAllByRole, getByText } = within(table!)
-    const filterInput = getByTestId('filter-input') as HTMLInputElement
+  it('shows the variables of a persisted query', async () => {
+    await renderMain()
 
-    await waitFor(() => {
-      expect(getByText(/getMovie/i)).toBeInTheDocument()
-    })
+    fireEvent.click(screen.getByText('PersistedThing'))
 
-    act(() => {
-      fireEvent.click(getByTestId('regex-checkbox'))
-    })
-
-    act(() => {
-      fireEvent.change(filterInput, {
-        target: { value: '/getMovie/' },
-      })
-    })
-
-    expect(filterInput.value).toBe('/getMovie/')
-
-    // Wait for debounce to apply filter
-    await waitFor(() => {
-      expect(queryAllByRole('row')).toHaveLength(2)
-    })
-
-    queryAllByRole('row').forEach((row, i) => {
-      // First row is header
-      if (i !== 0) {
-        expect(row).toHaveTextContent('getMovie')
-      }
-    })
+    expect(screen.getByText('Variables')).toBeInTheDocument()
   })
 
-  it('extracts variables from extensions', async () => {
-    const { getByText, getByTestId } = render(<Main />)
+  it('remembers settings for the next time the panel opens', async () => {
+    const { unmount } = await renderMain()
+    fireEvent.click(screen.getByTestId('preserve-log-checkbox'))
+    unmount()
 
-    await waitFor(() => {
-      expect(getByText(/hasUnseenAnnouncements/i)).toBeInTheDocument()
+    await renderMain({ storage: fake.storage })
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Preserve Log')).toBeChecked()
+    )
+  })
+
+  it('shows subscriptions when that filter was left on', async () => {
+    await renderMain({
+      storage: { operationFilters: { subscription: true } },
     })
+    await waitFor(() => expect(fake.isDebuggerAttached()).toBe(true))
 
-    fireEvent.click(getByText(/hasUnseenAnnouncements/i))
+    act(() => fake.openSocket('Ticks'))
+    fireEvent.click(await screen.findByText('wss://api.example.com/graphql'))
 
-    expect(getByTestId('network-tabs')).toBeInTheDocument()
-
-    await waitFor(() => {
-      expect(getByText('Variables')).toBeInTheDocument()
-    })
+    expect(screen.getByTestId('websocket-network-tabs')).toBeInTheDocument()
   })
 })

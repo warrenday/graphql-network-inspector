@@ -7,27 +7,34 @@ import {
   computeExecutablePath,
   detectBrowserPlatform,
   install,
+  resolveBuildId,
 } from '@puppeteer/browsers'
 import puppeteer from 'puppeteer-core'
 
-// Pinned so a new Chrome release can never fail unrelated work.
+// Pinned so a new Chrome release can never fail unrelated work. A weekly run
+// sets CHROME_CHANNEL to beta, to hear early about what is coming.
 const CHROME_VERSION = '159.0.8154.112'
+const { CHROME_CHANNEL } = process.env
 
 export const BUILD_DIR = fileURLToPath(
   new URL('../../.output/chrome-mv3', import.meta.url)
 )
 
 /** Download Chrome for Testing once, into the shared puppeteer cache */
-const getChromePath = async () => {
+export const getChromePath = async () => {
+  const platform = detectBrowserPlatform()
+  const buildId = CHROME_CHANNEL
+    ? await resolveBuildId(Browser.CHROME, platform, CHROME_CHANNEL)
+    : CHROME_VERSION
   const options = {
     browser: Browser.CHROME,
-    buildId: CHROME_VERSION,
-    platform: detectBrowserPlatform(),
+    buildId,
+    platform,
     cacheDir: path.join(os.homedir(), '.cache', 'puppeteer'),
   }
   const executablePath = computeExecutablePath(options)
   if (!fs.existsSync(executablePath)) {
-    console.log(`Downloading Chrome ${CHROME_VERSION}...`)
+    console.log(`Downloading Chrome ${buildId}...`)
     await install(options)
   }
   return executablePath

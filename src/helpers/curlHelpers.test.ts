@@ -1,452 +1,129 @@
+// @ts-expect-error The app has no Node types, so it cannot use Node by mistake
+import { execFileSync } from 'node:child_process'
+import { toBrowserEvents } from '@test/browserEvents'
+import { aCompleteRequest } from '@test/requests'
+import { getScenario, type ScenarioName } from '@test/scenarios'
 import { getNetworkCurl } from './curlHelpers'
-import { ICompleteNetworkRequest } from './networkHelpers'
+
+type HarRequest = chrome.devtools.network.Request['request']
+
+const toCurl = (request: Partial<HarRequest>) =>
+  getNetworkCurl(
+    aCompleteRequest({
+      native: {
+        networkRequest: {
+          request: {
+            url: 'https://api.example.com/graphql',
+            method: 'POST',
+            headers: [],
+            ...request,
+          },
+        } as unknown as chrome.devtools.network.Request,
+      },
+    })
+  )
+
+const scenarioToCurl = (name: ScenarioName) => {
+  const [, entry] = toBrowserEvents(getScenario(name)).at(-1)!
+  return toCurl((entry as chrome.devtools.network.Request).request)
+}
+
+/** What curl would receive when the command is pasted into a shell */
+const runInShell = (command: string) =>
+  execFileSync(
+    '/bin/sh',
+    ['-c', `curl() { printf '%s\\0' "$@"; }\n${command}`],
+    { stdio: ['ignore', 'pipe', 'ignore'] }
+  )
+    .toString()
+    .split('\0')
+    .slice(0, -1)
+
+const getArgument = (args: string[], flag: string) =>
+  args[args.indexOf(flag) + 1]
 
 describe('getNetworkCurl', () => {
-  const mockRequest = (overrides = {}): ICompleteNetworkRequest => ({
-    id: '123',
-    url: 'https://api.example.com/graphql',
-    method: 'POST',
-    status: 200,
-    time: Date.now(),
-    request: {
-      primaryOperation: {
-        operationName: 'TestQuery',
-        operation: 'query',
-      },
-      headers: [],
-      headersSize: 0,
-      body: [],
-      bodySize: 0,
-    },
-    native: {
-      networkRequest: {
-        request: {
-          url: 'https://api.example.com/graphql',
-          method: 'POST',
-          headers: [
-            { name: 'content-type', value: 'application/json' },
-            { name: ':authority', value: 'api.example.com' },
-            { name: 'authorization', value: 'Bearer token123' },
-          ],
-          postData: {
-            text: JSON.stringify({
-              query: 'query { test }',
-              variables: {},
-            }),
-          },
-        },
-      } as chrome.devtools.network.Request,
-    },
-    ...overrides,
-  })
-
-  it('handles basic POST request', async () => {
-    const curl = await getNetworkCurl(mockRequest())
-    expect(curl).toContain("curl 'https://api.example.com/graphql'")
-    expect(curl).toContain("-H 'content-type: application/json'")
-    expect(curl).toContain("-H 'authorization: Bearer token123'")
-    expect(curl).toContain('--data-raw')
-  })
-
-  it('excludes pseudo headers', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            headers: [
-              { name: ':authority', value: 'api.example.com' },
-              { name: 'content-type', value: 'application/json' },
-            ],
-          },
-        },
-      },
+  it('writes the URL, headers, method and body', async () => {
+    const curl = await toCurl({
+      headers: [{ name: 'authorization', value: 'Bearer token123' }],
+      postData: { mimeType: 'application/json', text: '{"query":"{ test }"}' },
     })
-    const curl = await getNetworkCurl(req)
-    expect(curl).not.toContain(':authority')
-    expect(curl).toContain('content-type')
-  })
 
-  it('handles unicode characters in body', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [{ name: 'content-type', value: 'application/json' }],
-            postData: {
-              text: JSON.stringify({ query: 'query { test! }' }),
-            },
-          },
-          getContent: () => {},
-          startedDateTime: new Date(),
-          time: 0,
-          response: {},
-          _resourceType: 'fetch',
-          cache: {},
-          timings: {},
-        } as unknown as chrome.devtools.network.Request,
-      },
-    })
-    const curl = await getNetworkCurl(req)
     expect(curl).toBe(
-      "curl 'https://api.example.com/graphql' \\\n" +
-        "  -H 'content-type: application/json' \\\n" +
-        '  -X POST \\\n' +
-        '  --data-raw \'{"query":"query { test! }"}\''
+      [
+        "curl 'https://api.example.com/graphql'",
+        "-H 'authorization: Bearer token123'",
+        '-X POST',
+        `--data-raw '{"query":"{ test }"}'`,
+      ].join(' \\\n  ')
     )
   })
 
-  it('should generate correct cURL command for GraphQL request', async () => {
-    const mockRequest: ICompleteNetworkRequest = {
-      id: '123',
-      url: 'https://api.example.com/graphql',
-      method: 'POST',
-      status: 200,
-      time: new Date().getTime(),
-      request: {
-        primaryOperation: {
-          operationName: 'TestQuery',
-          operation: 'query',
-        },
-        headers: [
-          { name: 'Content-Type', value: 'application/json' },
-          { name: 'Authorization', value: 'Bearer token123' },
-        ],
-        headersSize: 100,
-        body: [],
-        bodySize: 0,
-      },
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'Content-Type', value: 'application/json' },
-              { name: 'Authorization', value: 'Bearer token123' },
-            ],
-            postData: {
-              text: JSON.stringify({
-                query: 'query TestQuery { test }',
-                variables: {},
-              }),
-            },
-          },
-          getContent: () => {},
-          startedDateTime: new Date(),
-          time: 0,
-          response: {},
-          _resourceType: 'fetch',
-          cache: {},
-          timings: {},
-        } as unknown as chrome.devtools.network.Request,
-      },
-    }
+  it('leaves out the method and body of a GET request', async () => {
+    const url = 'https://api.example.com/graphql?a=1&b=2'
 
-    const result = await getNetworkCurl(mockRequest)
-    expect(result).toBe(
-      "curl 'https://api.example.com/graphql' \\\n" +
-        "  -H 'Content-Type: application/json' \\\n" +
-        "  -H 'Authorization: Bearer token123' \\\n" +
-        '  -X POST \\\n' +
-        '  --data-raw \'{"query":"query TestQuery { test }","variables":{}}\''
-    )
+    expect(await toCurl({ url, method: 'GET' })).toBe(`curl '${url}'`)
   })
 
-  it('should generate correct cURL command for POST request with body', async () => {
-    const mockRequest: ICompleteNetworkRequest = {
-      id: '123',
-      url: 'https://api.example.com/graphql',
-      method: 'POST',
-      status: 200,
-      time: new Date().getTime(),
-      request: {
-        primaryOperation: {
-          operationName: 'TestQuery',
-          operation: 'query',
-        },
-        headers: [{ name: 'Content-Type', value: 'application/json' }],
-        headersSize: 100,
-        body: [
-          {
-            query: 'query { user { id name } }',
-            variables: { userId: '123' },
-          },
-        ],
-        bodySize: 0,
-      },
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'content-type', value: 'application/json' },
-              { name: ':authority', value: 'api.example.com' },
-              { name: 'authorization', value: 'Bearer token123' },
-            ],
-            postData: {
-              text: JSON.stringify({
-                query: 'query { user { id name } }',
-                variables: { userId: '123' },
-              }),
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    }
-
-    const result = await getNetworkCurl(mockRequest)
-    expect(result).toBe(
-      "curl 'https://api.example.com/graphql' \\\n" +
-        "  -H 'content-type: application/json' \\\n" +
-        "  -H 'authorization: Bearer token123' \\\n" +
-        '  -X POST \\\n' +
-        '  --data-raw \'{"query":"query { user { id name } }","variables":{"userId":"123"}}\''
-    )
-  })
-
-  it('should handle requests without headers', async () => {
-    const mockRequest: ICompleteNetworkRequest = {
-      id: '123',
-      url: 'https://api.example.com/graphql',
-      method: 'GET',
-      status: 200,
-      time: new Date().getTime(),
-      request: {
-        primaryOperation: {
-          operationName: 'TestQuery',
-          operation: 'query',
-        },
-        headers: [],
-        headersSize: 100,
-        body: [],
-        bodySize: 0,
-      },
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'GET',
-            headers: [],
-          },
-          getContent: () => {},
-          startedDateTime: new Date(),
-          time: 0,
-          response: {},
-          _resourceType: 'fetch',
-          cache: {},
-          timings: {},
-        } as unknown as chrome.devtools.network.Request,
-      },
-    }
-
-    const result = await getNetworkCurl(mockRequest)
-    expect(result).toBe("curl 'https://api.example.com/graphql'")
-  })
-
-  it('should generate correct cURL command for POST request', async () => {
-    const mockRequest: ICompleteNetworkRequest = {
-      id: '123',
-      url: 'https://api.example.com/graphql',
-      method: 'POST',
-      status: 200,
-      time: new Date().getTime(),
-      request: {
-        primaryOperation: {
-          operationName: 'TestQuery',
-          operation: 'query',
-        },
-        headers: [],
-        headersSize: 0,
-        body: [],
-        bodySize: 0,
-      },
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'content-type', value: 'application/json' },
-              { name: ':authority', value: 'api.example.com' },
-              { name: 'authorization', value: 'Bearer token123' },
-            ],
-            postData: {
-              text: JSON.stringify({
-                query: 'query { test }',
-                variables: {},
-              }),
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    }
-
-    const result = await getNetworkCurl(mockRequest)
-    expect(result).toBe(
-      "curl 'https://api.example.com/graphql' \\\n" +
-        "  -H 'content-type: application/json' \\\n" +
-        "  -H 'authorization: Bearer token123' \\\n" +
-        '  -X POST \\\n' +
-        '  --data-raw \'{"query":"query { test }","variables":{}}\''
-    )
-  })
-
-  it('should handle special characters in header values', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'content-type', value: 'application/json' },
-              { name: 'x-custom', value: "value with 'quotes' and \"double\"" },
-            ],
-            postData: {
-              text: '{}',
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
+  it('leaves out headers that curl works out for itself', async () => {
+    const curl = await toCurl({
+      headers: [
+        { name: ':authority', value: 'api.example.com' },
+        { name: 'Content-Length', value: '100' },
+        { name: 'accept-encoding', value: 'gzip' },
+        { name: 'x-kept', value: 'yes' },
+      ],
     })
-    const curl = await getNetworkCurl(req)
-    expect(curl).toContain("-H 'x-custom: value with 'quotes' and \"double\"'")
+
+    expect(curl.match(/-H '[^']*'/g)).toEqual(["-H 'x-kept: yes'"])
   })
 
-  it('should return empty string when no Chrome request data', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: undefined,
-      },
-    })
-    const curl = await getNetworkCurl(req)
-    expect(curl).toBe('')
-  })
+  it('returns nothing without data from the devtools', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
-  it('should handle URL with query parameters', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql?foo=bar&baz=qux',
-            method: 'GET',
-            headers: [],
-          },
-        } as unknown as chrome.devtools.network.Request,
-      },
-    })
-    const curl = await getNetworkCurl(req)
-    expect(curl).toBe("curl 'https://api.example.com/graphql?foo=bar&baz=qux'")
-  })
-
-  it('should handle body with newlines', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [{ name: 'content-type', value: 'application/json' }],
-            postData: {
-              text: JSON.stringify({
-                query: `query {
-                  user {
-                    id
-                  }
-                }`,
-              }),
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    })
-    const curl = await getNetworkCurl(req)
-    expect(curl).toContain('--data-raw')
-    // Newlines should be preserved in JSON
-    expect(curl).toContain('\\n')
+    expect(await getNetworkCurl(aCompleteRequest())).toBe('')
+    expect(warn).toHaveBeenCalledWith('No Chrome request data available')
   })
 
   it('encodes a binary body without Node, which browsers do not have', async () => {
     vi.stubGlobal('Buffer', undefined)
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            postData: { text: '\u0001\u0002é' },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    })
 
-    const curl = await getNetworkCurl(req)
+    const curl = await toCurl({
+      postData: { mimeType: '', text: '\u0001\u0002é' },
+    })
 
     vi.unstubAllGlobals()
     expect(curl).toContain("--data-raw 'AQLDqQ=='")
   })
 
-  it('should exclude content-length header', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'content-type', value: 'application/json' },
-              { name: 'content-length', value: '100' },
-            ],
-            postData: {
-              text: '{}',
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    })
-    const curl = await getNetworkCurl(req)
-    expect(curl).not.toContain('content-length')
-  })
+  describe('when pasted into a shell', () => {
+    it.each<ScenarioName>(['GetUser', 'NonEnglish'])(
+      'sends the same body: %s',
+      async (name) => {
+        const args = runInShell(await scenarioToCurl(name))
 
-  it('should exclude accept-encoding header', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [
-              { name: 'content-type', value: 'application/json' },
-              { name: 'accept-encoding', value: 'gzip, deflate, br' },
-            ],
-            postData: {
-              text: '{}',
-            },
-          },
-        } as chrome.devtools.network.Request,
-      },
-    })
-    const curl = await getNetworkCurl(req)
-    expect(curl).not.toContain('accept-encoding')
-  })
+        expect(JSON.parse(getArgument(args, '--data-raw'))).toEqual(
+          JSON.parse(getScenario(name).body as string)
+        )
+      }
+    )
 
-  it('should handle empty postData', async () => {
-    const req = mockRequest({
-      native: {
-        networkRequest: {
-          request: {
-            url: 'https://api.example.com/graphql',
-            method: 'POST',
-            headers: [{ name: 'content-type', value: 'application/json' }],
-            postData: undefined,
-          },
-        } as chrome.devtools.network.Request,
-      },
+    // Quotes are not escaped. Fixed in phase 8
+    it.fails('sends the same body: Quotes', async () => {
+      const args = runInShell(await scenarioToCurl('Quotes'))
+
+      expect(JSON.parse(getArgument(args, '--data-raw'))).toEqual(
+        JSON.parse(getScenario('Quotes').body as string)
+      )
     })
-    const curl = await getNetworkCurl(req)
-    expect(curl).not.toContain('--data-raw')
+
+    it.fails('sends the same header when it has quotes', async () => {
+      const value = `it's "quoted"`
+      const args = runInShell(
+        await toCurl({ headers: [{ name: 'x-custom', value }] })
+      )
+
+      expect(getArgument(args, '-H')).toBe(`x-custom: ${value}`)
+    })
   })
 })

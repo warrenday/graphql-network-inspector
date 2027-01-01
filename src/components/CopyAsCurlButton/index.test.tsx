@@ -1,68 +1,48 @@
-import type { Mock } from 'vitest'
-import { render, fireEvent } from "@testing-library/react"
-import { CopyAsCurlButton } from "./"
-import { useCopyCurl } from "@/hooks/useCopyCurl/useCopyCurl"
-import { ICompleteNetworkRequest } from "@/helpers/networkHelpers"
+import copy from 'copy-to-clipboard'
+import { act, fireEvent, render, screen } from '@testing-library/react'
+import { toBrowserEvents } from '@test/browserEvents'
+import { aCompleteRequest } from '@test/requests'
+import { getScenario } from '@test/scenarios'
+import { CopyAsCurlButton } from './'
 
-vi.mock("@/hooks/useCopyCurl/useCopyCurl")
+vi.mock('copy-to-clipboard', () => ({ default: vi.fn(async () => true) }))
 
-describe("CopyAsCurlButton", () => {
-  const mockCopyAsCurl = vi.fn()
-  
+const click = () =>
+  act(async () => {
+    fireEvent.click(screen.getByTestId('copy-button'))
+  })
+
+describe('CopyAsCurlButton', () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-    ;(useCopyCurl as Mock).mockReturnValue({
-      copyAsCurl: mockCopyAsCurl,
-      isCopied: false
-    })
+    vi.mocked(copy).mockClear()
   })
 
-  it("renders with correct label", () => {
-    const { getByTestId } = render(<CopyAsCurlButton />)
-    expect(getByTestId("copy-button")).toHaveTextContent("Copy as cURL")
+  it('copies the request as a cURL command', async () => {
+    const [, networkRequest] = toBrowserEvents(getScenario('Anonymous')).at(-1)!
+    render(
+      <CopyAsCurlButton
+        networkRequest={aCompleteRequest({
+          native: {
+            networkRequest: networkRequest as chrome.devtools.network.Request,
+          },
+        })}
+      />
+    )
+    expect(screen.getByTestId('copy-button')).toHaveTextContent('Copy as cURL')
+
+    await click()
+
+    expect(vi.mocked(copy).mock.calls[0][0]).toMatch(
+      /^curl 'https:\/\/api\.example\.com\/graphql'[^]*viewer/
+    )
+    expect(screen.getByTestId('copy-button')).toHaveTextContent('Copied!')
   })
 
-  it("calls copyAsCurl when clicked with network request", () => {
-    const mockRequest = {
-      id: '123',
-      url: 'https://example.com',
-      method: 'GET',
-      status: 200,
-      time: new Date().getTime(),
-      request: {
-        primaryOperation: {
-          operationName: 'TestQuery',
-          operation: 'query'
-        },
-        headers: [],
-        headersSize: 100,
-        body: [],
-        bodySize: 0
-      },
-      native: {
-        webRequest: {
-          requestId: '123',
-          url: 'https://example.com',
-          method: 'GET',
-          frameId: 0,
-          parentFrameId: -1,
-          tabId: -1,
-          type: 'xmlhttprequest',
-          timeStamp: new Date().getTime(),
-          requestBody: undefined
-        }
-      }
-    } as ICompleteNetworkRequest
-    const { getByTestId } = render(<CopyAsCurlButton networkRequest={mockRequest} />)
-    
-    fireEvent.click(getByTestId("copy-button"))
-    expect(mockCopyAsCurl).toHaveBeenCalledWith(mockRequest)
-  })
+  it('does nothing without a request', async () => {
+    render(<CopyAsCurlButton />)
 
-  it("doesn't call copyAsCurl when clicked without network request", () => {
-    const { getByTestId } = render(<CopyAsCurlButton />)
-    
-    fireEvent.click(getByTestId("copy-button"))
-    expect(mockCopyAsCurl).not.toHaveBeenCalled()
+    await click()
+
+    expect(copy).not.toHaveBeenCalled()
   })
-}) 
+})

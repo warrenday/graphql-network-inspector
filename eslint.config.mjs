@@ -13,10 +13,6 @@ export default defineConfig(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['*.js'],
-    languageOptions: { sourceType: 'commonjs', globals: globals.node },
-  },
-  {
     // These scripts also run code inside the browser
     files: ['e2e/**/*.mjs'],
     languageOptions: {

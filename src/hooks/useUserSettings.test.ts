@@ -1,62 +1,42 @@
-import type { Mocked } from 'vitest'
-import { renderHook, act } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
+import { installFakeChrome } from '@test/fakeChrome'
 import useUserSettings from './useUserSettings'
-import * as userSettingsService from '../services/userSettingsService'
 
-// Mock the userSettingsService module
-vi.mock('../services/userSettingsService')
-
-const mockUserSettings = userSettingsService as Mocked<
-  typeof userSettingsService
->
+const defaults = {
+  isPreserveLogsActive: false,
+  isInvertFilterActive: false,
+  isRegexActive: false,
+  isNewestFirstActive: false,
+  filter: '',
+  websocketUrlFilter: '',
+  shouldShowFullWebsocketMessage: true,
+}
 
 describe('useUserSettings', () => {
-  it('should initialize with default settings and allow updates', async () => {
-    mockUserSettings.getUserSettings.mockImplementation((cb) => {
-      cb({ isPreserveLogsActive: true })
+  it('starts with the defaults, then applies what was stored', async () => {
+    installFakeChrome({
+      storage: { userSettings: { isPreserveLogsActive: true } },
     })
 
-    const { result } = renderHook(() => useUserSettings())
+    const { result } = renderHook(useUserSettings)
 
-    // Expect initial settings to be loaded into state
-    expect(result.current[0]).toEqual({
-      isPreserveLogsActive: true,
-      isInvertFilterActive: false,
-      isRegexActive: false,
-      isNewestFirstActive: false,
-      filter: '',
-      websocketUrlFilter: '',
-      shouldShowFullWebsocketMessage: true,
-    })
-
-    // Update the state
-    act(() => {
-      result.current[1]({
-        isPreserveLogsActive: false,
-        isInvertFilterActive: true,
+    expect(result.current[0]).toEqual(defaults)
+    await waitFor(() =>
+      expect(result.current[0]).toEqual({
+        ...defaults,
+        isPreserveLogsActive: true,
       })
-    })
+    )
+  })
 
-    // Expect state to be updated
-    expect(result.current[0]).toEqual({
-      isPreserveLogsActive: false,
-      isInvertFilterActive: true,
-      isRegexActive: false,
-      isNewestFirstActive: false,
-      filter: '',
-      websocketUrlFilter: '',
-      shouldShowFullWebsocketMessage: true,
-    })
+  it('stores every setting when one changes', () => {
+    const fake = installFakeChrome()
+    const { result } = renderHook(useUserSettings)
 
-    // Expect setUserSettings was called with the new settings
-    expect(userSettingsService.setUserSettings).toHaveBeenCalledWith({
-      isPreserveLogsActive: false,
-      isInvertFilterActive: true,
-      isRegexActive: false,
-      isNewestFirstActive: false,
-      filter: '',
-      websocketUrlFilter: '',
-      shouldShowFullWebsocketMessage: true,
-    })
+    act(() => result.current[1]({ isInvertFilterActive: true }))
+
+    const expected = { ...defaults, isInvertFilterActive: true }
+    expect(result.current[0]).toEqual(expected)
+    expect(fake.storage.userSettings).toEqual(expected)
   })
 })

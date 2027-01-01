@@ -1,0 +1,218 @@
+import type { IChromeApi } from '../src/services/chromeProvider.ts'
+import {
+  TAB_ID,
+  toBrowserEvents,
+  toEventSourceEvents,
+  toSocketEvents,
+  type BrowserEvent,
+  type DebuggerEvent,
+} from './browserEvents.ts'
+import {
+  getScenario,
+  type EventSourceName,
+  type ScenarioName,
+  type SocketName,
+} from './scenarios.ts'
+
+type Listener = (...args: any[]) => unknown
+
+const createEvent = () => {
+  const listeners = new Map<Listener, unknown[]>()
+  return {
+    addListener: (listener: Listener, ...options: unknown[]) => {
+      listeners.set(listener, options)
+    },
+    removeListener: (listener: Listener) => {
+      listeners.delete(listener)
+    },
+    emit: (...args: unknown[]) =>
+      [...listeners.keys()].map((listener) => listener(...args)),
+    getListeners: () => [...listeners],
+  }
+}
+
+/** Honours the filter and options a listener was added with, as Chrome does */
+const createWebRequestEvent = () => {
+  const event = createEvent()
+  return {
+    ...event,
+    emit: (details: chrome.webRequest.OnBeforeRequestDetails) => {
+      for (const [listener, [filter, extraInfo]] of event.getListeners()) {
+        const { tabId } = filter as chrome.webRequest.RequestFilter
+        if (tabId !== undefined && tabId !== details.tabId) continue
+        const canReadBody = (extraInfo as string[]).includes('requestBody')
+        listener(canReadBody ? details : { ...details, requestBody: undefined })
+      }
+    },
+  }
+}
+
+const isHarEntry = (
+  event: BrowserEvent
+): event is Extract<BrowserEvent, ['onRequestFinished', unknown]> =>
+  event[0] === 'onRequestFinished'
+
+interface IFakeChromeOptions {
+  theme?: 'dark' | 'default'
+  /** Requests that finished before the panel opened */
+  history?: ScenarioName[]
+  storage?: Record<string, unknown>
+  /** Refuse to attach the debugger, with this message */
+  attachError?: string
+}
+
+/** A new, independent chrome, and the controls to make things happen in it */
+export const createFakeChrome = ({
+  theme = 'dark',
+  history = [],
+  storage: initialStorage = {},
+  attachError,
+}: IFakeChromeOptions = {}) => {
+  const events = {
+    onRequestFinished: createEvent(),
+    onNavigated: createEvent(),
+    onBeforeRequest: createWebRequestEvent(),
+    onBeforeSendHeaders: createWebRequestEvent(),
+    onMessage: createEvent(),
+    onDebuggerEvent: createEvent(),
+    onDebuggerDetach: createEvent(),
+  }
+  const storage: Record<string, unknown> = structuredClone(initialStorage)
+  const runtime = {
+    lastError: undefined as chrome.runtime.LastError | undefined,
+    getPlatformInfo: (callback: (info: { os: string }) => void) =>
+      callback({ os: 'mac' }),
+    onMessage: events.onMessage,
+  }
+  let isDebuggerAttached = false
+  let requestCount = 0
+
+  const chrome = {
+    devtools: {
+      inspectedWindow: { tabId: TAB_ID },
+      panels: { themeName: theme },
+      network: {
+        getHAR: (callback: (log: { entries: unknown[] }) => void) =>
+          callback({
+            entries: history.flatMap((name) =>
+              toBrowserEvents(getScenario(name))
+                .filter(isHarEntry)
+                .map(([, entry]) => entry)
+            ),
+          }),
+        onRequestFinished: events.onRequestFinished,
+        onNavigated: events.onNavigated,
+      },
+    },
+    webRequest: {
+      onBeforeRequest: events.onBeforeRequest,
+      onBeforeSendHeaders: events.onBeforeSendHeaders,
+    },
+    runtime,
+    storage: {
+      local: {
+        get: (key: string, callback: (items: object) => void) => {
+          const items = key in storage ? { [key]: storage[key] } : {}
+          const copy = structuredClone(items)
+          queueMicrotask(() => callback(copy))
+        },
+        set: async (items: object) => {
+          Object.assign(storage, structuredClone(items))
+        },
+      },
+    },
+    debugger: {
+      attach: (_target: object, _version: string, callback: () => void) => {
+        isDebuggerAttached = !attachError
+        runtime.lastError = attachError ? { message: attachError } : undefined
+        callback()
+        runtime.lastError = undefined
+      },
+      detach: (_target: object, callback: () => void) => {
+        isDebuggerAttached = false
+        callback()
+      },
+      sendCommand: (
+        _target: object,
+        _method: string,
+        _params: object | undefined,
+        callback: () => void
+      ) => callback(),
+      onEvent: events.onDebuggerEvent,
+      onDetach: events.onDebuggerDetach,
+    },
+  } as unknown as IChromeApi
+
+  const emit = ([name, details]: BrowserEvent) =>
+    events[name].emit(details as never)
+
+  const emitDebuggerEvent = (method: string, params: object) => {
+    if (!isDebuggerAttached) return
+    events.onDebuggerEvent.emit({ tabId: TAB_ID }, method, params)
+  }
+
+  const emitDebuggerEvents = (list: DebuggerEvent[]) =>
+    list.forEach(([method, params]) => emitDebuggerEvent(method, params))
+
+  return {
+    chrome,
+    storage,
+    isDebuggerAttached: () => isDebuggerAttached,
+
+    /** Send a request from the page. Finish it now, or later by hand */
+    start: (name: ScenarioName) => {
+      const list = toBrowserEvents(getScenario(name), {
+        requestId: `request-${++requestCount}`,
+      })
+      list.filter((event) => !isHarEntry(event)).forEach(emit)
+      return { finish: () => list.filter(isHarEntry).forEach(emit) }
+    },
+    /** Report one event exactly as given */
+    emit,
+
+    openSocket: (name: SocketName) => emitDebuggerEvents(toSocketEvents(name)),
+    openEventSource: (name: EventSourceName) =>
+      emitDebuggerEvents(toEventSourceEvents(name)),
+    emitDebuggerEvent,
+    /** Another debugger, or the user, takes the debugger away */
+    detachDebugger: () => {
+      isDebuggerAttached = false
+      events.onDebuggerDetach.emit({ tabId: TAB_ID }, 'canceled_by_user')
+    },
+
+    navigate: (url = 'https://example.com/') => events.onNavigated.emit(url),
+
+    /** Send a message as a content script would, and get what is sent back */
+    sendMessage: (message: object) => {
+      let response: any
+      events.onMessage.emit(message, {}, (value: unknown) => {
+        response = value
+      })
+      return response
+    },
+
+    countListeners: () =>
+      Object.values(events).reduce(
+        (total, event) => total + event.getListeners().length,
+        0
+      ),
+  }
+}
+
+export type FakeChrome = ReturnType<typeof createFakeChrome>
+
+let installed: FakeChrome | undefined
+
+/** The fake that is now the global chrome */
+export const getInstalledFake = () => installed
+
+/** Create a fake and make it the global chrome */
+export const installFakeChrome = (options?: IFakeChromeOptions) => {
+  const fake = createFakeChrome(options)
+  installed = fake
+  Object.defineProperty(globalThis, 'chrome', {
+    value: fake.chrome,
+    configurable: true,
+  })
+  return fake
+}

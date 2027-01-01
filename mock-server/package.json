@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "tsx server.ts",
     "dev:next": "next dev",
-    "dev:ws": "tsx ws-server.ts",
     "build": "next build",
     "start": "tsx server.ts",
     "lint": "eslint ."
