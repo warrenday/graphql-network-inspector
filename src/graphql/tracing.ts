@@ -20,10 +20,20 @@ export interface IApolloServerTracingResolvers {
   duration: number
 }
 
+/** Other servers can put something else there, such as an ID */
+const isTracing = (value: unknown): value is IApolloServerTracing =>
+  isRecord(value) &&
+  typeof value.duration === 'number' &&
+  isRecord(value.execution) &&
+  Array.isArray(value.execution.resolvers) &&
+  value.execution.resolvers.every(
+    (resolver) => isRecord(resolver) && Array.isArray(resolver.path)
+  )
+
 /** Apollo Server's timings, when a response has them */
 export const getTracing = (data: unknown): IApolloServerTracing | undefined => {
   if (!isRecord(data) || !isRecord(data.extensions)) return undefined
   const { tracing, ftv1 } = data.extensions
   if (typeof ftv1 === 'string') return decodeFtv1(ftv1)
-  return tracing as IApolloServerTracing | undefined
+  return isTracing(tracing) ? tracing : undefined
 }
