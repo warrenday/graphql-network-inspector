@@ -1,0 +1,40 @@
+import { act } from 'react-dom/test-utils'
+import { render as rtl } from '@testing-library/react'
+import { renderHook } from '@testing-library/react-hooks'
+import { NetworkPanel } from '@/containers/NetworkPanel'
+import { render } from '@/test-utils'
+import { useNetworkMonitor } from '@/hooks/useNetworkMonitor'
+import { mergeResponseChunks } from '@/helpers/incrementalResponseHelpers'
+import { getFirstGraphqlOperation, parseGraphqlBody, getErrorMessages } from '@/helpers/graphqlHelpers'
+import { getRequestBody } from '@/helpers/networkHelpers'
+import MessageView from '@/containers/NetworkPanel/WebSocketNetworkDetails/MessageView'
+import { fireEvent } from '@testing-library/react'
+import { getNetworkCurl } from '@/helpers/curlHelpers'
+
+type L = (...a: any[]) => any
+const event = () => { const s = new Set<L>(); return { addListener: (l: L) => s.add(l), removeListener: (l: L) => s.delete(l), emit: async (...a: any[]) => { await Promise.all([...s].map(l => l(...a))) } } }
+const { ref } = vi.hoisted(() => ({ ref: { chrome: null as any } }))
+vi.mock('@/services/chromeProvider', () => ({ chromeProvider: () => ref.chrome }))
+const mk = () => ({ devtools: { inspectedWindow: { tabId: 7 }, panels: { themeName: 'dark' }, network: { getHAR: (cb: L) => cb({ entries: [] }), onRequestFinished: event(), onNavigated: event() } },
+  webRequest: { onBeforeRequest: event(), onBeforeSendHeaders: event(), onCompleted: event(), onErrorOccurred: event() }, storage: { local: { get: (_: any, cb: L) => cb({}), set: vi.fn() } }, runtime: { getPlatformInfo: (cb: L) => cb({ os: 'mac' }), onMessage: event() } })
+beforeEach(() => { ref.chrome = mk() })
+const url = 'https://a.co/graphql', body = '{"query":"query Q{a}"}', H = [{ name: 'content-type', value: 'application/json' }]
+const har = (over = {}) => ({ request: { url, method: 'POST', headers: H, headersSize: 1, postData: { text: body } }, response: { status: 200, headers: H, headersSize: 1, bodySize: 5 }, time: 5, getContent: (cb: L) => cb('{"data":{"a":1}}', ''), ...over })
+const hook = async () => { const h = renderHook(() => useNetworkMonitor()); await act(async () => {}); return h }
+const settle = () => act(async () => { await new Promise(r => setTimeout(r, 30)) })
+
+it('control: normal request', async () => { const h = await hook(); await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: 'a', url, method: 'POST', requestBody: { raw: [{ bytes: new TextEncoder().encode(body) }] } }) ; await ref.chrome.webRequest.onBeforeSendHeaders.emit({ requestId: 'a', url, method: 'POST', requestHeaders: H }) }); await settle(); await act(async () => { await ref.chrome.devtools.network.onRequestFinished.emit(har()) }); await settle(); expect(h.result.current[0]).toHaveLength(1); expect(h.result.current[0][0].status).toBe(200) })
+it('BUG ky: body unreadable in webRequest', async () => { const h = await hook(); await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: 'a', url, method: 'POST', requestBody: { error: 'Unknown error.' } }); await ref.chrome.webRequest.onBeforeSendHeaders.emit({ requestId: 'a', url, method: 'POST', requestHeaders: H }) }); await act(async () => { await ref.chrome.devtools.network.onRequestFinished.emit(har()) }); await settle(); expect(h.result.current[0]).toHaveLength(1) })
+it('BUG service worker mock: devtools only', async () => { const h = await hook(); await act(async () => { await ref.chrome.devtools.network.onRequestFinished.emit(har()) }); await settle(); expect(h.result.current[0]).toHaveLength(1) })
+it('BUG HAR race: getHAR result overwrites live requests', async () => { let give: L = () => {}; ref.chrome.devtools.network.getHAR = (cb: L) => { give = cb }; const h = await hook(); await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: 'a', url, method: 'POST', requestBody: { raw: [{ bytes: new TextEncoder().encode(body) }] } }); await ref.chrome.webRequest.onBeforeSendHeaders.emit({ requestId: 'a', url, method: 'POST', requestHeaders: H }) }); await settle(); const before = h.result.current[0].length; await act(async () => { give({ entries: [] }) }); await settle(); expect([before, h.result.current[0].length]).toEqual([1, 1]) })
+it('BUG two identical in-flight requests get their own responses', async () => { const h = await hook(); for (const id of ['a', 'b']) await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: id, url, method: 'POST', requestBody: { raw: [{ bytes: new TextEncoder().encode(body) }] } }); await ref.chrome.webRequest.onBeforeSendHeaders.emit({ requestId: id, url, method: 'POST', requestHeaders: H }) }); await settle(); await act(async () => { await Promise.all([ref.chrome.devtools.network.onRequestFinished.emit(har()), ref.chrome.devtools.network.onRequestFinished.emit(har())]) }); await settle(); expect(h.result.current[0].map(r => r.status)).toEqual([200, 200]) })
+it('BUG base64 utf-8 body', async () => { const h = await hook(); await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: 'a', url, method: 'POST', requestBody: { raw: [{ bytes: new TextEncoder().encode(body) }] } }); await ref.chrome.webRequest.onBeforeSendHeaders.emit({ requestId: 'a', url, method: 'POST', requestHeaders: H }) }); await settle(); await act(async () => { await ref.chrome.devtools.network.onRequestFinished.emit(har({ getContent: (cb: L) => cb(Buffer.from('{"data":"é"}').toString('base64'), 'base64') })) }); await settle(); expect(h.result.current[0][0].response?.body).toBe('{"data":"é"}') })
+it('BUG pushState', () => { const clear = vi.fn(); render(<NetworkPanel userSettings={{ isPreserveLogsActive: false, filter: '' } as any} setUserSettings={() => {}} selectedRowId={null} setSelectedRowId={() => {}} networkRequests={[]} webSocketNetworkRequests={[]} clearWebRequests={clear} />); void ref.chrome.devtools.network.onNavigated.emit('https://a.co/?x=1'); expect(clear).not.toHaveBeenCalledWith(expect.objectContaining({ clearAll: true })) })
+it('BUG rails', () => { rtl(<MessageView messages={[{ type: 'receive', time: 1, data: { identifier: {}, data: { x: 1 } } } as any]} showFullMessage={false} newestFirst={false} />) })
+it('BUG documentId', () => { expect(parseGraphqlBody('{"documentId":"app~1","operationName":"Doc","variables":{}}')).toBeTruthy() })
+it('BUG hash url', async () => { expect(await getRequestBody({ method: 'GET', url: 'https://a.co/graphql/abc123/HashGet?variables=%7B%7D' } as any, []).catch(() => undefined)).toBeTruthy() })
+it('BUG defer new', () => { const c = (o: any, i: boolean) => ({ body: JSON.stringify(o), timestamp: 0, isIncremental: i }); expect(mergeResponseChunks([c({ data: { user: { id: '1' } }, pending: [{ id: '0', path: ['user'] }], hasNext: true }, false), c({ incremental: [{ id: '0', data: { name: 'Ann' } }], completed: [{ id: '0' }], hasNext: false }, true)]).mergedData.data).toEqual({ user: { id: '1', name: 'Ann' } }) })
+it('BUG fragment spread only', () => { expect(getFirstGraphqlOperation([{ query: 'query { ...F } fragment F on Query { id }' }])).toBeDefined() })
+it('BUG curl quote', async () => { const c = await getNetworkCurl({ native: { networkRequest: { request: { url, method: 'POST', headers: [], postData: { text: "{\"query\":\"{a(x:'y')}\"}" } } } } } as any); expect(c.replace(/'\\''|\\'/g, '')).not.toMatch(/\(x:'y'\)/) })
+it('BUG batched errors', () => { expect(getErrorMessages('[{"data":1},{"errors":[{"message":"x"}]}]')).toEqual(['x']) })
+it('BUG clear drops', async () => { const h = await hook(); await act(async () => { await ref.chrome.webRequest.onBeforeRequest.emit({ requestId: 'a', url: 'https://a.co/other', method: 'POST', requestBody: null }) }); await act(async () => { h.result.current[1]({ clearAll: false, clearPending: true }) }); expect(h.result.current[0]).toHaveLength(0) })

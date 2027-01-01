@@ -23,6 +23,8 @@
 .env.test.local
 .env.production.local
 .idea/
+.serverless/
+*.tsbuildinfo
 
 npm-debug.log*
 yarn-debug.log*

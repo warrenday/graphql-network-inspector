@@ -1,0 +1,13 @@
+import { useCallback, useRef, useState } from 'react'
+const useLatestState = <T>(initialState: T) => {
+  const [state, setState] = useState(initialState)
+  const latestStateRef = useRef(state)
+  const getState = useCallback(() => latestStateRef.current, [])
+  const setStateWrapper = useCallback((newState: T | ((state: T) => T)) => {
+    const next = typeof newState === 'function' ? (newState as (s: T) => T)(latestStateRef.current) : newState
+    latestStateRef.current = next
+    setState(() => next)
+  }, [])
+  return [state, setStateWrapper, getState] as const
+}
+export default useLatestState
