@@ -1,1 +1,0 @@
-{"manifest_version":3,"name":"Probe","version":"1","permissions":["webRequest","storage"],"host_permissions":["<all_urls>"],"devtools_page":"dt.html","background":{"scripts":["bg.js"]},"browser_specific_settings":{"gecko":{"id":"probe@example.com"}},"content_security_policy":{"extension_pages":"script-src 'self'; connect-src http://127.0.0.1:4992"}}
