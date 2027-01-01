@@ -236,13 +236,17 @@ export const launchFirefox = async () => {
     openDevtools: () => evaluateIn(CHROME, openToolbox, [false]),
     openPanel: async () => {
       await evaluateIn(CHROME, openToolbox, [true])
-      return {
-        /** The function gets the window of the panel, then the arguments */
-        evaluate: (fn, ...args) => {
-          const list = ['content', ...args.map((arg) => JSON.stringify(arg))]
-          return evaluateIn(CHROME, runInPanel, [`(${fn})(${list.join(', ')})`])
-        },
+      /** The function gets the window of the panel, then the arguments */
+      const evaluate = (fn, ...args) => {
+        const list = ['content', ...args.map((arg) => JSON.stringify(arg))]
+        return evaluateIn(CHROME, runInPanel, [`(${fn})(${list.join(', ')})`])
       }
+      const isDrawn = () =>
+        evaluate(({ document }) =>
+          Boolean(document.querySelector('[data-testid="table-scroll"]'))
+        )
+      await driver.wait(isDrawn, 15_000, 'The GraphQL panel stayed empty')
+      return { evaluate }
     },
     close: async () => {
       await driver.quit()
