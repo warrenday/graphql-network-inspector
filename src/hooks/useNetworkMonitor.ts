@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { v4 as uuid } from 'uuid'
 import {
   parseGraphqlBody,
   getFirstGraphqlOperation,
@@ -175,7 +174,7 @@ export const useNetworkMonitor = (): [
   }, [])
 
   const handleBeforeRequest = useCallback(
-    (details: chrome.webRequest.WebRequestBodyDetails) => {
+    (details: chrome.webRequest.OnBeforeRequestDetails) => {
       if (details.method === 'GET' && urlHasFileExtension(details.url)) {
         return
       }
@@ -199,7 +198,7 @@ export const useNetworkMonitor = (): [
   )
 
   const handleBeforeSendHeaders = useCallback(
-    async (details: chrome.webRequest.WebRequestHeadersDetails) => {
+    async (details: chrome.webRequest.OnBeforeSendHeadersDetails) => {
       if (details.method === 'GET' && urlHasFileExtension(details.url)) {
         return
       }
@@ -248,7 +247,7 @@ export const useNetworkMonitor = (): [
         primaryOperation,
         body: graphqlRequestBody.map((requestBody) => ({
           ...requestBody,
-          id: uuid(),
+          id: crypto.randomUUID(),
         })),
         bodySize: body ? body.length : 0,
         headers: details.requestHeaders,
@@ -365,13 +364,13 @@ export const useNetworkMonitor = (): [
                     }
 
                     resolve({
-                      id: uuid(),
+                      id: crypto.randomUUID(),
                       ...processNetworkRequest(details, responseBody),
                       request: {
                         primaryOperation,
                         body: graphqlRequestBody.map((requestBody) => ({
                           ...requestBody,
-                          id: uuid(),
+                          id: crypto.randomUUID(),
                         })),
                         bodySize: body ? body.length : 0,
                         headers: details.request.headers,
@@ -379,7 +378,7 @@ export const useNetworkMonitor = (): [
                       },
                       native: {
                         networkRequest: details,
-                        webRequest: {} as chrome.webRequest.WebRequestBodyDetails,
+                        webRequest: {} as chrome.webRequest.OnBeforeRequestDetails,
                       },
                     })
                   } catch (error) {

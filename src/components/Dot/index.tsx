@@ -1,10 +1,10 @@
-import { FC } from "react"
+import { PropsWithChildren } from "react"
 
 interface IDotProps {
   title?: string
 }
 
-export const Dot: FC<IDotProps> = (props) => {
+export const Dot = (props: PropsWithChildren<IDotProps>) => {
   const { title, children } = props
 
   return (

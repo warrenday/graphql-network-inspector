@@ -1,4 +1,4 @@
-import { FC, ReactNode } from "react"
+import { PropsWithChildren, ReactNode } from "react"
 
 interface IHeaderProps {
   leftContent?: ReactNode
@@ -6,7 +6,7 @@ interface IHeaderProps {
   className?: string
 }
 
-export const Header: FC<IHeaderProps> = (props) => {
+export const Header = (props: PropsWithChildren<IHeaderProps>) => {
   const { rightContent, leftContent, children, className } = props
 
   return (

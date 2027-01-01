@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import RegexParser from 'regex-parser'
 import { SplitPaneLayout } from '@/components/Layout'
 import { onNavigate } from '@/services/networkMonitor'
@@ -108,7 +108,7 @@ export const NetworkPanel = (props: NetworkPanelProps) => {
 
   // Debounced filter value for performance with large datasets
   const [debouncedFilter, setDebouncedFilter] = useState(userSettings.filter)
-  const debounceTimerRef = useRef<NodeJS.Timeout | null>(null)
+  const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   // Update debounced filter with delay
   useEffect(() => {

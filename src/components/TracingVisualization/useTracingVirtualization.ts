@@ -1,31 +1,33 @@
-import { IApolloServerTracing, IApolloServerTracingResolvers, Maybe } from "@/types"
-import { useRef, useCallback, MutableRefObject, useMemo } from 'react'
-import { useVirtualization } from '@/hooks/useVirtualization'
+import { useRef } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
+import {
+  IApolloServerTracing,
+  IApolloServerTracingResolvers,
+  Maybe,
+} from '@/types'
+
+const ROW_HEIGHT_PX = 20
 
 const EMPTY_ARRAY: IApolloServerTracingResolvers[] = []
 
-interface Results extends ReturnType<typeof useVirtualization> {
-  ref: MutableRefObject<HTMLDivElement | null>;
-  resolvers: IApolloServerTracingResolvers[];
-}
+export const useTracingVirtualization = (
+  tracing: Maybe<IApolloServerTracing>
+) => {
+  const ref = useRef<HTMLDivElement>(null)
+  const resolvers = tracing?.execution.resolvers || EMPTY_ARRAY
 
-export const useTracingVirtualization = (tracing: Maybe<IApolloServerTracing>): Results => {
-  const resolvers = tracing?.execution.resolvers || EMPTY_ARRAY;
-
-  const parentRef = useRef<HTMLDivElement>(null)
-  const rowVirtualizer = useVirtualization({
-    size: resolvers.length,
-    parentRef,
-    estimateSize: useCallback(() => 20, []),
+  const virtualizer = useVirtualizer({
+    count: resolvers.length,
+    getScrollElement: () => ref.current,
+    estimateSize: () => ROW_HEIGHT_PX,
     overscan: 5,
-    paddingEnd: 20,
+    paddingEnd: ROW_HEIGHT_PX,
   })
 
-  const memoResults = useMemo(() => ({
-    ref: parentRef,
+  return {
+    ref,
     resolvers,
-    ...rowVirtualizer,
-  }), [resolvers, rowVirtualizer])
-
-  return memoResults;
+    totalSize: virtualizer.getTotalSize(),
+    virtualItems: virtualizer.getVirtualItems(),
+  }
 }

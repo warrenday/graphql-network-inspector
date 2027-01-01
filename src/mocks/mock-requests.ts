@@ -17,14 +17,14 @@ interface IMockWebsocketRequestInput {
 }
 
 export interface IMockRequest {
-  webRequestBodyDetails: chrome.webRequest.WebRequestBodyDetails
-  webRequestHeaderDetails: chrome.webRequest.WebRequestHeadersDetails
+  webRequestBodyDetails: chrome.webRequest.OnBeforeRequestDetails
+  webRequestHeaderDetails: chrome.webRequest.OnBeforeSendHeadersDetails
   networkRequest: (
     | chrome.devtools.network.Request
-    | chrome.devtools.network.HAREntry
+    | HARFormatEntry
   ) & {
     native?: {
-      webRequest: chrome.webRequest.WebRequestBodyDetails
+      webRequest: chrome.webRequest.OnBeforeRequestDetails
       networkRequest: chrome.devtools.network.Request
     }
   }
@@ -99,7 +99,7 @@ const createWebsocketRequest = (
     },
   ]
 
-  const webRequestBodyDetails: chrome.webRequest.WebRequestBodyDetails = {
+  const webRequestBodyDetails: chrome.webRequest.OnBeforeRequestDetails = {
     frameId: 0,
     parentFrameId: -1,
     tabId: 1,
@@ -108,10 +108,10 @@ const createWebsocketRequest = (
     requestId: '1',
     url: args.url,
     method: 'GET',
-    requestBody: null,
+    requestBody: undefined,
   }
 
-  const webRequestHeaderDetails: chrome.webRequest.WebRequestHeadersDetails = {
+  const webRequestHeaderDetails: chrome.webRequest.OnBeforeSendHeadersDetails = {
     documentId: '1',
     documentLifecycle: 'active',
     frameId: 0,
@@ -126,7 +126,7 @@ const createWebsocketRequest = (
     requestHeaders,
   }
 
-  const networkRequest: chrome.devtools.network.HAREntry = {
+  const networkRequest: HARFormatEntry = {
     cache: {},
     startedDateTime: '2021-01-01T00:00:00.000Z',
     time: 1099.4580000406131,
@@ -198,7 +198,7 @@ const createRequest = (args: IMockRequestInput): IMockRequest => {
     ...(headers || []),
   ]
 
-  const webRequestBodyDetails: chrome.webRequest.WebRequestBodyDetails = {
+  const webRequestBodyDetails: chrome.webRequest.OnBeforeRequestDetails = {
     frameId: 0,
     parentFrameId: -1,
     tabId: 1,
@@ -216,7 +216,7 @@ const createRequest = (args: IMockRequestInput): IMockRequest => {
     },
   }
 
-  const webRequestHeaderDetails: chrome.webRequest.WebRequestHeadersDetails = {
+  const webRequestHeaderDetails: chrome.webRequest.OnBeforeSendHeadersDetails = {
     documentId: '1',
     documentLifecycle: 'active',
     frameId: 0,
@@ -274,9 +274,9 @@ const createRequest = (args: IMockRequestInput): IMockRequest => {
       bodySize: 3360,
       headers: [],
     },
-    getContent: (cb: Function) => {
-      cb(JSON.stringify(response))
-    },
+    getContent: ((cb: (content: string, encoding: string) => void) => {
+      cb(JSON.stringify(response), '')
+    }) as chrome.devtools.network.Request['getContent'],
   }
 
   return {

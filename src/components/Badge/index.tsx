@@ -1,8 +1,6 @@
-import { FC } from "react"
+import { PropsWithChildren } from "react"
 
-interface IBadgeProps {}
-
-export const Badge: FC<IBadgeProps> = (props) => {
+export const Badge = (props: PropsWithChildren) => {
   const { children } = props
 
   return (

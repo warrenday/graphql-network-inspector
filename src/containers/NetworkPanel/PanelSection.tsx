@@ -1,6 +1,6 @@
-import { FC } from "react"
+import { PropsWithChildren } from "react"
 
-export const Panels: FC = (props) => {
+export const Panels = (props: PropsWithChildren) => {
   const { children } = props
 
   return (
@@ -15,7 +15,7 @@ interface IPanelSectionProps {
   className?: string
 }
 
-export const PanelSection: FC<IPanelSectionProps> = (props) => {
+export const PanelSection = (props: PropsWithChildren<IPanelSectionProps>) => {
   const { title, children, className } = props
 
   return (

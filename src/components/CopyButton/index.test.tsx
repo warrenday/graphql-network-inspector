@@ -1,4 +1,5 @@
-import { render, fireEvent } from "@testing-library/react"
+import copy from "copy-to-clipboard"
+import { render, fireEvent, act } from "@testing-library/react"
 import { CopyButton } from "./"
 
 const textToCopy = "Hello"
@@ -11,9 +12,22 @@ describe("CopyButton", () => {
     expect(getByTestId("copy-button")).toHaveTextContent("Copy")
   })
 
-  it("fires an event when clicked", () => {
+  it("confirms once the text is copied", async () => {
+    vi.mocked(copy).mockResolvedValue(true)
     const { getByTestId } = render(<CopyButton textToCopy={textToCopy} />)
-    fireEvent.click(getByTestId("copy-button"))
+    await act(async () => {
+      fireEvent.click(getByTestId("copy-button"))
+    })
+    expect(copy).toHaveBeenCalledWith(textToCopy)
     expect(getByTestId("copy-button")).toHaveTextContent("Copied!")
+  })
+
+  it("does not claim to have copied when it failed", async () => {
+    vi.mocked(copy).mockResolvedValue(false)
+    const { getByTestId } = render(<CopyButton textToCopy={textToCopy} />)
+    await act(async () => {
+      fireEvent.click(getByTestId("copy-button"))
+    })
+    expect(getByTestId("copy-button")).not.toHaveTextContent("Copied!")
   })
 })

@@ -1,5 +1,9 @@
-import { FieldNode, GraphQLError, OperationDefinitionNode } from 'graphql'
-import gql from 'graphql-tag'
+import {
+  parse,
+  type FieldNode,
+  type GraphQLError,
+  type OperationDefinitionNode,
+} from 'graphql'
 
 export type OperationType = 'query' | 'mutation' | 'subscription' | 'persisted'
 
@@ -10,7 +14,7 @@ export interface IGraphqlRequestBody {
   extensions?: Record<string, unknown>
   id?: string
   native?: {
-    webRequest: chrome.webRequest.WebRequestBodyDetails
+    webRequest: chrome.webRequest.OnBeforeRequestDetails
   }
 }
 
@@ -64,10 +68,8 @@ export const isGraphqlQuery = (queryString: string) => {
  * @param queryString the string to parse
  * @returns a GraphQL query
  */
-export const parseGraphqlQuery = (queryString: any) => {
-  return gql`
-    ${queryString}
-  `
+export const parseGraphqlQuery = (queryString: string) => {
+  return parse(queryString, { noLocation: true })
 }
 
 /**

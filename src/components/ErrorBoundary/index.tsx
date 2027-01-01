@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { PropsWithChildren } from 'react'
 import { Button } from '../Button'
 
 interface ErrorInfoProps {
@@ -6,7 +6,7 @@ interface ErrorInfoProps {
   onReload: () => void
 }
 
-const GitHubIssueLink: React.FC<ErrorInfoProps> = (props) => {
+const GitHubIssueLink = (props: ErrorInfoProps) => {
   const { error, onReload } = props
 
   const title = encodeURIComponent(`Bug report: ${error.message}`)
@@ -48,7 +48,7 @@ interface IErrorBoundaryState {
   error: Error | null
 }
 
-export class ErrorBoundary extends React.Component {
+export class ErrorBoundary extends React.Component<PropsWithChildren> {
   state: IErrorBoundaryState = { hasError: false, error: null }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {

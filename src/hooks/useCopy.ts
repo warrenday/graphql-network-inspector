@@ -19,9 +19,8 @@ const useCopy = () => {
 
   return {
     isCopied: copied,
-    copy: (text: string) => {
-      setCopied(true)
-      copy(text)
+    copy: async (text: string) => {
+      setCopied(await copy(text))
     },
   }
 }

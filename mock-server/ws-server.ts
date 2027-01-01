@@ -1,5 +1,5 @@
 import { WebSocketServer } from 'ws';
-import { useServer } from 'graphql-ws/lib/use/ws';
+import { useServer } from 'graphql-ws/use/ws';
 import { makeExecutableSchema } from '@graphql-tools/schema';
 import {
   generateWildPokemon,
@@ -101,6 +101,7 @@ const server = new WebSocketServer({
   path: '/graphql',
 });
 
+// eslint-disable-next-line react-hooks/rules-of-hooks -- not a React hook
 useServer(
   {
     schema,

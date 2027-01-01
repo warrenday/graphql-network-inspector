@@ -49,7 +49,7 @@ describe("CopyAsCurlButton", () => {
           tabId: -1,
           type: 'xmlhttprequest',
           timeStamp: new Date().getTime(),
-          requestBody: null
+          requestBody: undefined
         }
       }
     } as ICompleteNetworkRequest

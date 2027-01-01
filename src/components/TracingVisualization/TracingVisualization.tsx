@@ -26,11 +26,11 @@ export const TracingVisualization = (props: ITracingVisualizationProps) => {
           duration={totalTimeNs}
         />
 
-        {virtualItems.map(({ key, index, size, start }) => {
+        {virtualItems.map(({ index, size, start }) => {
           const { parentType, path, startOffset, duration } = resolvers[index];
           return (
             <TracingVisualizationRow
-              key={key}
+              key={index}
               type={parentType}
               name={path.join(".")}
               total={totalTimeNs}

@@ -10,6 +10,15 @@ vi.mock("@/hooks/useHighlight", () => ({
 }))
 
 describe("NetworkDetails - TracingView", () => {
+  beforeEach(() => {
+    // jsdom has no layout, and rows are only drawn inside a visible area
+    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(500)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it("show 'No tracing' message when the tracing object is null", async () => {
     const noTracingResponse = safeJson.stringify({
       data: {

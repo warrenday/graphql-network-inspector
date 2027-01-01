@@ -1,10 +1,9 @@
 import type { Mock } from 'vitest'
-import { fireEvent, within, waitFor } from '@testing-library/react'
+import { act, fireEvent, within, waitFor } from '@testing-library/react'
 import { render } from '../../test-utils'
 import { Main } from './index'
 import { chromeProvider } from '../../services/chromeProvider'
 import { mockChrome } from '../../mocks/mock-chrome'
-import { act } from 'react-dom/test-utils'
 
 vi.mock('../../services/chromeProvider')
 

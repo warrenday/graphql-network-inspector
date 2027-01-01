@@ -1,18 +1,6 @@
 import { getNetworkCurl } from './curlHelpers'
 import { ICompleteNetworkRequest } from './networkHelpers'
 
-const mockWebRequest: chrome.webRequest.WebRequestBodyDetails = {
-  requestId: '123',
-  url: 'https://api.example.com/graphql',
-  method: 'GET',
-  frameId: 0,
-  parentFrameId: -1,
-  tabId: -1,
-  type: 'xmlhttprequest',
-  timeStamp: new Date().getTime(),
-  requestBody: null,
-}
-
 describe('getNetworkCurl', () => {
   const mockRequest = (overrides = {}): ICompleteNetworkRequest => ({
     id: '123',
@@ -379,6 +367,26 @@ describe('getNetworkCurl', () => {
     expect(curl).toContain('--data-raw')
     // Newlines should be preserved in JSON
     expect(curl).toContain('\\n')
+  })
+
+  it('encodes a binary body without Node, which browsers do not have', async () => {
+    vi.stubGlobal('Buffer', undefined)
+    const req = mockRequest({
+      native: {
+        networkRequest: {
+          request: {
+            url: 'https://api.example.com/graphql',
+            method: 'POST',
+            postData: { text: '\u0001\u0002é' },
+          },
+        } as chrome.devtools.network.Request,
+      },
+    })
+
+    const curl = await getNetworkCurl(req)
+
+    vi.unstubAllGlobals()
+    expect(curl).toContain("--data-raw 'AQLDqQ=='")
   })
 
   it('should exclude content-length header', async () => {

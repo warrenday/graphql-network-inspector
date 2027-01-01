@@ -1,33 +1,32 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { usePrevious } from "./usePrevious"
+import { useEffect, useLayoutEffect, useRef } from 'react'
 
 interface IUseMaintainScrollBottomArgs {
   isActive?: boolean
   totalEntries: number
 }
 
-const isScrollBottom = (
-  scrollableElement: HTMLElement,
-  thresholdPixels: number
-) => {
-  const { scrollHeight, clientHeight, scrollTop } = scrollableElement
+/** How close to the bottom still counts as being there */
+const BOTTOM_THRESHOLD_PX = 50
+
+const isScrollable = ({ scrollHeight, clientHeight }: HTMLElement) =>
+  scrollHeight > clientHeight
+
+const isScrollBottom = (element: HTMLElement) => {
+  const { scrollHeight, clientHeight, scrollTop } = element
   return (
     scrollTop > 0 &&
-    Math.ceil(scrollTop + clientHeight) >= scrollHeight - thresholdPixels
+    Math.ceil(scrollTop + clientHeight) >= scrollHeight - BOTTOM_THRESHOLD_PX
   )
 }
 
-const isScrollable = (scrollableElement: HTMLElement) => {
-  const { scrollHeight, clientHeight } = scrollableElement
-  return scrollHeight > clientHeight
-}
-
+/**
+ * Keep a list scrolled to the bottom as entries are added, until the user
+ * scrolls away from the bottom.
+ */
 export const useMaintainScrollBottom = (args: IUseMaintainScrollBottomArgs) => {
   const { totalEntries, isActive } = args
-  const previousTotalEntried = usePrevious(totalEntries)
   const scrollRef = useRef<HTMLDivElement>(null)
-  const [isAutoScrollEnabled, setIsAutoScrollEnabled] = useState(true)
-  const isEntriesChanged = previousTotalEntried !== totalEntries
+  const isFollowingRef = useRef(true)
 
   useEffect(() => {
     const scrollElement = scrollRef.current
@@ -37,20 +36,20 @@ export const useMaintainScrollBottom = (args: IUseMaintainScrollBottomArgs) => {
 
     const handleScroll = () => {
       if (isScrollable(scrollElement)) {
-        setIsAutoScrollEnabled(isScrollBottom(scrollElement, 50))
+        isFollowingRef.current = isScrollBottom(scrollElement)
       }
     }
 
-    scrollElement.addEventListener("scroll", handleScroll)
-    return () => scrollElement.removeEventListener("scroll", handleScroll)
-  }, [scrollRef, setIsAutoScrollEnabled])
+    scrollElement.addEventListener('scroll', handleScroll)
+    return () => scrollElement.removeEventListener('scroll', handleScroll)
+  }, [])
 
   useLayoutEffect(() => {
     const scrollElement = scrollRef.current
-    if (isAutoScrollEnabled && isEntriesChanged && isActive && scrollElement) {
+    if (isActive && isFollowingRef.current && scrollElement) {
       scrollElement.scrollTop = scrollElement.scrollHeight
     }
-  }, [scrollRef, isAutoScrollEnabled, isEntriesChanged, isActive])
+  }, [totalEntries, isActive])
 
   return scrollRef
 }

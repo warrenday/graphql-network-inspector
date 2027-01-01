@@ -1,90 +1,47 @@
-import {
-  useTable,
-  HeaderGroup,
-  TableInstance,
-  TableOptions,
-  Row,
-} from "react-table"
+import { ReactNode } from "react"
 import { useMaintainScrollBottom } from "../../hooks/useMaintainScrollBottom"
 
 type RowId = string | number
 
-export type ITableProps<T extends {}> = TableOptions<T> & {
+interface IBaseRowData {
+  id: RowId
+}
+
+export interface ITableColumn<T> {
+  id: string
+  header: string
+  cell: (row: T) => ReactNode
+}
+
+export interface ITableProps<T extends IBaseRowData> {
+  columns: ITableColumn<T>[]
+  data: T[]
   error?: string
-  onRowClick?: (rowId: RowId, data: Row<T>["original"]) => void
+  onRowClick?: (rowId: RowId, data: T) => void
   selectedRowId?: RowId | null
   isScollBottomMaintained?: boolean
 }
 
-type ITableBodyProps<T extends {}> = TableInstance<T> & {
-  onRowClick?: (data: Row<T>) => void
-  selectedRowId?: RowId | null
+const getRowColor = (isSelected: boolean) => {
+  if (isSelected) {
+    return "text-white bg-blue-500 dark:bg-blue-600"
+  }
+  return "even:bg-gray-200 dark:even:bg-gray-900 odd:bg-gray-100 dark:odd:bg-gray-800 hover:bg-blue-300 dark:hover:bg-blue-900"
 }
 
-type IBaseRowData = {
-  id: RowId
-}
-
-const TableHead = <T extends {}>({
-  headerGroups,
-}: {
-  headerGroups: HeaderGroup<T>[]
-}) => (
+const TableHead = <T,>({ columns }: { columns: ITableColumn<T>[] }) => (
   <thead>
-    {headerGroups.map(({ getHeaderGroupProps, headers }) => (
-      <tr {...getHeaderGroupProps()} className="text-left sticky top-0 z-10">
-        {headers.map(({ getHeaderProps, render }) => (
-          <th
-            {...getHeaderProps()}
-            className="bg-gray-100 dark:bg-gray-800 p-2 border-r border-b border-gray-300 dark:border-gray-600 last:border-r-0"
-          >
-            {render("Header")}
-          </th>
-        ))}
-      </tr>
-    ))}
-  </thead>
-)
-
-const TableBody = <T extends IBaseRowData>({
-  rows,
-  getTableBodyProps,
-  prepareRow,
-  onRowClick,
-  selectedRowId,
-}: ITableBodyProps<T>) => (
-  <tbody {...getTableBodyProps()}>
-    {rows.map((row) => {
-      prepareRow(row)
-
-      const isSelected = row.original.id === selectedRowId
-      const props = row.getRowProps()
-      const style = { ...props.style, scrollMargin: "31px" }
-
-      return (
-        <tr
-          {...props}
-          className={`${
-            isSelected
-              ? "text-white bg-blue-500 dark:bg-blue-600"
-              : "even:bg-gray-200 dark:even:bg-gray-900 odd:bg-gray-100 dark:odd:bg-gray-800 hover:bg-blue-300 dark:hover:bg-blue-900"
-          } cursor-pointer `}
-          aria-selected={isSelected}
-          style={style}
+    <tr className="text-left sticky top-0 z-10">
+      {columns.map(({ id, header }) => (
+        <th
+          key={id}
+          className="bg-gray-100 dark:bg-gray-800 p-2 border-r border-b border-gray-300 dark:border-gray-600 last:border-r-0"
         >
-          {row.cells.map((cell) => (
-            <td
-              {...cell.getCellProps()}
-              onClick={onRowClick ? () => onRowClick(row) : undefined}
-              className="p-2 border-r border-gray-300 dark:border-gray-600 last:border-r-0"
-            >
-              {cell.render("Cell")}
-            </td>
-          ))}
-        </tr>
-      )
-    })}
-  </tbody>
+          {header}
+        </th>
+      ))}
+    </tr>
+  </thead>
 )
 
 interface INoResultsProps {
@@ -115,8 +72,6 @@ export const Table = <T extends IBaseRowData>(props: ITableProps<T>) => {
     selectedRowId,
     isScollBottomMaintained,
   } = props
-  const tableInstance = useTable({ columns, data })
-  const { getTableProps, headerGroups } = tableInstance
   const ref = useMaintainScrollBottom({
     totalEntries: data.length,
     isActive: isScollBottomMaintained,
@@ -129,20 +84,34 @@ export const Table = <T extends IBaseRowData>(props: ITableProps<T>) => {
       data-testid="table-scroll"
     >
       <table
-        {...getTableProps()}
-        className={`w-full whitespace-nowrap border-separate`}
+        className="w-full whitespace-nowrap border-separate"
         style={{ borderSpacing: 0 }}
       >
-        <TableHead headerGroups={headerGroups} />
-        <TableBody
-          {...tableInstance}
-          onRowClick={(row) => {
-            if (onRowClick) {
-              onRowClick(row.original.id, row.original)
-            }
-          }}
-          selectedRowId={selectedRowId}
-        />
+        <TableHead columns={columns} />
+        <tbody>
+          {data.map((row) => {
+            const isSelected = row.id === selectedRowId
+
+            return (
+              <tr
+                key={row.id}
+                className={`${getRowColor(isSelected)} cursor-pointer`}
+                aria-selected={isSelected}
+                style={{ scrollMargin: "31px" }}
+                onClick={() => onRowClick?.(row.id, row)}
+              >
+                {columns.map(({ id, cell }) => (
+                  <td
+                    key={id}
+                    className="p-2 border-r border-gray-300 dark:border-gray-600 last:border-r-0"
+                  >
+                    {cell(row)}
+                  </td>
+                ))}
+              </tr>
+            )
+          })}
+        </tbody>
       </table>
       <NoResults message={error} data={data} />
     </div>

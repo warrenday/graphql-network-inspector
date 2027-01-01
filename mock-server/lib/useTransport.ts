@@ -28,6 +28,8 @@ export function useTransport() {
   const [isLoaded, setIsLoaded] = useState(false);
 
   useEffect(() => {
+    // Read after mounting, because the server cannot see this cookie
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setTransportState(getTransportFromCookie());
     setIsLoaded(true);
   }, []);

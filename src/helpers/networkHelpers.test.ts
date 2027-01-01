@@ -173,7 +173,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       query: 'query { user }',
     })
 
-    const webRequest: DeepPartial<chrome.webRequest.WebRequestBodyDetails> = {
+    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
       url: 'http://example.com',
       method: 'POST',
       requestBody: {
@@ -205,7 +205,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       query: 'query { user }',
     })
 
-    const webRequest: DeepPartial<chrome.webRequest.WebRequestBodyDetails> = {
+    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
       url: 'http://example1.com',
       method: 'POST',
       requestBody: {
@@ -237,7 +237,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
       query: 'query { user }',
     })
 
-    const webRequest: DeepPartial<chrome.webRequest.WebRequestBodyDetails> = {
+    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
       url: 'http://example1.com?query=query%20%7B%20user%20%7D',
       method: 'GET',
       requestBody: {
@@ -265,7 +265,7 @@ describe('networkHelpers.matchWebAndNetworkRequest', () => {
   })
 
   it('does not match requests with different bodies', async () => {
-    const webRequest: DeepPartial<chrome.webRequest.WebRequestBodyDetails> = {
+    const webRequest: DeepPartial<chrome.webRequest.OnBeforeRequestDetails> = {
       url: 'http://example1.com',
       method: 'POST',
       requestBody: {
@@ -328,7 +328,7 @@ describe('networkHelpers.getRequestBodyFromMultipartFormData', () => {
 
 describe('networkHelpers.getRequestBody', () => {
   it('returns request body from a multipart form data request', async () => {
-    const details: Partial<chrome.webRequest.WebRequestBodyDetails> = {
+    const details: Partial<chrome.webRequest.OnBeforeRequestDetails> = {
       requestBody: {
         raw: [
           {
@@ -367,7 +367,7 @@ describe('networkHelpers.getRequestBody', () => {
   })
 
   it('returns request body from a compressed request', async () => {
-    const details: Partial<chrome.webRequest.WebRequestBodyDetails> = {
+    const details: Partial<chrome.webRequest.OnBeforeRequestDetails> = {
       requestBody: {
         raw: [
           {

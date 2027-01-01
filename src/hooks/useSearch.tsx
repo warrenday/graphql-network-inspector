@@ -1,4 +1,4 @@
-import { useState, createContext, useContext, useCallback } from "react"
+import { PropsWithChildren, useState, createContext, useContext, useCallback } from "react"
 import { useSearchStart } from "./useSearchStart"
 
 const SearchContext = createContext<{
@@ -13,7 +13,7 @@ const SearchContext = createContext<{
   setIsSearchOpen: () => null,
 })
 
-export const SearchProvider: React.FC = ({ children }) => {
+export const SearchProvider = ({ children }: PropsWithChildren) => {
   const [searchQuery, setSearchQuery] = useState("")
   const [isSearchOpen, setIsSearchOpen] = useState(false)
 

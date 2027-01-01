@@ -1,7 +1,7 @@
 import { useMemo, useRef } from 'react'
 import prettyBytes from 'pretty-bytes'
 import prettyMs from 'pretty-ms'
-import { Table, ITableProps } from '../../../components/Table'
+import { Table, type ITableColumn } from '../../../components/Table'
 import { Dot } from '../../../components/Dot'
 import { Badge } from '../../../components/Badge'
 import { getStatusColor } from '../../../helpers/getStatusColor'
@@ -38,7 +38,6 @@ export interface INetworkTableProps {
   onRowClick: (rowId: string | number, row: INetworkTableDataRow) => void
   onRowSelect: (rowId: string | number) => void
   selectedRowId?: string | number | null
-  showSingleColumn?: boolean
 }
 
 interface IOperationProps {
@@ -134,6 +133,41 @@ const Time = ({ ms }: { ms: number }) => {
   )
 }
 
+const COLUMNS: ITableColumn<INetworkTableDataRow>[] = [
+  {
+    id: 'query',
+    header: 'Query / Mutation',
+    cell: (row) => (
+      <Operation
+        type={row.type}
+        name={row.name}
+        total={row.total}
+        responseBody={row.responseBody}
+      />
+    ),
+  },
+  {
+    id: 'status',
+    header: 'Status',
+    cell: (row) => <Status status={row.status} />,
+  },
+  {
+    id: 'size',
+    header: 'Size',
+    cell: (row) => <ByteSize byteSize={row.size || 0} />,
+  },
+  {
+    id: 'time',
+    header: 'Time',
+    cell: (row) => <Time ms={row.time} />,
+  },
+  {
+    id: 'url',
+    header: 'URL',
+    cell: (row) => <div data-testid="column-url">{row.url}</div>,
+  },
+]
+
 export const NetworkTable = (props: INetworkTableProps) => {
   const {
     data,
@@ -141,7 +175,6 @@ export const NetworkTable = (props: INetworkTableProps) => {
     onRowClick,
     onRowSelect,
     selectedRowId,
-    showSingleColumn,
   } = props
 
   const ref = useRef<HTMLDivElement>(null)
@@ -173,41 +206,6 @@ export const NetworkTable = (props: INetworkTableProps) => {
     setTimeout(scrollSelectedIntoView, 0)
   })
 
-  const columns = useMemo(() => {
-    const columns: ITableProps<INetworkTableDataRow>['columns'] = [
-      {
-        id: 'query',
-        Header: 'Query / Mutation',
-        accessor: (row) => (
-          <Operation
-            type={row.type}
-            name={row.name}
-            total={row.total}
-            responseBody={row.responseBody}
-          />
-        ),
-      },
-      {
-        Header: 'Status',
-        accessor: (row) => <Status status={row.status} />,
-      },
-      {
-        Header: 'Size',
-        accessor: (row) => <ByteSize byteSize={row.size || 0} />,
-      },
-      {
-        Header: 'Time',
-        accessor: (row) => <Time ms={row.time} />,
-      },
-      {
-        Header: 'URL',
-        accessor: (row) => <div data-testid="column-url">{row.url}</div>,
-      },
-    ]
-
-    return showSingleColumn ? columns.slice(0, 1) : columns
-  }, [showSingleColumn])
-
   return (
     <div
       ref={ref}
@@ -215,7 +213,7 @@ export const NetworkTable = (props: INetworkTableProps) => {
       data-testid="network-table"
     >
       <Table
-        columns={columns}
+        columns={COLUMNS}
         data={data}
         error={error}
         onRowClick={onRowClick}

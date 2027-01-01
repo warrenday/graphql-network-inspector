@@ -18,7 +18,7 @@ const decode = (token: string) => {
 
     return JSON.parse(jsonPayload)
   } catch (error) {
-    throw new Error("Invalid token")
+    throw new Error("Invalid token", { cause: error })
   }
 }
 

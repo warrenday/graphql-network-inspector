@@ -11,7 +11,7 @@ Work top to bottom. Tick steps off in each file as they land.
 | 0 | [Clean start](00-clean-start.md) | Chrome 152 workaround gone, known starting point | Done |
 | 1 | [Safety net](01-safety-net.md) | Tests that notice a broken upgrade | Done |
 | 2 | [Build tool](02-build-tool.md) | craco replaced by WXT and Vite, hot reload inside DevTools | Done |
-| 3 | [Packages](03-packages.md) | Everything current, including React 19 and TypeScript 6 | Not started |
+| 3 | [Packages](03-packages.md) | Everything current, including React 19 and TypeScript 6 | Done |
 | 4 | [Tailwind 4](04-tailwind.md) | Upgraded with no visible change | Not started |
 | 5 | [Tests and fixtures](05-test-foundations.md) | One set of realistic mock data, one fake Chrome | Not started |
 | 6 | [Code quality](06-code-quality.md) | Clear structure, capture code separate from React | Not started |

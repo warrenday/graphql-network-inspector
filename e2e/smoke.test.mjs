@@ -9,6 +9,7 @@ const testId = (id) => `[data-testid="${id}"]`
 
 // Over 500 characters, so highlighting it goes through the web worker
 const longValue = 'lorem ipsum '.repeat(100)
+const HUNDRED_KB = 100_000
 
 const server = http.createServer((request, response) => {
   if (request.url !== '/graphql') {
@@ -20,13 +21,16 @@ const server = http.createServer((request, response) => {
   request.on('data', (chunk) => (body += chunk))
   request.on('end', () => {
     const { operationName } = JSON.parse(body)
-    const isLong = operationName === 'LongQuery'
+    const extras = {
+      LongQuery: longValue,
+      BigQuery: 'x'.repeat(HUNDRED_KB),
+    }
     response.setHeader('content-type', 'application/json')
     response.end(
       JSON.stringify({
         data: {
           reply: `Hello ${operationName}`,
-          extra: isLong ? longValue : '',
+          extra: extras[operationName] ?? '',
         },
       })
     )
@@ -170,6 +174,53 @@ test('highlights a large response', async () => {
   await panel.waitForSelector('code .hljs-string', { timeout: 5_000 })
 })
 
+test('copies to the clipboard from inside devtools', async () => {
+  await sendQuery('CopyMe')
+  await waitForRows(['QCopyMe 200'])
+  await click(testId('column-operation'))
+  await click(testId('tab-button-response-raw'))
+  await waitForText('Hello CopyMe')
+
+  // The clipboard belongs to the whole machine, so catch the text on its way.
+  // Chrome decides which of the two ways is allowed.
+  await panel.evaluate(() => {
+    const { clipboard } = navigator
+    const writeText = clipboard.writeText.bind(clipboard)
+    clipboard.writeText = (text) => {
+      window.copied = text
+      return writeText(text)
+    }
+    const onCopy = () => {
+      window.copied = document.getSelection().toString()
+    }
+    document.addEventListener('copy', onCopy, { capture: true })
+  })
+  await click(testId('copy-button'))
+  await waitForText('Copied!')
+  assert.match(await panel.evaluate(() => window.copied), /Hello CopyMe/)
+})
+
+test('follows new requests, and stays put when one is opened', async () => {
+  const names = Array.from({ length: 60 }, (_, index) => `Query${index}`)
+  for (const name of names) await sendQuery(name)
+  await waitForRows(names.map((name) => `Q${name} 200`))
+
+  const getScrollTop = () =>
+    panel.$eval(testId('table-scroll'), (element) => element.scrollTop)
+  assert.ok((await getScrollTop()) > 1000, 'should be at the newest request')
+
+  await panel.$eval(testId('table-scroll'), (element) => {
+    element.scrollTop = 200
+  })
+  // Puppeteer's own click would scroll the row to the middle first
+  await panel.$$eval(testId('column-operation'), (columns) =>
+    columns[12].click()
+  )
+  await panel.waitForSelector(testId('tab-button-response-raw'))
+
+  assert.equal(await getScrollTop(), 200)
+})
+
 test('clears on reload unless preserve log is on', async () => {
   await sendQuery('BeforeReload')
   await waitForRows(['QBeforeReload 200'])
@@ -182,6 +233,27 @@ test('clears on reload unless preserve log is on', async () => {
   await reload()
   await sendQuery('AfterReload')
   await waitForRows(['QKeepMe 200', 'QAfterReload 200'])
+})
+
+test('keeps every request in a burst without holding extra copies', async () => {
+  const count = 200
+  const getHeapMb = async () => {
+    await panel.client.send('HeapProfiler.collectGarbage')
+    const { usedSize } = await panel.client.send('Runtime.getHeapUsage')
+    return usedSize / 1e6
+  }
+
+  const before = await getHeapMb()
+  await Promise.all(Array.from({ length: count }, () => sendQuery('BigQuery')))
+  await waitForRows(Array(count).fill('QBigQuery 200'))
+  const usedMb = (await getHeapMb()) - before
+
+  // Each response is 0.1 MB, and must not be kept again per render
+  const responsesMb = (count * HUNDRED_KB) / 1e6
+  assert.ok(
+    usedMb < responsesMb * 2,
+    `${usedMb.toFixed(0)} MB used for ${responsesMb} MB of responses`
+  )
 })
 
 test('shares a request with graphdev.app', async () => {

@@ -1,13 +1,9 @@
 import { RenderOptions, render } from "@testing-library/react"
-import { ReactElement } from "react"
+import { PropsWithChildren, ReactElement } from "react"
 import { OperationFiltersProvider } from "./hooks/useOperationFilters"
 import { ShareMessageProvider } from "./hooks/useShareMessage"
 
-interface ITestRenderWrapperProps {
-  children: ReactElement
-}
-
-const TestRenderWrapper: React.FC<ITestRenderWrapperProps> = (props) => {
+const TestRenderWrapper = (props: PropsWithChildren) => {
   const { children } = props
 
   return (
