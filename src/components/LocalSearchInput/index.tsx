@@ -66,7 +66,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
         onChange={handleChange}
         onKeyDown={handleKeyDown}
         placeholder="Find in response"
-        className="text-sm px-2 py-0.5 w-48 flex-1"
+        className="w-48 flex-1"
         testId="local-search-input"
         type="search"
         autoFocus
@@ -78,7 +78,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
       <button
         onClick={onPrevious}
         disabled={!hasMatches}
-        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed rotate-180"
+        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed rotate-180"
         title="Previous match (Shift+Enter)"
         data-testid="search-previous"
       >
@@ -87,7 +87,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
       <button
         onClick={onNext}
         disabled={!hasMatches}
-        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
+        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700 disabled:opacity-30 disabled:cursor-not-allowed"
         title="Next match (Enter)"
         data-testid="search-next"
       >
@@ -95,7 +95,7 @@ export const LocalSearchInput = (props: ILocalSearchInputProps) => {
       </button>
       <button
         onClick={onClose}
-        className="p-1 rounded hover:bg-gray-200 dark:hover:bg-gray-700"
+        className="p-1 rounded-sm hover:bg-gray-200 dark:hover:bg-gray-700"
         title="Close (Esc)"
         data-testid="search-close"
       >

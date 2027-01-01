@@ -67,7 +67,7 @@ export const Toolbar = (props: IToolbarProps) => {
           testId="filter-input"
         />
         <OverflowPopover
-          className="flex-1 space-x-6"
+          className="flex-1 gap-6"
           items={[
             <Checkbox
               id="invert"

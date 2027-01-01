@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-A Manifest V3 browser extension (Chrome and Firefox) that adds a "GraphQL Network" devtools panel. React 17, TypeScript and Tailwind, built with WXT (Vite).
+A Manifest V3 browser extension (Chrome and Firefox) that adds a "GraphQL Network" devtools panel. React 19, TypeScript and Tailwind, built with WXT (Vite).
 
 ## Commands
 
@@ -79,3 +79,4 @@ WXT builds each file in `src/entrypoints/`. The manifest is generated from `wxt.
 - `@/` is an alias for `src/`. WXT sets it for builds; `tsconfig.json` and `vitest.config.mts` repeat it.
 - Prettier: no semicolons, single quotes, ES5 trailing commas. Many older files still use double quotes.
 - UI changes must work in both dark and light mode (Tailwind `dark:` classes, see `useTheme.ts`). The PR template asks for a screenshot of each.
+- Join class names with `cn()` (`src/helpers/cn.ts`), with classes from props last. Tailwind is configured in `src/index.css`, where `gray` is Tailwind's neutral and `yellow` its amber.

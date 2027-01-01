@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { PropsWithChildren } from 'react'
 import { AutoFormatToggleButton } from '@/components/AutoFormatToggleButton'
 import { CodeView } from '@/components/CodeView'
@@ -217,8 +218,8 @@ const RequestViewSection = (props: PropsWithChildren<IRequestViewSectionProps>) 
         className="select-none w-full px-4 py-3 outline-[#2f80ed]"
         onClick={handleToggleView}
       >
-        <div className="flex justify-be align-center tween items-center gap-2 text-gray-400">
-          <CaretIcon className={'w-2.5 ' + (isCollapsed ? '' : 'rotate-90')} />
+        <div className="flex items-center gap-2 text-gray-400">
+          <CaretIcon className={cn('w-2.5', !isCollapsed && 'rotate-90')} />
           <span>{title}</span>
         </div>
       </button>
@@ -236,7 +237,7 @@ export const RequestViewFooter = (props: IRequestViewFooterProps) => {
   const { autoFormat, toggleAutoFormat } = props
 
   return (
-    <Bar className="mt-auto absolute border-t">
+    <Bar className="mt-auto border-t">
       <AutoFormatToggleButton active={autoFormat} onToggle={toggleAutoFormat} />
     </Bar>
   )

@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { PropsWithChildren } from "react"
 import { Button } from "../Button"
 import { CloseIcon } from "../Icons/CloseIcon"
@@ -14,7 +15,7 @@ export const CloseButton = (props: PropsWithChildren<ICloseButtonProps>) => {
     <Button
       icon={<CloseIcon />}
       onClick={onClick}
-      className={`w-10 dark:text-gray-400 dark:hover:text-white ${className}`}
+      className={cn('w-10 dark:text-gray-400 dark:hover:text-white', className)}
       testId={testId}
       variant="ghost"
     >

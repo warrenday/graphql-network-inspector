@@ -1,5 +1,10 @@
+import tailwindcss from '@tailwindcss/vite'
 import { defineConfig } from 'wxt'
 import { version } from './package.json'
+
+// The oldest versions Tailwind 4 supports
+const MIN_CHROME_VERSION = '111'
+const MIN_FIREFOX_VERSION = '128.0'
 
 const FIREFOX_ID = 'warrenjday@graphqlnetworkinspector.com'
 
@@ -16,9 +21,16 @@ export default defineConfig({
     // Mozilla rebuilds the extension from the source zip, so it needs the env
     // files, which are left out by default
     dotSources: true,
-    excludeSources: ['.env*.local', '.*/**', 'docs/**', 'e2e/**', 'mock-server/**'],
+    excludeSources: [
+      '.env*.local',
+      '.*/**',
+      'docs/**',
+      'e2e/**',
+      'mock-server/**',
+    ],
   },
   vite: () => ({
+    plugins: [tailwindcss()],
     define: { __APP_VERSION__: JSON.stringify(version) },
   }),
   manifest: ({ browser, mode }) => {
@@ -39,9 +51,16 @@ export default defineConfig({
         ? ['webRequest', 'storage']
         : ['webRequest', 'storage', 'debugger'],
       host_permissions: ['<all_urls>'],
-      ...(isFirefox && {
-        browser_specific_settings: { gecko: { id: FIREFOX_ID } },
-      }),
+      ...(isFirefox
+        ? {
+            browser_specific_settings: {
+              gecko: {
+                id: FIREFOX_ID,
+                strict_min_version: MIN_FIREFOX_VERSION,
+              },
+            },
+          }
+        : { minimum_chrome_version: MIN_CHROME_VERSION }),
     }
   },
 })

@@ -1,3 +1,4 @@
+import { cn } from '@/helpers/cn'
 import { SVGAttributes } from "react"
 
 interface ICodeIconProps extends SVGAttributes<{}> {}
@@ -8,7 +9,7 @@ export const CodeIcon = (props: ICodeIconProps) => {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
-      className={`h-6 w-6 ${className}`}
+      className={cn('h-6 w-6', className)}
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
