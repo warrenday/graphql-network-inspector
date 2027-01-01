@@ -34,6 +34,32 @@ describe('NetworkDetails', () => {
     )
   })
 
+  it('shows every operation of a batch', () => {
+    renderDetails({
+      request: { body: [{ query: '{ first }' }, { query: '{ second }' }] },
+    })
+
+    expect(screen.getByText('Request (1/2)')).toBeInTheDocument()
+    expect(screen.getByText('Request (2/2)')).toBeInTheDocument()
+    expect(screen.getByText(/second/)).toBeInTheDocument()
+  })
+
+  it('decodes variables that were sent in the extensions', () => {
+    renderDetails({
+      request: {
+        body: [
+          {
+            query: 'query GetUser { user { id } }',
+            extensions: { variables: btoa('{"userId":"ann"}') },
+          },
+        ],
+      },
+    })
+
+    expect(screen.getByText('Variables')).toBeInTheDocument()
+    expect(screen.getByText(/"userId": "ann"/)).toBeInTheDocument()
+  })
+
   it('has a tracing tab only when there is tracing', () => {
     renderDetails()
     expect(getTabs()).toEqual([

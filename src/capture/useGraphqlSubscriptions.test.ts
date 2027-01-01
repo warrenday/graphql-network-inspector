@@ -264,6 +264,7 @@ describe('useGraphqlSubscriptions', () => {
       receiveTick({ tabId: 2 })
     })
 
+    expect(getRequests()).toHaveLength(1)
     expect(getRequests()[0].messages).toHaveLength(5)
   })
 

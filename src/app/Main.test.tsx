@@ -148,6 +148,18 @@ describe('Main', () => {
     await waitFor(() => expect(getNames()).toEqual(['GetUser']))
   })
 
+  it('hides and shows a kind of operation with its filter button', async () => {
+    await renderMain()
+    const button = screen.getByRole('button', { name: 'Mutations' })
+
+    fireEvent.click(button)
+    expect(getNames()).not.toContain('UpdateProfile')
+    expect(getNames()).toContain('GetUser')
+
+    fireEvent.click(button)
+    expect(getNames()).toContain('UpdateProfile')
+  })
+
   it('shows the variables of a persisted query', async () => {
     await renderMain()
 
@@ -197,5 +209,32 @@ describe('Main', () => {
       target: { value: 'second' },
     })
     await waitFor(() => expect(getNames()).toEqual(['Second']))
+  })
+
+  it('filters subscriptions by address, and puts new messages first', async () => {
+    await renderMain({
+      storage: { operationFilters: { subscription: true } },
+    })
+    await waitFor(() => expect(fake.isDebuggerAttached()).toBe(true))
+    act(() => fake.openSocket('Ticks'))
+    fireEvent.click(await screen.findByText('wss://api.example.com/graphql'))
+
+    const getFirstMessage = () => screen.getAllByRole('listitem')[0]
+    expect(getFirstMessage()).toHaveTextContent('Sent')
+    fireEvent.click(screen.getByLabelText('Newest First'))
+    expect(getFirstMessage()).toHaveTextContent('Received')
+
+    const setUrlFilter = (value: string) =>
+      fireEvent.change(screen.getByTestId('websocket-url-filter-input'), {
+        target: { value },
+      })
+    setUrlFilter('another.example.com')
+    expect(
+      screen.queryByText('wss://api.example.com/graphql')
+    ).not.toBeInTheDocument()
+    setUrlFilter('api.example.com')
+    expect(
+      screen.getByText('wss://api.example.com/graphql')
+    ).toBeInTheDocument()
   })
 })

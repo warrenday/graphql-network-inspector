@@ -206,6 +206,19 @@ describe('matching the start and the end of a request', () => {
     ])
   })
 
+  it('leaves the others pending when only the nearest has finished', async () => {
+    const { start, finish, getRows } = createManualStore()
+
+    start(100)
+    start(200)
+    finish(200, 5, { text: 'second' })
+
+    expect(await getRows()).toEqual([
+      [100, undefined],
+      [200, 'second'],
+    ])
+  })
+
   it('shows one row when the end is reported first', async () => {
     const { start, finish, getRows } = createManualStore()
 
